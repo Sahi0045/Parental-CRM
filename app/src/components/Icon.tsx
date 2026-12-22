@@ -53,6 +53,7 @@ export function Icon({ name, size = 20, strokeWidth = 1.5, ...rest }: Props) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
+      data-icon={name}
       {...rest}
     >
       {paths[name]}

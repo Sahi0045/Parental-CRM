@@ -35,27 +35,27 @@ Built screens use the v2 design only.
 
 ## Screens missing from the Figma file, now added (15)
 
-These are now in Figma too: page **02 · CRM v2**, section **"Added screens (16–30)"**, below the original 15. They were imported from the working app as editable layers.
+These are now in Figma too: page **02 · CRM v2**, section **"Added screens (16–30)"**, below the original 15. They were imported from the working app and built from the file's components: Rail, Chip, IconButton, ArrowButton, Avatar, Field and the icon set. 13 icons the app needed (star, settings, close, chevron-down, send, copy, minus, logout, mail, link, chevron, back, arrow-right) were added to "Components & icons (v2)".
 
 Each one is either a step of the cover's main flow ("Instagram DM → New lead → Leads → Lead detail → **Quote** → Squad detail → Travelled → **Review**") or a button in the Figma screens that led nowhere.
 
 | # | Screen | Route | Type | Why it was needed | Figma node |
 |---|---|---|---|---|---|
-| 16 | Sign in (WhatsApp OTP) | `/sign-in` | Public page | "Advisor sign in" on screen 11; no way into the app | 53:1562 |
-| 17 | Quote builder + WhatsApp preview | `/leads/:id/quote` | Page | "Quote" step of the main flow; "Send quote" on screen 07 | 53:1657 |
-| 18 | Trip review | `/squads/:id/review` | Page | "Review" step of the main flow; "Review asked" cards on screen 06 | 53:1919 |
-| 19 | Public squad page | `/s/:slug` | Public page | The link advisors share on screen 15 (`jetsetterss.com/s/meera-rd`) | 53:2670 |
-| 20 | New squad | `?modal=new-squad` | Modal | "New squad" on screen 02 | 53:2871 |
-| 21 | Collect deposits | `?modal=collect-deposits` | Modal | "Collect deposits" on screen 03 | 53:3352 |
-| 22 | Invite advisor | `?modal=invite-advisor` | Modal | "Invite advisor" on screen 04 | 53:3955 |
-| 23 | Plan a post | `?modal=plan-post` | Modal | "Plan a post" and post cards on screen 05 | 53:4729 |
-| 24 | New campaign | `?modal=new-campaign` | Modal | "New campaign" on screen 08 | 53:5177 |
-| 25 | Add client | `?modal=add-client` | Modal | "Add client" on screen 10 | 53:5965 |
-| 26 | Search (command palette) | `?modal=search` | Overlay | Search buttons on screens 01, 02, 04, 06, 10 | 53:6375 |
-| 27 | Share this view | `?modal=share` | Modal | "Share" button on every top bar | 53:7108 |
-| 28 | Settings | `/settings` | Page | Sliders button on screen 01; no settings, team, programme rules or sign out anywhere | 53:7572 |
-| 29 | Advisor app · My leads | `/app/leads` | Mobile | Chat tab in the app's bottom bar | 53:7947 |
-| 30 | Advisor app · Me | `/app/me` | Mobile | Profile tab in the app's bottom bar | 53:8089 |
+| 16 | Sign in (WhatsApp OTP) | `/sign-in` | Public page | "Advisor sign in" on screen 11; no way into the app | 67:8388 |
+| 17 | Quote builder + WhatsApp preview | `/leads/:id/quote` | Page | "Quote" step of the main flow; "Send quote" on screen 07 | 74:2919 |
+| 18 | Trip review | `/squads/:id/review` | Page | "Review" step of the main flow; "Review asked" cards on screen 06 | 67:1954 |
+| 19 | Public squad page | `/s/:slug` | Public page | The link advisors share on screen 15 (`jetsetterss.com/s/meera-rd`) | 67:2705 |
+| 20 | New squad | `?modal=new-squad` | Modal | "New squad" on screen 02 | 67:2906 |
+| 21 | Collect deposits | `?modal=collect-deposits` | Modal | "Collect deposits" on screen 03 | 67:3387 |
+| 22 | Invite advisor | `?modal=invite-advisor` | Modal | "Invite advisor" on screen 04 | 67:3990 |
+| 23 | Plan a post | `?modal=plan-post` | Modal | "Plan a post" and post cards on screen 05 | 67:4764 |
+| 24 | New campaign | `?modal=new-campaign` | Modal | "New campaign" on screen 08 | 67:5212 |
+| 25 | Add client | `?modal=add-client` | Modal | "Add client" on screen 10 | 67:6000 |
+| 26 | Search (command palette) | `?modal=search` | Overlay | Search buttons on screens 01, 02, 04, 06, 10 | 67:6410 |
+| 27 | Share this view | `?modal=share` | Modal | "Share" button on every top bar | 67:7924 |
+| 28 | Settings | `/settings` | Page | Sliders button on screen 01; no settings, team, programme rules or sign out anywhere | 67:7143 |
+| 29 | Advisor app · My leads | `/app/leads` | Mobile | Chat tab in the app's bottom bar | 67:7518 |
+| 30 | Advisor app · Me | `/app/me` | Mobile | Profile tab in the app's bottom bar | 67:7660 |
 
 Also added: a 404 page for unknown links.
 
