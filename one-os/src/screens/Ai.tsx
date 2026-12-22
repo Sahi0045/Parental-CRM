@@ -1,52 +1,126 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { Card, Chip, Hero, Tile } from '../components/ui'
+import { Card, Hero } from '../components/ui'
+import { toneVars } from '../data/workspaces'
+import { tap } from '../native'
 import { useStore } from '../store'
 
-type Msg = { me: boolean; text: string; links?: [string, string][] }
-const ANSWERS: [RegExp, Msg][] = [
-  [/cash|runway|burn|finance/i, { me: false, text: 'Group cash is ₹86Cr with a net burn of ₹3.9Cr a month, so about 22 months of runway. NivixPe is 61% of the burn; Vimex and Jetsetterss are cash-positive.', links: [['Open finance', '/finance']] }],
-  [/aurora|investor|series|term/i, { me: false, text: 'Aurora is at term sheet v3: ₹45Cr of the ₹120Cr round at ₹480Cr pre. Open points: 1× preference and the 8% ESOP top-up. Diligence is 72% done; regulatory is the slowest track.', links: [['Open Aurora', '/nivixpe/investors/aurora-ventures']] }],
-  [/trip|fleet|vimex|driver/i, { me: false, text: 'Vimex has 1,284 trips today at 87% utilisation. VX-2280 is running 22 minutes late; TS09 EA 4412 is 3 days past service and idles 58 minutes a day.', links: [['Open Vimex', '/vimex'], ['Fuel', '/vimex/fuel']] }],
-  [/dine|restaurant|nye|new year/i, { me: false, text: 'Dec 31 bookings are 2.4× last year. I’d open waitlists at the top 40 restaurants. That change is waiting in Approvals.', links: [['Approvals', '/approvals']] }],
-  [/campaign|jetsetterss|booking|commission/i, { me: false, text: 'Monsoon Escapes leads at 5.2× ROI. The December commission run is ₹14.2L across 214 advisors; one payout is disputed.', links: [['Campaign', '/jetsetterss/campaigns/monsoon-escapes'], ['Commissions', '/jetsetterss/commissions']] }],
+type Msg = { id: number; me: boolean; text: string; at: number; links?: [string, string][] }
+type Reply = Omit<Msg, 'id' | 'me' | 'at'>
+const ANSWERS: [RegExp, Reply][] = [
+  [/prep|meeting|call/i, { text: 'Here’s your prep:\n• Goal: agree the two open points and a signing date.\n• Their position: keep 1× non-participating preference.\n• Your ask: 8% ESOP top-up post-money.\n• Suggested close: accept 1× if ESOP lands at 8%.', links: [['Open Aurora', '/nivixpe/investors/aurora-ventures'], ['Calendar', '/calendar']] }],
+  [/cash|runway|burn|finance/i, { text: 'Group cash is ₹86Cr with a net burn of ₹3.9Cr a month — about 22 months of runway.\n• NivixPe is 61% of the burn.\n• Vimex and Jetsetterss are cash-positive.\n• Payables of ₹2.1Cr are due in the next 7 days.', links: [['Open finance', '/finance']] }],
+  [/aurora|investor|series|term/i, { text: 'Aurora is at term sheet v3: ₹45Cr of the ₹120Cr round at ₹480Cr pre-money.\n• Open points: 1× preference and the 8% ESOP top-up.\n• Diligence is 72% done; regulatory is the slowest track.', links: [['Open Aurora', '/nivixpe/investors/aurora-ventures']] }],
+  [/trip|fleet|vimex|driver|fuel/i, { text: 'Vimex today: 1,284 trips at 87% utilisation.\n• VX-2280 is running 22 minutes late.\n• TS09 EA 4412 is 3 days past service and idles 58 min/day.\n• Fuel spend is 8% over plan this week.', links: [['Open Vimex', '/vimex'], ['Fuel', '/vimex/fuel']] }],
+  [/dine|restaurant|nye|new year/i, { text: 'Dec 31 bookings are 2.4× last year. My suggestion:\n• Open waitlists at the top 40 restaurants.\n• Push the NYE early-bird offer to repeat diners.\n• Staff two extra support agents on the night.\nThe waitlist change is waiting in Approvals.', links: [['Approvals', '/approvals'], ['Offers', '/dine/offers']] }],
+  [/campaign|jetsetterss|booking|commission|marketing/i, { text: 'Monsoon Escapes leads at 5.2× ROI.\n• December commission run: ₹14.2L across 214 advisors.\n• One payout (Zoya F.) is disputed.\n• STAFF50 coupon is leaking on two sites.', links: [['Campaign', '/jetsetterss/campaigns/monsoon-escapes'], ['Commissions', '/jetsetterss/commissions']] }],
+  [/today|day|schedule|agenda/i, { text: 'You have 6 things today:\n• 10:30 Board prep with CFO\n• 11:30 Creative review\n• 14:00 Aurora diligence call\n• 16:30 Fleet ops check-in\n• 18:30 Evening run\nYour longest free block is 12:30–14:00.', links: [['Open calendar', '/calendar']] }],
 ]
-const FALLBACK: Msg = { me: false, text: 'In this demo I answer from the sample data. Try asking about runway, Aurora, Vimex trips, New Year’s Eve at Dine Space, or Jetsetterss campaigns.' }
-const SUGGEST = ['What’s our runway?', 'Where is Aurora at?', 'Any Vimex issues today?', 'Plan for NYE at Dine Space']
+const FALLBACK: Reply = { text: 'In this demo I answer from the sample data. Try asking about your day, runway, Aurora, Vimex, New Year’s Eve at Dine Space or Jetsetterss campaigns.' }
+const SUGGEST: [string, string, string, 'nivixpe' | 'jetsetterss' | 'vimex' | 'dine'][] = [
+  ['bank', 'Where is Aurora at?', 'Series A status', 'nivixpe'], ['cal', 'What does my day look like?', 'Schedule and free time', 'jetsetterss'],
+  ['truck', 'Any Vimex issues today?', 'Trips, fleet, fuel', 'vimex'], ['utensils', 'Plan NYE at Dine Space', 'Bookings and offers', 'dine'],
+]
+const timeOf = (t: number) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+
+function Rich({ text }: { text: string }) {
+  const lines = text.split('\n'), out: React.ReactNode[] = []
+  let list: string[] = []
+  const flush = () => { if (list.length) { out.push(<ul key={out.length}>{list.map((l, i) => <li key={i}>{l}</li>)}</ul>); list = [] } }
+  lines.forEach(l => { if (l.startsWith('• ')) list.push(l.slice(2)); else { flush(); out.push(<p key={out.length}>{l}</p>) } })
+  flush()
+  return <>{out}</>
+}
 
 export function Ai() {
-  const [msgs, setMsgs] = useState<Msg[]>([{ me: false, text: 'Good to see you. I read across all four businesses and your calendar. I draft and summarise; you approve anything that sends money, messages or access.' }])
+  const { profile, toast } = useStore()
+  const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem('one.chat') || '[]') } catch { return [] } })
   const [q, setQ] = useState('')
   const [typing, setTyping] = useState(false)
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { const p = sessionStorage.getItem('one.ask'); if (p) { sessionStorage.removeItem('one.ask'); ask(p) } }, [])
+  const input = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => { try { sessionStorage.setItem('one.chat', JSON.stringify(msgs.slice(-40))) } catch { /* ignore */ } }, [msgs])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, typing])
   const ask = (text: string) => {
-    if (!text.trim()) return
-    setMsgs(m => [...m, { me: true, text }]); setQ(''); setTyping(true)
-    setTimeout(() => { setTyping(false); setMsgs(m => [...m, ANSWERS.find(([re]) => re.test(text))?.[1] ?? FALLBACK]) }, 700)
+    const t = text.trim(); if (!t || typing) return
+    tap()
+    setMsgs(m => [...m, { id: Date.now(), me: true, text: t, at: Date.now() }]); setQ(''); setTyping(true)
+    if (input.current) input.current.style.height = ''
+    setTimeout(() => { setTyping(false); const r = ANSWERS.find(([re]) => re.test(t))?.[1] ?? FALLBACK; setMsgs(m => [...m, { id: Date.now() + 1, me: false, at: Date.now(), ...r }]) }, 900)
   }
+  useEffect(() => { const p = sessionStorage.getItem('one.ask'); if (p) { sessionStorage.removeItem('one.ask'); ask(p) } }, [])
+  const copy = (t: string) => { navigator.clipboard?.writeText(t.replace(/• /g, '- ')).then(() => toast('Copied'), () => toast('Couldn’t copy')) }
+
   return (
-    <>
-      <Hero title="ONE AI" sub="Powered by Gemini on your Pixel · drafts only, you approve"><Link className="chip" to="/voice"><Icon name="mic" size={18} />Talk</Link><Link className="chip" to="/settings">Permissions</Link></Hero>
-      <Card style={{ minHeight: 'min(640px, 70dvh)' }}>
-        <div className="msgs" aria-live="polite">
-          {msgs.map((m, i) => m.me ? <div key={i} className="bubble-me">{m.text}</div> : (
-            <div key={i} className="bubble-ai"><Tile tone="jetsetterss" size={36} round><Icon name="sparkle" size={18} /></Tile>
-              <div className="body"><span>{m.text}</span>{m.links && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{m.links.map(([l, to]) => <Link key={to} className="chip" style={{ height: 38 }} to={to}>{l}</Link>)}</div>}</div></div>
-          ))}
-          {typing && <div className="bubble-ai"><Tile tone="jetsetterss" size={36} round><Icon name="sparkle" size={18} /></Tile><div className="body"><span className="skel" style={{ width: 120, height: 12 }} /></div></div>}
+    <div className="ch-wrap">
+      <section className="ch-main">
+        <header className="ch-head">
+          <span className="gtile" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '44px' }}><Icon name="sparkle" size={24} duo /></span>
+          <span className="txt"><b>ONE AI</b><span className="t-cap muted"><i className="ch-online" />Online · drafts only</span></span>
+          <Link className="iconbtn" to="/voice" aria-label="Talk"><Icon name="mic" /></Link>
+          <button className="iconbtn" aria-label="New chat" onClick={() => { setMsgs([]); toast('New chat') }} disabled={!msgs.length}><Icon name="plus" /></button>
+        </header>
+
+        <div className="ch-msgs" aria-live="polite">
+          {msgs.length === 0 ? (
+            <div className="ch-welcome">
+              <span className="gtile" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '72px' }}><Icon name="sparkle" size={38} duo /></span>
+              <h1 className="t-heading">How can I help, {profile.name}?</h1>
+              <p className="muted">I read across all four businesses and your calendar. I draft and summarise — you approve anything that sends money, messages or access.</p>
+              <div className="ch-suggest">
+                {SUGGEST.map(([i, t, sub, tone]) => (
+                  <button key={t} onClick={() => ask(t)}><span className="gtile" style={{ ...toneVars(tone), ['--sz' as string]: '40px' }}><Icon name={i} size={22} duo /></span><b>{t}</b><span className="t-cap muted">{sub}</span></button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="ch-divider"><span>Today</span></div>
+              {msgs.map(m => m.me ? (
+                <div key={m.id} className="ch-row me"><div className="ch-bubble me">{m.text}</div><span className="ch-time">{timeOf(m.at)}</span></div>
+              ) : (
+                <div key={m.id} className="ch-row ai">
+                  <span className="gtile ch-av" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '30px' }}><Icon name="sparkle" size={16} duo /></span>
+                  <div className="ch-col">
+                    <div className="ch-bubble ai"><Rich text={m.text} />
+                      {m.links && <div className="ch-links">{m.links.map(([l, to]) => <Link key={to} className="chip" to={to}>{l}<Icon name="arrow" size={16} /></Link>)}</div>}
+                    </div>
+                    <span className="ch-time">ONE AI · {timeOf(m.at)}<button onClick={() => copy(m.text)} aria-label="Copy answer"><Icon name="file" size={14} />Copy</button></span>
+                  </div>
+                </div>
+              ))}
+              {typing && <div className="ch-row ai"><span className="gtile ch-av" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '30px' }}><Icon name="sparkle" size={16} duo /></span><div className="ch-bubble ai ch-typing" aria-label="ONE AI is typing"><i /><i /><i /></div></div>}
+              {!typing && <div className="ch-quick">{SUGGEST.filter(s => !msgs.some(m => m.text === s[1])).slice(0, 3).map(s => <button key={s[1]} className="chip soft" onClick={() => ask(s[1])}>{s[1]}</button>)}</div>}
+            </>
+          )}
           <div ref={end} />
         </div>
-        <div style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>{SUGGEST.map(s => <Chip key={s} kind="soft" onClick={() => ask(s)}>{s}</Chip>)}</div>
-        <form className="composer" onSubmit={e => { e.preventDefault(); ask(q) }}>
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Ask about any business…" aria-label="Message ONE AI" />
-          <Link className="iconbtn" to="/voice" aria-label="Voice"><Icon name="mic" /></Link>
-          <button className="iconbtn" style={{ background: 'var(--one-text)', color: 'var(--one-on-primary)' }} aria-label="Send"><Icon name="send" /></button>
+
+        <form className="ch-composer" onSubmit={e => { e.preventDefault(); ask(q) }}>
+          <Link className="ch-btn" to="/scan" aria-label="Scan a document"><Icon name="camera" /></Link>
+          <textarea ref={input} rows={1} value={q} placeholder="Message ONE AI…" aria-label="Message ONE AI"
+            onChange={e => { setQ(e.target.value); e.target.style.height = ''; e.target.style.height = Math.min(120, e.target.scrollHeight) + 'px' }}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(q) } }} />
+          {q.trim() ? <button className="ch-send" aria-label="Send"><Icon name="send" weight="fill" size={20} /></button>
+            : <Link className="ch-btn" to="/voice" aria-label="Voice"><Icon name="mic" /></Link>}
         </form>
-      </Card>
-    </>
+      </section>
+
+      <aside className="ch-side">
+        <Card><h2 className="t-title">Try asking</h2>
+          {['What does my day look like?', 'What’s our runway?', 'Where is Aurora at?', 'Any Vimex issues today?', 'How are Jetsetterss campaigns doing?'].map(t => (
+            <button key={t} className="row" style={{ width: '100%' }} onClick={() => ask(t)}><span className="ic"><Icon name="sparkle" size={20} duo /></span><span className="txt"><span className="t-strong">{t}</span></span></button>
+          ))}
+        </Card>
+        <Card><h2 className="t-title">What ONE AI can do</h2>
+          {([['check', 'Read business data', 'good'], ['check', 'Draft replies and briefs', 'good'], ['lock', 'Send messages — only with your OK', 'warning'], ['x', 'Move money — never', 'critical'], ['x', 'Read Personal — off', 'critical']] as const).map(([i, t, tone]) => (
+            <div key={t} className="row"><span className="ic" style={toneVars(tone)}><Icon name={i} size={18} weight="bold" /></span><span className="txt"><span className="t-strong">{t}</span></span></div>
+          ))}
+          <Link className="chip" to="/settings">Change permissions</Link>
+        </Card>
+      </aside>
+    </div>
   )
 }
 

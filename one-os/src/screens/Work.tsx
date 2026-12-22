@@ -99,12 +99,21 @@ export function Flow() {
   )
 }
 
-/* ---------- Inbox ---------- */
-const THREADS = [
-  { id: 1, from: 'Priya M. · Aurora Ventures', subj: 'Term sheet v3 — two open points', body: 'Hi — counsel has gone through v3. We can move on the ESOP top-up but would like to keep the 1× preference as is. Can we close this on Monday?', ws: 'nivixpe' as WsId, ch: 'Email', time: '9:12' },
-  { id: 2, from: 'Arvind S. · Vistara Holidays', subj: 'Renewal pricing for 2027', body: 'Sharing revised rates for the summer block. We’d like a 3-year commitment this time.', ws: 'jetsetterss' as WsId, ch: 'Email', time: '8:40' },
-  { id: 3, from: 'Neha G. · Zentech', subj: 'Adding 60 more cabs from Jan', body: 'Our Pune office opens in January; can Vimex cover the same SLA there?', ws: 'vimex' as WsId, ch: 'WhatsApp', time: 'Yesterday' },
-  { id: 4, from: 'Harpreet S. · The Saffron Room', subj: 'NYE featured slot', body: 'We would love the top slot for New Year’s Eve. Happy to fund the offer.', ws: 'dine' as WsId, ch: 'WhatsApp', time: 'Yesterday' },
+/* ---------- Inbox (chat-style threads) ---------- */
+type TMsg = { me: boolean; text: string; time: string; status?: 'queued' }
+interface Thread { id: number; name: string; org: string; subj: string; ws: WsId; ch: 'Email' | 'WhatsApp'; time: string; unread: boolean; msgs: TMsg[] }
+const SEED_THREADS: Thread[] = [
+  { id: 1, name: 'Priya M.', org: 'Aurora Ventures', subj: 'Term sheet v3 — two open points', ws: 'nivixpe', ch: 'Email', time: '9:12', unread: true, msgs: [
+    { me: true, text: 'Sharing our redlines on v2. Main asks: ESOP top-up and board composition.', time: 'Mon 18:40' },
+    { me: false, text: 'Thanks — we’ll take these to the partners on Wednesday.', time: 'Tue 10:05' },
+    { me: false, text: 'Hi — counsel has gone through v3. We can move on the ESOP top-up but would like to keep the 1× preference as is. Can we close this on Monday?', time: '9:12' }] },
+  { id: 2, name: 'Arvind S.', org: 'Vistara Holidays', subj: 'Renewal pricing for 2027', ws: 'jetsetterss', ch: 'Email', time: '8:40', unread: true, msgs: [
+    { me: false, text: 'Sharing revised rates for the summer block. We’d like a 3-year commitment this time.', time: '8:40' }] },
+  { id: 3, name: 'Neha G.', org: 'Zentech', subj: 'Adding 60 more cabs from Jan', ws: 'vimex', ch: 'WhatsApp', time: 'Yesterday', unread: false, msgs: [
+    { me: false, text: 'Hi! Quick one 🙂', time: 'Yesterday 17:02' },
+    { me: false, text: 'Our Pune office opens in January; can Vimex cover the same SLA there? We’d need about 60 cabs.', time: 'Yesterday 17:03' }] },
+  { id: 4, name: 'Harpreet S.', org: 'The Saffron Room', subj: 'NYE featured slot', ws: 'dine', ch: 'WhatsApp', time: 'Yesterday', unread: false, msgs: [
+    { me: false, text: 'We would love the top slot for New Year’s Eve. Happy to fund the offer.', time: 'Yesterday 12:30' }] },
 ]
 const DRAFTS: Record<number, string> = {
   1: 'Thanks Priya — happy to keep 1× non-participating if we agree the ESOP top-up at 8% post. Monday works; I’ll send a slot.',
@@ -114,80 +123,79 @@ const DRAFTS: Record<number, string> = {
 }
 export function Inbox() {
   const { toast } = useStore()
+  const [threads, setThreads] = useState(SEED_THREADS)
   const [f, setF] = useState<WsId | 'all'>('all')
   const [sel, setSel] = useState<number | null>(null)
   const [draft, setDraft] = useState('')
   const [confirm, setConfirm] = useState(false)
-  const list = THREADS.filter(t => f === 'all' || t.ws === f)
-  const t = THREADS.find(x => x.id === sel)
+  const list = threads.filter(t => f === 'all' || t.ws === f)
+  const t = threads.find(x => x.id === sel)
+  const open = (id: number) => { tap(); setSel(id); setDraft(''); setThreads(ts => ts.map(x => x.id === id ? { ...x, unread: false } : x)) }
+  const send = () => {
+    if (!t) return
+    const now = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+    setThreads(ts => ts.map(x => x.id === t.id ? { ...x, time: now, msgs: [...x.msgs, { me: true, text: draft.trim(), time: now, status: 'queued' }] } : x))
+    setDraft(''); setConfirm(false); tap('success'); toast('Queued — demo, nothing was sent')
+  }
   return (
     <>
-      <Hero title="Inbox" sub="Email and WhatsApp from all four businesses">
+      <Hero title="Inbox" sub={`${threads.filter(x => x.unread).length} unread · email and WhatsApp from all four businesses`}>
         <Chip active={f === 'all'} onClick={() => setF('all')}>All</Chip>
         {BUSINESSES.map(b => <Chip key={b.id} active={f === b.id} onClick={() => setF(b.id)}>{b.name}</Chip>)}
       </Hero>
-      <div className="grid cols-2" style={{ ['--cols' as string]: 'minmax(0,1fr) minmax(0,1.3fr)' }}>
-        <div className="col"><Card>{list.map(x => <Row key={x.id} title={x.subj} sub={x.from} meta={x.time} icon={x.ch === 'Email' ? 'msg' : 'phone'} tone={x.ws} onClick={() => { tap(); setSel(x.id); setDraft('') }} />)}</Card></div>
-        <div className="col">
-          {t ? (
-            <section id="thread" className="card thread-panel">
-              <button className="thread-back" onClick={() => setSel(null)}><Icon name="back" size={20} />Inbox</button>
-              <div className="card-head"><span className="txt"><Badge tone={t.ws}>{ws(t.ws).name} · {t.ch}</Badge><h2 className="t-title" style={{ marginTop: 8 }}>{t.subj}</h2><span className="t-cap muted">{t.from} · {t.time}</span></span>
-                <button className="iconbtn" aria-label="Close thread" onClick={() => setSel(null)}><Icon name="x" /></button></div>
-              <div className="textbox"><p style={{ margin: 0 }}>{t.body}</p></div>
-              <div className="input"><label htmlFor="reply">Reply</label><textarea id="reply" rows={4} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a reply, or let ONE AI draft one" /></div>
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button className="btn secondary" onClick={() => setDraft(DRAFTS[t.id])}><Icon name="sparkle" size={18} />Draft with ONE AI</button>
-                <button className="btn" disabled={!draft.trim()} onClick={() => setConfirm(true)}><Icon name="send" size={18} />Send</button>
-              </div>
-              <span className="t-cap muted">ONE AI only drafts. Nothing is sent until you tap Send and confirm.</span>
-            </section>
-          ) : <Empty icon="inbox" title="Pick a conversation" body="Open a thread to read it and reply. ONE AI can draft a reply in your voice." />}
-        </div>
+      <div className="ib-wrap">
+        <Card className="ib-list">
+          {list.map(x => (
+            <button key={x.id} className={`ib-item ${sel === x.id ? 'on' : ''} ${x.unread ? 'unread' : ''}`} onClick={() => open(x.id)}>
+              <span className="ib-av" style={toneVars(x.ws)}>{x.name[0]}<i className="ib-ch"><Icon name={x.ch === 'Email' ? 'msg' : 'phone'} size={11} weight="fill" /></i></span>
+              <span className="ib-txt">
+                <span className="ib-top"><b className="ellipsis">{x.name} · {x.org}</b><span className="t-cap muted">{x.time}</span></span>
+                <span className="ib-subj ellipsis">{x.subj}</span>
+                <span className="t-cap muted ellipsis">{x.msgs[x.msgs.length - 1].me ? 'You: ' : ''}{x.msgs[x.msgs.length - 1].text}</span>
+              </span>
+              {x.unread && <i className="ib-dot" />}
+            </button>
+          ))}
+          {list.length === 0 && <p className="muted" style={{ padding: 12 }}>No conversations for this business.</p>}
+        </Card>
+        {t ? (
+          <section className="ib-thread" id="thread">
+            <header className="ib-head">
+              <button className="iconbtn ib-back" aria-label="Back to inbox" onClick={() => setSel(null)}><Icon name="back" /></button>
+              <span className="ib-av" style={toneVars(t.ws)}>{t.name[0]}</span>
+              <span className="txt"><b className="ellipsis">{t.name}</b><span className="t-cap muted ellipsis">{t.org} · {ws(t.ws).name} · {t.ch}</span></span>
+              <button className="iconbtn" aria-label="Close" onClick={() => setSel(null)}><Icon name="x" /></button>
+            </header>
+            <div className="ib-msgs">
+              <div className="ch-divider"><span>{t.subj}</span></div>
+              {t.msgs.map((m, i) => (
+                <div key={i} className={`ch-row ${m.me ? 'me' : 'ai'}`}>
+                  {m.me ? <div className="ch-bubble me">{m.text}</div> : <div className="ch-col"><div className="ch-bubble ai"><p>{m.text}</p></div></div>}
+                  <span className="ch-time">{m.time}{m.status === 'queued' && <> · <Icon name="clock" size={12} /> queued</>}</span>
+                </div>
+              ))}
+            </div>
+            <div className="ib-compose">
+              {!draft && <button className="chip soft ib-ai" onClick={() => { tap(); setDraft(DRAFTS[t.id]) }}><Icon name="sparkle" size={16} duo />Draft a reply with ONE AI</button>}
+              <form className="ch-composer" onSubmit={e => { e.preventDefault(); if (draft.trim()) setConfirm(true) }}>
+                <textarea rows={draft ? 3 : 1} value={draft} onChange={e => setDraft(e.target.value)} placeholder={`Reply on ${t.ch}…`} aria-label="Reply" />
+                <button className="ch-send" disabled={!draft.trim()} aria-label="Send" style={{ opacity: draft.trim() ? 1 : .35 }}><Icon name="send" weight="fill" size={20} /></button>
+              </form>
+              <span className="t-cap muted">Nothing is sent until you confirm.</span>
+            </div>
+          </section>
+        ) : (
+          <Card className="ib-empty state"><span className="gtile" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '64px' }}><Icon name="inbox" size={34} duo /></span>
+            <h2 className="t-title">Pick a conversation</h2><p className="muted">Open a thread to read it and reply. ONE AI can draft a reply in your voice.</p></Card>
+        )}
       </div>
       {confirm && t && (
-        <div className="scrim" role="dialog" aria-modal="true" aria-label="Confirm send"><div className="dialog">
-          <h2 className="t-title">Send this reply?</h2><p className="muted" style={{ margin: 0 }}>To {t.from} on {t.ch}.</p>
+        <Sheet onClose={() => setConfirm(false)} label="Confirm send">
+          <h2 className="t-title">Send this reply?</h2><p className="muted" style={{ margin: 0 }}>To {t.name} on {t.ch}.</p>
           <div className="textbox" style={{ textAlign: 'left', width: '100%' }}>{draft}</div>
-          <div style={{ display: 'flex', gap: 10 }}><button className="btn secondary" onClick={() => setConfirm(false)}>Edit</button><button className="btn" onClick={() => { setConfirm(false); setDraft(''); toast('Reply queued — demo, nothing was sent') }}>Send</button></div>
-        </div></div>
+          <div style={{ display: 'flex', gap: 10, width: '100%' }}><button className="btn secondary" style={{ flex: 1 }} onClick={() => setConfirm(false)}>Edit</button><button className="btn" style={{ flex: 1 }} onClick={send}><Icon name="send" size={18} />Send</button></div>
+        </Sheet>
       )}
-    </>
-  )
-}
-
-/* ---------- Calendar ---------- */
-const EVENTS: [number, string, string, WsId][] = [
-  [0, '10:30', 'Board prep with CFO', 'nivixpe'], [0, '11:00', 'Creative review', 'jetsetterss'], [0, '14:00', 'Aurora diligence', 'nivixpe'], [0, '18:30', 'Run · 8 km', 'personal'],
-  [1, '09:30', 'Fleet ops stand-up', 'vimex'], [1, '15:30', 'Vistara Holidays', 'jetsetterss'], [2, '12:00', 'Chennai launch review', 'dine'], [2, '17:00', 'Investor update', 'nivixpe'],
-  [3, '10:00', 'Zentech QBR', 'vimex'], [3, '16:00', 'Advisor town hall', 'jetsetterss'], [4, '11:00', 'NYE ops war-room', 'dine'], [5, '08:00', 'Long run · 16 km', 'personal'], [6, '19:00', 'Family dinner', 'personal'],
-]
-export function Calendar() {
-  const start = new Date()
-  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d })
-  return (
-    <>
-      <Hero title="Calendar" sub="Every calendar in one week view" >
-        {BUSINESSES.map(b => <Badge key={b.id} tone={b.id}>{b.name}</Badge>)}<Badge tone="personal">Personal</Badge>
-      </Hero>
-      <div className="agenda">
-        {days.map((d, i) => (
-          <section key={i} className="agenda-day">
-            <h2 className="t-strong">{i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'long' })} <span className="muted t-cap">{d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></h2>
-            {EVENTS.filter(e => e[0] === i).map(e => <div key={e[2]} className="ev" style={toneVars(e[3])}><span className="t-strong">{e[2]}</span><span className="t-cap muted num">{e[1]} · {ws(e[3]).name}</span></div>)}
-          </section>
-        ))}
-      </div>
-      <Card className="week-card">
-        <div className="week">
-          {days.map((d, i) => (
-            <div key={i} className={`day ${i === 0 ? 'today' : ''}`}>
-              <span className="t-strong">{d.toLocaleDateString('en-IN', { weekday: 'short' })} <span className="muted num">{d.getDate()}</span></span>
-              {EVENTS.filter(e => e[0] === i).map(e => <div key={e[2]} className="ev" style={toneVars(e[3])}><span className="t-cap muted num">{e[1]}</span><span className="t-strong" style={{ fontSize: 13 }}>{e[2]}</span></div>)}
-            </div>
-          ))}
-        </div>
-      </Card>
     </>
   )
 }
