@@ -93,3 +93,8 @@
 .camp-side > .card.dark { padding: 22px 24px 20px; }
 .camp-side .booked { margin: 10px 0 8px; }
 .camp-side .price-track { margin-top: 6px; height: 8px; }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .gantt { min-width: 0; }
+  .g-row { grid-template-columns: 116px minmax(0, 1fr); padding: 0 8px; }
+}

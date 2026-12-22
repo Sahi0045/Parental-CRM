@@ -54,3 +54,9 @@
   .sq-table-card { min-height: 0; }
   .sq-status { height: 34px; padding: 0 14px; }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .sq-table { min-width: 0; }
+  .sq-table th:nth-child(3), .sq-table td:nth-child(3) { display: none; }
+  .sq-table td:nth-child(5) .ellipsis { display: none; }
+}

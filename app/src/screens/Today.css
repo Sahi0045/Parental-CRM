@@ -51,3 +51,14 @@
   .today-grid, .today-grid > .stack:last-child { grid-template-columns: 1fr; }
   .today-kpis { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 1240px) {
+  .today-kpis .t-display { font-size: 48px; letter-spacing: -2px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .today-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .today-kpis { grid-template-columns: 1fr; }
+  .today-kpis .card { gap: 16px !important; }
+}

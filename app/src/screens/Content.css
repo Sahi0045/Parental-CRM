@@ -57,3 +57,12 @@ button.post-card:active { transform: scale(.98); }
   .content-side { grid-template-columns: 1fr; }
   .reels-count { font-size: 52px; }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .week-table { min-width: 0; }
+  .week-row { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .week-head > [aria-label="Account"] { display: none; }
+  .acct { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; padding-top: 4px; }
+  .acct-handle { overflow-wrap: normal; }
+  .post-card { padding: 6px 6px 10px; }
+}

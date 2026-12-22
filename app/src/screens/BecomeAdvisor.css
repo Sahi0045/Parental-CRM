@@ -77,3 +77,8 @@
 @media (max-width: 400px) {
   .ba-nav .chip.primary { padding: 0 14px; font-size: 13px; }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .ba-join { max-width: none; }
+  .ba-h1 { font-size: 56px; }
+}

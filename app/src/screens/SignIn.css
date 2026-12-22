@@ -56,3 +56,10 @@
   .otp { gap: 6px; }
   .otp-box { height: 50px; font-size: 20px; border-radius: 14px; }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .signin { grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: 16px; padding: 32px; }
+  .signin-brand { width: min(560px, 100%); padding: 32px; gap: 28px; border-radius: 32px; }
+  .signin-main { width: min(560px, 100%); padding: 0; }
+  .signin-card { width: 100%; }
+}

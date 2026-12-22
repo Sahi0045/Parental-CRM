@@ -57,3 +57,7 @@
 @media (max-width: 760px) {
   .board { grid-template-columns: repeat(5, minmax(78vw, 1fr)); }
 }
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .board { grid-template-columns: repeat(5, calc((100% - 32px) / 3)); }
+}

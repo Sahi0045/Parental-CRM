@@ -125,7 +125,7 @@ export function Ticks({ total, filled, color = 'var(--teal)', rest = '#d9d9d9', 
   total: number; filled: number; color?: string; rest?: string; height?: number; gap?: number; major?: number
 }) {
   return (
-    <div className="row" style={{ gap, alignItems: 'flex-end', height }} role="img" aria-label={`${filled} of ${total}`}>
+    <div className="row" style={{ gap, alignItems: 'flex-end', height, maxWidth: '100%', overflow: 'hidden', flexWrap: 'nowrap' }} role="img" aria-label={`${filled} of ${total}`}>
       {Array.from({ length: total }, (_, i) => (
         <span key={i} style={{ width: 2, flex: 'none', borderRadius: 2, height: i % major === 0 ? height : height * 0.6, background: i < filled ? color : rest }} />
       ))}
