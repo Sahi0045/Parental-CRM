@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { StatusBar, Style } from '@capacitor/status-bar'
 import { SplashScreen } from '@capacitor/splash-screen'
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
 
 export const isNative = Capacitor.isNativePlatform()
 const ROOTS = ['/', '/hq', '/welcome', '/signed-out']
@@ -28,4 +29,14 @@ export function setupNative(navigate: (to: number) => void) {
   window.addEventListener('one-theme', () => setTimeout(syncBars, 30))
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(syncBars, 30))
   setTimeout(() => SplashScreen.hide().catch(() => {}), 300)
+}
+
+/** Light haptic tick on native; a short vibration on the web where supported. */
+export function tap(kind: 'light' | 'medium' | 'success' = 'light') {
+  if (isNative) {
+    if (kind === 'success') Haptics.notification({ type: NotificationType.Success }).catch(() => {})
+    else Haptics.impact({ style: kind === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light }).catch(() => {})
+  } else if (navigator.vibrate && (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation?.hasBeenActive && matchMedia('(pointer: coarse)').matches) {
+    try { navigator.vibrate(kind === 'success' ? [10, 40, 10] : 8) } catch { /* ignore */ }
+  }
 }

@@ -86,7 +86,7 @@ export function Businesses() {
   return (
     <>
       <Hero title="Businesses" sub="Switch workspace. Each opens with your role there." />
-      <div className="biz4">{BUSINESSES.map(b => <BizCard key={b.id} id={b.id} />)}</div>
+      <div className="biz4 list">{BUSINESSES.map(b => <BizCard key={b.id} id={b.id} />)}</div>
       <div className="row2">
         <Link to="/hq" className="card" style={toneVars('hq')}><Tile tone="hq" size={48}><Icon name="grid" /></Tile><span className="t-title">HQ</span><span className="t-cap muted">All four at a glance</span></Link>
         <Link to="/me" className="card" style={toneVars('personal')}><Tile tone="personal" size={48}><Icon name="user" /></Tile><span className="t-title">Personal</span><span className="t-cap muted">Only you can see this</span></Link>

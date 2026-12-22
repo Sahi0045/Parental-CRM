@@ -1,7 +1,8 @@
 import { useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { Badge, Card, CardHead, Chip, Empty, Hero, Row, Toggle } from '../components/ui'
+import { Badge, Card, CardHead, Chip, Empty, Hero, Row, Sheet, Toggle } from '../components/ui'
+import { tap } from '../native'
 import { BUSINESSES, ws, toneVars, type WsId } from '../data/workspaces'
 import { useStore } from '../store'
 
@@ -25,11 +26,9 @@ function StepUp({ a, onClose }: { a: Approval; onClose: () => void }) {
   const { decide } = useApprovals()
   const { toast } = useStore()
   const [busy, setBusy] = useState(false)
-  const approve = () => { setBusy(true); setTimeout(() => { decide(a.id, 'approved'); toast(`Approved: ${a.title}`); onClose() }, 1100) }
+  const approve = () => { tap('medium'); setBusy(true); setTimeout(() => { tap('success'); decide(a.id, 'approved'); toast(`Approved: ${a.title}`); onClose() }, 1100) }
   return (
-    <div className="sheet-scrim" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={`Approve ${a.title}`} onClick={e => e.stopPropagation()}>
-        <span className="grab" />
+    <Sheet onClose={onClose} label={`Approve ${a.title}`}>
         <Badge tone={a.ws}>{ws(a.ws).name} · {a.kind}</Badge>
         <h2 className="t-heading">{a.title}</h2>
         <span className="t-display num">{a.amount}</span>
@@ -40,8 +39,7 @@ function StepUp({ a, onClose }: { a: Approval; onClose: () => void }) {
           <button className="btn secondary" style={{ flex: 1 }} onClick={() => { decide(a.id, 'declined'); toast(`Declined: ${a.title}`); onClose() }}>Decline</button>
           <button className="btn secondary" style={{ flex: 1 }} onClick={onClose}>Later</button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 
@@ -129,10 +127,11 @@ export function Inbox() {
         {BUSINESSES.map(b => <Chip key={b.id} active={f === b.id} onClick={() => setF(b.id)}>{b.name}</Chip>)}
       </Hero>
       <div className="grid cols-2" style={{ ['--cols' as string]: 'minmax(0,1fr) minmax(0,1.3fr)' }}>
-        <div className="col"><Card>{list.map(x => <Row key={x.id} title={x.subj} sub={x.from} meta={x.time} icon={x.ch === 'Email' ? 'msg' : 'phone'} tone={x.ws} onClick={() => { setSel(x.id); setDraft(''); setTimeout(() => document.getElementById('thread')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30) }} />)}</Card></div>
+        <div className="col"><Card>{list.map(x => <Row key={x.id} title={x.subj} sub={x.from} meta={x.time} icon={x.ch === 'Email' ? 'msg' : 'phone'} tone={x.ws} onClick={() => { tap(); setSel(x.id); setDraft('') }} />)}</Card></div>
         <div className="col">
           {t ? (
-            <section id="thread" className="card">
+            <section id="thread" className="card thread-panel">
+              <button className="thread-back" onClick={() => setSel(null)}><Icon name="back" size={20} />Inbox</button>
               <div className="card-head"><span className="txt"><Badge tone={t.ws}>{ws(t.ws).name} · {t.ch}</Badge><h2 className="t-title" style={{ marginTop: 8 }}>{t.subj}</h2><span className="t-cap muted">{t.from} · {t.time}</span></span>
                 <button className="iconbtn" aria-label="Close thread" onClick={() => setSel(null)}><Icon name="x" /></button></div>
               <div className="textbox"><p style={{ margin: 0 }}>{t.body}</p></div>
@@ -171,7 +170,15 @@ export function Calendar() {
       <Hero title="Calendar" sub="Every calendar in one week view" >
         {BUSINESSES.map(b => <Badge key={b.id} tone={b.id}>{b.name}</Badge>)}<Badge tone="personal">Personal</Badge>
       </Hero>
-      <Card>
+      <div className="agenda">
+        {days.map((d, i) => (
+          <section key={i} className="agenda-day">
+            <h2 className="t-strong">{i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'long' })} <span className="muted t-cap">{d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></h2>
+            {EVENTS.filter(e => e[0] === i).map(e => <div key={e[2]} className="ev" style={toneVars(e[3])}><span className="t-strong">{e[2]}</span><span className="t-cap muted num">{e[1]} · {ws(e[3]).name}</span></div>)}
+          </section>
+        ))}
+      </div>
+      <Card className="week-card">
         <div className="week">
           {days.map((d, i) => (
             <div key={i} className={`day ${i === 0 ? 'today' : ''}`}>

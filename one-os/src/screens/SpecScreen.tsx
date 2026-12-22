@@ -20,7 +20,7 @@ function BlockView({ b, tone }: { b: Block; tone: Tone }) {
     case 'table': return (
       <Card><CardHead title={b.title} sub={b.sub} to={b.to} />
         <div className="table-wrap"><table className="table"><thead><tr>{b.cols.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
-          <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{j === 0 && b.to ? <Link to={b.to}><CellView c={c} tone={tone} /></Link> : <CellView c={c} tone={tone} />}</td>)}</tr>)}</tbody></table></div>
+          <tbody>{b.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} data-label={b.cols[j]}>{j === 0 && b.to ? <Link to={b.to}><CellView c={c} tone={tone} /></Link> : <CellView c={c} tone={tone} />}</td>)}</tr>)}</tbody></table></div>
       </Card>)
     case 'rows': return (
       <Card><CardHead title={b.title} sub={b.sub} to={b.to} />

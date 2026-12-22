@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import { toneVars, type Tone } from '../data/workspaces'
@@ -90,5 +92,30 @@ export function Hero({ title, sub, children }: { title: ReactNode; sub?: ReactNo
       <div className="left"><h1 className="t-heading">{title}</h1>{sub && <span className="muted">{sub}</span>}</div>
       {children && <div className="actions">{children}</div>}
     </div>
+  )
+}
+
+/** Bottom sheet with drag-down-to-dismiss (phone) and tap-outside to close. */
+export function Sheet({ onClose, label, children }: { onClose: () => void; label: string; children: ReactNode }) {
+  const [dy, setDy] = useState(0)
+  const [drag, setDrag] = useState(false)
+  const start = useRef<number | null>(null)
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k); document.body.classList.add('locked')
+    return () => { window.removeEventListener('keydown', k); document.body.classList.remove('locked') }
+  }, [onClose])
+  return createPortal(
+    <div className="sheet-scrim" onClick={onClose} style={{ opacity: drag ? Math.max(.4, 1 - dy / 400) : undefined }}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={label} onClick={e => e.stopPropagation()}
+        style={{ transform: dy ? `translateY(${dy}px)` : undefined, transition: drag ? 'none' : undefined }}
+        onTouchStart={e => { if ((e.currentTarget as HTMLElement).scrollTop <= 0) { start.current = e.touches[0].clientY; setDrag(true) } }}
+        onTouchMove={e => { if (start.current != null) setDy(Math.max(0, e.touches[0].clientY - start.current)) }}
+        onTouchEnd={() => { start.current = null; setDrag(false); if (dy > 90) onClose(); else setDy(0) }}>
+        <span className="grab" aria-hidden />
+        {children}
+      </div>
+    </div>,
+    document.body,
   )
 }

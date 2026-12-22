@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
-import { Badge, Chip } from './ui'
+import { Badge, Chip, Sheet, Tile } from './ui'
+import { tap } from '../native'
+import { useApprovals } from '../screens/Work'
 import { WORKSPACES, ws, wsFromPath, toneVars, SHARED_TABS, type WsId } from '../data/workspaces'
 import { SPECS } from '../data/specs'
 import { useStore } from '../store'
@@ -28,40 +30,90 @@ function Rail({ current }: { current: WsId }) {
   )
 }
 
+function WorkspaceSheet({ current, onClose }: { current: WsId; onClose: () => void }) {
+  const nav = useNavigate()
+  const go = (to: string) => { tap(); onClose(); nav(to) }
+  return (
+    <Sheet onClose={onClose} label="Switch workspace">
+      <h2 className="t-title" style={{ alignSelf: 'flex-start' }}>Switch workspace</h2>
+      <div className="sheet-list">
+        {WORKSPACES.map(w => (
+          <button key={w.id} className={`wsrow ${current === w.id ? 'on' : ''}`} style={toneVars(w.id)} onClick={() => go(w.home)}>
+            <Tile tone={w.id} size={44}>{w.id === 'hq' ? <Icon name="grid" size={20} /> : w.id === 'personal' ? <Icon name="user" size={20} /> : w.short}</Tile>
+            <span className="txt"><span className="t-strong">{w.name}</span><span className="t-cap muted">{w.role} · {w.line}</span></span>
+            {current === w.id && <span className="tick"><Icon name="check" size={18} /></span>}
+          </button>
+        ))}
+      </div>
+      <div className="sheet-quick">
+        {([['inbox', 'Inbox', '/inbox'], ['cal', 'Calendar', '/calendar'], ['checksq', 'Approvals', '/approvals'], ['sliders', 'Settings', '/settings']] as const).map(([i, l, to]) => (
+          <button key={to} onClick={() => go(to)}><span className="c"><Icon name={i} /></span>{l}</button>
+        ))}
+      </div>
+    </Sheet>
+  )
+}
+
 function TopBar({ current }: { current: WsId }) {
   const { pathname } = useLocation()
   const { setSearchOpen } = useStore()
+  const { pending } = useApprovals()
+  const [sheet, setSheet] = useState(false)
+  const tabsRef = useRef<HTMLDivElement>(null)
   const w = ws(current)
   const tabs = current === 'hq' && !w.tabs.some(t => t[1] === pathname) ? [...w.tabs, ...SHARED_TABS] : w.tabs
   const parent = (to: string) => to.split('/').length > 3 ? to.replace(/\/[^/]+$/, '') : null
   const activeTab = tabs.find(t => t[1] === pathname) ?? tabs.find(t => { const p = parent(t[1]); return p && pathname.startsWith(p + '/') })
+  useEffect(() => {
+    const el = tabsRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' })
+  }, [pathname])
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => { const f = () => setScrolled(window.scrollY > 8); f(); window.addEventListener('scroll', f, { passive: true }); return () => window.removeEventListener('scroll', f) }, [])
   return (
-    <header className="topbar">
-      <div className="tabs" role="tablist" aria-label={`${w.name} sections`}>
+    <header className={`topbar ${scrolled ? 'scrolled' : ''}`}>
+      <div className="mbar">
+        <button className="wsbtn" onClick={() => { tap(); setSheet(true) }} aria-label={`Workspace: ${w.name}. Switch workspace`} aria-haspopup="dialog">
+          <Tile tone={current} size={38}>{current === 'hq' ? <Icon name="grid" size={18} /> : current === 'personal' ? <Icon name="user" size={18} /> : w.short}</Tile>
+          <span className="txt"><span className="t-strong">{w.name}</span><span className="t-cap muted">{w.role}</span></span>
+          <Icon name="down" size={18} />
+        </button>
+        <div className="right">
+          <button className="iconbtn" aria-label="Search" onClick={() => { tap(); setSearchOpen(true) }}><Icon name="search" /></button>
+          <Link className="iconbtn dotted" to="/notifications" aria-label={`Notifications, ${pending.length} pending`} onClick={() => tap()}><Icon name="bell" />{pending.length > 0 && <i className="dot" />}</Link>
+        </div>
+      </div>
+      <div className="tabs" ref={tabsRef} role="tablist" aria-label={`${w.name} sections`}>
         {tabs.map(([label, to]) => <Chip key={to} to={to} active={activeTab?.[1] === to}>{label}</Chip>)}
       </div>
-      <div className="right">
+      <div className="right desk">
         <Badge tone={current}>{w.name} · {w.role}</Badge>
         <button className="iconbtn" aria-label="Search (Ctrl K)" onClick={() => setSearchOpen(true)}><Icon name="search" /></button>
         <Link className="iconbtn" to="/notifications" aria-label="Notifications"><Icon name="bell" /></Link>
       </div>
+      {sheet && <WorkspaceSheet current={current} onClose={() => setSheet(false)} />}
     </header>
   )
 }
 
 function BottomNav() {
   const { pathname } = useLocation()
-  const items: [string, string, string, (p: string) => boolean][] = [
-    ['Home', '/hq', 'home', p => p === '/hq'],
+  const { pending } = useApprovals()
+  const items: [string, string, string, (p: string) => boolean, number?][] = [
+    ['Home', '/hq', 'home', p => p === '/hq' || p === '/approvals' || p === '/flow'],
     ['Businesses', '/businesses', 'grid', p => p === '/businesses' || ['/nivixpe', '/jetsetterss', '/vimex', '/dine'].some(b => p.startsWith(b))],
-    ['ONE AI', '/ai', 'sparkle', p => p.startsWith('/ai') || p === '/voice'],
-    ['Inbox', '/inbox', 'inbox', p => p === '/inbox'],
-    ['Me', '/profile', 'user', p => p.startsWith('/profile') || p.startsWith('/me') || p === '/settings'],
+    ['ONE AI', '/ai', 'sparkle', p => p.startsWith('/ai') || p === '/voice' || p === '/scan'],
+    ['Inbox', '/inbox', 'inbox', p => p === '/inbox' || p === '/calendar' || p === '/notifications', 4],
+    ['Me', '/profile', 'user', p => p.startsWith('/profile') || p.startsWith('/me') || p === '/settings' || p === '/connect'],
   ]
+  const idx = Math.max(0, items.findIndex(i => i[3](pathname)))
   return (
-    <nav className="bottomnav" aria-label="Main">
-      {items.map(([label, to, icon, act]) => (
-        <Link key={to} to={to} aria-current={act(pathname) ? 'page' : undefined}><span className="p"><Icon name={icon} /></span>{label}</Link>
+    <nav className="bottomnav" aria-label="Main" style={{ ['--i' as string]: idx }}>
+      <span className="pill" aria-hidden />
+      {items.map(([label, to, icon, act, badge], i) => (
+        <Link key={to} to={to} aria-current={act(pathname) ? 'page' : undefined} onClick={() => tap()}>
+          <span className="p"><Icon name={icon} />{(i === 0 ? pending.length : badge) ? <b className="nbadge">{i === 0 ? pending.length : badge}</b> : null}</span>{label}
+        </Link>
       ))}
     </nav>
   )
@@ -126,7 +178,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <main className="main" id="main">
         <TopBar current={current} />
         {!online && <div className="offline" role="status">You’re offline. Showing the last synced data; approvals will queue until you reconnect.</div>}
-        {children}
+        <div className="page" key={pathname}>{children}</div>
       </main>
       <BottomNav />
       <Search />
