@@ -9,6 +9,7 @@ import { Calendar } from './screens/Calendar'
 import { Ai, Scan, Voice } from './screens/Ai'
 import { Connect, Profile, ProfileConnections, ProfileEdit, ProfileSecurity, ProfileWorkspaces, Settings } from './screens/Account'
 import { SpecScreen } from './screens/SpecScreen'
+import { BusinessHome } from './screens/Business'
 
 function Guard({ children }: { children: ReactNode }) {
   const { session } = useStore()
@@ -18,7 +19,7 @@ function Guard({ children }: { children: ReactNode }) {
 }
 
 const APP: [string, ReactNode][] = [
-  ['/hq', <Hq />], ['/businesses', <Businesses />], ['/me', <Personal />],
+  ['/hq', <Hq />], ['/nivixpe', <BusinessHome id="nivixpe" />], ['/jetsetterss', <BusinessHome id="jetsetterss" />], ['/vimex', <BusinessHome id="vimex" />], ['/dine', <BusinessHome id="dine" />], ['/businesses', <Businesses />], ['/me', <Personal />],
   ['/approvals', <Approvals />], ['/flow', <Flow />], ['/inbox', <Inbox />], ['/calendar', <Calendar />], ['/notifications', <Notifications />],
   ['/ai', <Ai />], ['/voice', <Voice />], ['/scan', <Scan />], ['/connect', <Connect />], ['/settings', <Settings />],
   ['/profile', <Profile />], ['/profile/edit', <ProfileEdit />], ['/profile/security', <ProfileSecurity />], ['/profile/workspaces', <ProfileWorkspaces />], ['/profile/connections', <ProfileConnections />],

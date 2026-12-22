@@ -251,3 +251,13 @@ function NewEvent({ date, today, onClose, onAdd }: { date: Date; today: Date; on
     </Sheet>
   )
 }
+
+/** Today's events (optionally for one workspace) — used on HQ and business home pages. */
+export function TodayEvents({ only, limit = 4 }: { only?: WsId; limit?: number }) {
+  const nav = useNavigate()
+  let events: Ev[] = SEED
+  try { const s = sessionStorage.getItem('one.events'); if (s) events = JSON.parse(s) } catch { /* ignore */ }
+  const evs = events.filter(e => e.day === 0 && (!only || e.ws === only)).sort((a, b) => toMin(a.start) - toMin(b.start)).slice(0, limit)
+  const n = new Date()
+  return <Agenda evs={evs} isToday nowMin={n.getHours() * 60 + n.getMinutes()} onOpen={() => nav('/calendar')} compact />
+}

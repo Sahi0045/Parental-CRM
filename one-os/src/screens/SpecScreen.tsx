@@ -2,7 +2,8 @@ import { Link, useLocation } from 'react-router-dom'
 import { useState } from 'react'
 import { Bars, Badge, Card, CardHead, Chip, Field, Hero, Kpi, Progress, Row, Toggle } from '../components/ui'
 import { matchSpec, type Block, type Cell } from '../data/specs'
-import type { Tone } from '../data/workspaces'
+import { tabFor, toneVars, ws, type Tone } from '../data/workspaces'
+import { Icon } from '../components/Icon'
 import { useStore } from '../store'
 import { NotFound } from './States'
 
@@ -13,7 +14,7 @@ function CellView({ c, tone }: { c: Cell; tone: Tone }) {
   return <span className="two"><b>{c.two[0]}</b><span>{c.two[1]}</span></span>
 }
 
-function BlockView({ b, tone }: { b: Block; tone: Tone }) {
+export function BlockView({ b, tone }: { b: Block; tone: Tone }) {
   const { toast } = useStore()
   const [tog, setTog] = useState<boolean[]>(b.t === 'toggles' ? b.items.map(i => i[2]) : [])
   switch (b.t) {
@@ -51,9 +52,12 @@ export function SpecScreen() {
   const s = matchSpec(pathname)
   if (!s) return <NotFound />
   const n = s.cols.length
+  const home = ws(s.ws).home
+  const tab = tabFor(pathname)
+  const back = pathname !== home && s.ws !== 'hq' ? home : undefined
   return (
     <>
-      <Hero title={s.title} sub={s.sub}>
+      <Hero title={<span className="mh-title">{back && <Link to={back} className="pg-back" aria-label={`Back to ${ws(s.ws).name}`}><Icon name="back" size={22} /></Link>}{tab && <span className="gtile" style={{ ...toneVars(s.ws), ['--sz' as string]: '48px' }}><Icon name={tab[2]} size={26} duo /></span>}<span>{s.title}</span></span>} sub={s.sub}>
         {s.actions?.map((a, i) => <Chip key={a} kind={i === s.actions!.length - 1 ? 'primary' : undefined} onClick={() => toast(`${a} — demo action`)}>{a}</Chip>)}
       </Hero>
       {s.kpis && <div className="row2">{s.kpis.map(([l, v, d]) => <Kpi key={l} label={l} value={v} delta={d} />)}</div>}

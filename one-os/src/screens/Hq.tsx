@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Badge, Card, CardHead, GTile, Hero, Progress, Row, Tile } from '../components/ui'
 import { tap } from '../native'
+import { Group, SRow } from './Account'
+import { TodayEvents } from './Calendar'
 import { BUSINESSES, WORKSPACES, toneVars } from '../data/workspaces'
 import { useStore } from '../store'
 import { useApprovals } from './Work'
@@ -67,8 +69,19 @@ export function Hq() {
       <div className="phone-only"><QuickActions pending={pending.length} /></div>
       <div className="section-h"><h2 className="t-title">Your businesses</h2><Link to="/businesses" className="t-strong muted">See all</Link></div>
       <div className="biz4">{BUSINESSES.map(b => <BizCard key={b.id} id={b.id} />)}</div>
-      <div className="grid cols-3" style={{ ['--cols' as string]: 'repeat(3, minmax(0,1fr))' }}>
-        <div className="col">
+      <div className="bh-grid">
+        <div className="bh-col">
+          <Group title={`Needs you · ${pending.length}`}>
+            {pending.slice(0, 4).map(a => <SRow key={a.id} icon={a.icon} tone={a.ws} label={a.title} sub={a.sub} value={a.amount} to="/approvals" />)}
+            {pending.length === 0 ? <SRow icon="check" tone="good" label="All clear" sub="Nothing is waiting for you" />
+              : <SRow icon="checksq" tone="hq" label="See all approvals" value={pending.length > 4 ? `+${pending.length - 4} more` : undefined} to="/approvals" />}
+          </Group>
+          <Card>
+            <CardHead title="Today" sub="Across every calendar" to="/calendar" />
+            <TodayEvents limit={5} />
+          </Card>
+        </div>
+        <div className="bh-col">
           <Card kind="deep">
             <span className="t-micro" style={{ opacity: .8 }}>ONE AI briefing</span>
             <h2 className="t-title">Three things need you today</h2>
@@ -79,24 +92,13 @@ export function Hq() {
             </ol>
             <div><Link className="chip soft" to="/ai">Ask a follow-up</Link></div>
           </Card>
-        </div>
-        <div className="col">
-          <Card>
-            <CardHead title="Approvals" sub={`${pending.length} waiting · fingerprint required`} to="/approvals" />
-            <div>{pending.slice(0, 3).map(a => <Row key={a.id} title={a.title} sub={a.sub} meta={a.amount} icon={a.icon} tone={a.ws} to="/approvals" />)}
-              {pending.length === 0 && <p className="muted">All clear. Nothing is waiting for you.</p>}</div>
-          </Card>
-        </div>
-        <div className="col">
-          <Card>
-            <CardHead title="Today" sub="Across every calendar" to="/calendar" />
-            <div>
-              <Row title="Board prep with CFO" sub="NivixPe · 10:30" meta="Now" icon="cal" tone="nivixpe" />
-              <Row title="Creative review" sub="Jetsetterss · 11:00" meta="11 am" icon="camera" tone="jetsetterss" />
-              <Row title="Aurora diligence call" sub="NivixPe · 14:00" meta="2 pm" icon="phone" tone="nivixpe" />
-              <Row title="Evening run · 8 km" sub="Personal · 18:30" meta="6:30" icon="target" tone="personal" />
-            </div>
-          </Card>
+          <Group title="Shortcuts">
+            <SRow icon="inbox" tone="jetsetterss" label="Inbox" value="2 unread" to="/inbox" />
+            <SRow icon="zap" tone="vimex" label="Flow automations" value="3 running" to="/flow" />
+            <SRow icon="users" tone="nivixpe" label="CRM" value="146 deals" to="/crm" />
+            <SRow icon="rupee" tone="good" label="Group finance" value="₹86Cr cash" to="/finance" />
+            <SRow icon="user" tone="personal" label="Personal" sub="Goals, journal, travel" to="/me" />
+          </Group>
         </div>
       </div>
     </>
@@ -108,10 +110,10 @@ export function Businesses() {
     <>
       <Hero title="Businesses" sub="Switch workspace. Each opens with your role there." />
       <div className="biz4 list">{BUSINESSES.map(b => <BizCard key={b.id} id={b.id} />)}</div>
-      <div className="row2">
-        <Link to="/hq" className="card" style={toneVars('hq')}><Tile tone="hq" size={48}><Icon name="grid" /></Tile><span className="t-title">HQ</span><span className="t-cap muted">All four at a glance</span></Link>
-        <Link to="/me" className="card" style={toneVars('personal')}><Tile tone="personal" size={48}><Icon name="user" /></Tile><span className="t-title">Personal</span><span className="t-cap muted">Only you can see this</span></Link>
-      </div>
+      <Group title="Also yours">
+        <SRow icon="grid" tone="hq" label="HQ" sub="All four businesses at a glance" to="/hq" />
+        <SRow icon="user" tone="personal" label="Personal" sub="Only you can see this" to="/me" />
+      </Group>
     </>
   )
 }
