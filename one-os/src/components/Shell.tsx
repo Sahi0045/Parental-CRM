@@ -19,12 +19,12 @@ function Rail({ current }: { current: WsId }) {
         </NavLink>
       ))}
       <hr />
-      <NavLink to="/ai" className="nav" title="ONE AI" aria-label="ONE AI"><Icon name="sparkle" /></NavLink>
-      <NavLink to="/inbox" className="nav" title="Inbox" aria-label="Inbox"><Icon name="inbox" /></NavLink>
-      <NavLink to="/calendar" className="nav" title="Calendar" aria-label="Calendar"><Icon name="cal" /></NavLink>
-      <NavLink to="/approvals" className="nav" title="Approvals" aria-label="Approvals"><Icon name="checksq" /></NavLink>
+      <NavLink to="/ai" className="nav" title="ONE AI" aria-label="ONE AI">{({ isActive }) => <Icon name="sparkle" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
+      <NavLink to="/inbox" className="nav" title="Inbox" aria-label="Inbox">{({ isActive }) => <Icon name="inbox" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
+      <NavLink to="/calendar" className="nav" title="Calendar" aria-label="Calendar">{({ isActive }) => <Icon name="cal" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
+      <NavLink to="/approvals" className="nav" title="Approvals" aria-label="Approvals">{({ isActive }) => <Icon name="checksq" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
       <div className="spacer" />
-      <NavLink to="/settings" className="nav" title="Settings" aria-label="Settings"><Icon name="sliders" /></NavLink>
+      <NavLink to="/settings" className="nav" title="Settings" aria-label="Settings">{({ isActive }) => <Icon name="sliders" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
       <NavLink to="/profile" className="me" title="Profile" aria-label="Profile">{profile.name[0]}</NavLink>
     </nav>
   )
@@ -112,7 +112,7 @@ function BottomNav() {
       <span className="pill" aria-hidden />
       {items.map(([label, to, icon, act, badge], i) => (
         <Link key={to} to={to} aria-current={act(pathname) ? 'page' : undefined} onClick={() => tap()}>
-          <span className="p"><Icon name={icon} duo={act(pathname)} stroke={act(pathname) ? 2 : 1.7} />{(i === 0 ? pending.length : badge) ? <b className="nbadge">{i === 0 ? pending.length : badge}</b> : null}</span>{label}
+          <span className="p"><Icon name={icon} weight={act(pathname) ? 'fill' : 'regular'} />{(i === 0 ? pending.length : badge) ? <b className="nbadge">{i === 0 ? pending.length : badge}</b> : null}</span>{label}
         </Link>
       ))}
     </nav>

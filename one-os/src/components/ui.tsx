@@ -124,7 +124,7 @@ export function Sheet({ onClose, label, children }: { onClose: () => void; label
 export function GTile({ tone, icon, size = 52, badge }: { tone: Tone; icon: string; size?: number; badge?: number }) {
   return (
     <span className="gtile" style={{ ...toneVars(tone), ['--sz' as string]: `${size}px` }}>
-      <Icon name={icon} size={Math.round(size * 0.46)} duo stroke={1.9} />
+      <Icon name={icon} size={Math.round(size * 0.56)} duo />
       {badge ? <b className="nbadge">{badge}</b> : null}
     </span>
   )
