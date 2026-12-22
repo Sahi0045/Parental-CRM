@@ -5,6 +5,9 @@ import { CardHead, Chip, HatchBar, IconButton, Kpi, PageHead, Ticks } from '../c
 import { useOverlay } from '../components/overlay'
 import { followUps, inr } from '../data'
 import { useStore, seatBonusOf } from '../store'
+import { useAuth } from '../auth'
+
+const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 import './Today.css'
 
 /* Season seats gauge: a 270° arc with an outer tick ring, as in the Figma file. */
@@ -54,6 +57,7 @@ const days = [
 export default function Today() {
   const { open } = useOverlay()
   const { state } = useStore()
+  const { user } = useAuth()
   const bonus = seatBonusOf(state)
   // Leads added in the app (not in the sample data) count on top of the designed figures
   const added = state.leads.filter((l) => !l.createdAt.startsWith('2026-12-20T09:00'))
@@ -67,7 +71,7 @@ export default function Today() {
     <>
       <TopNav />
       <PageHead
-        title="Good morning, Jetsetterss"
+        title={`${greeting()}, ${user?.name.split(' ')[0] ?? 'team'}`}
         sub={`Sunday, 20 December · 3 Shimla Squads open · ${dueToday} follow-ups due`}
         actions={<>
           <IconButton icon="search" label="Search" onClick={() => open('search')} />

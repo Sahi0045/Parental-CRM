@@ -98,18 +98,18 @@ export function Kpi({ label, value, sub, to, tone, big }: {
   if (!big) {
     // Compact KPI (Squads, Campaigns): 112px tall in Figma, arrow floats top-right.
     return (
-      <div className="card" style={{ padding: '24px 24px 22px', position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <div className="card kpi" style={{ padding: '24px 24px 22px', position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
         <span className="t-caption muted" style={{ paddingRight: 56 }}>{label}</span>
         <div className={cx('t-heading', 'num', tone)}>{value}</div>
         {sub && <div className="t-caption muted">{sub}</div>}
-        {to !== undefined && <span style={{ position: 'absolute', top: 20, right: 20 }}><ArrowButton to={to} /></span>}
+        {to !== undefined && <span className="kpi-arrow" style={{ position: 'absolute', top: 20, right: 20 }}><ArrowButton to={to} /></span>}
       </div>
     )
   }
   return (
-    <div className="card" style={{ padding: 28, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
+    <div className="card kpi kpi-big" style={{ padding: 28, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
       <div className="row between top">
-        <span className="t-caption muted" style={{ fontSize: 14 }}>{label}</span>
+        <span className="t-caption muted kpi-label" style={{ fontSize: 14 }}>{label}</span>
         {to !== undefined && <ArrowButton to={to} />}
       </div>
       <div>
@@ -226,15 +226,15 @@ export function PageHead({ title, sub, actions }: { title: ReactNode; sub?: Reac
 /* ---------- Reference strip (Squad detail / Lead detail top bar) ---------- */
 export function RefStrip({ items, person }: { items: { label: string; value: ReactNode }[]; person?: { name: string; sub: string } }) {
   return (
-    <div className="card row wrap" style={{ padding: '18px 16px 18px 28px', gap: 44, borderRadius: 40 }}>
+    <div className="card row wrap ref-strip" style={{ padding: '18px 16px 18px 28px', gap: 44, borderRadius: 40 }}>
       {items.map((i) => (
-        <div key={i.label}>
+        <div key={i.label} className="ref-item">
           <div className="t-caption muted">{i.label}</div>
           <div className="t-title" style={{ marginTop: 2 }}>{i.value}</div>
         </div>
       ))}
       {person && (
-        <div className="row" style={{ marginLeft: 'auto', gap: 14 }}>
+        <div className="row ref-person" style={{ marginLeft: 'auto', gap: 14 }}>
           <div style={{ textAlign: 'right' }}>
             <div className="t-title">{person.name}</div>
             <div className="t-caption muted">{person.sub}</div>

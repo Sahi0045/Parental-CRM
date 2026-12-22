@@ -1,0 +1,155 @@
+/* Phone layout (≤640px), loaded after every screen's own styles so these rules win.
+   Each block names the screen it fixes. Tablet and desktop layouts are untouched. */
+
+@media (max-width: 640px) {
+  /* ---------- shared ---------- */
+  .main { gap: 16px; }
+  .page-head { gap: 14px; }
+  .page-head .t-heading { font-size: 26px; letter-spacing: -1px; }
+  .page-head .actions { gap: 8px; }
+
+  /* top tabs: one scrolling row with a soft fade so the cut-off tab reads as "more" */
+  .topnav {
+    scroll-snap-type: x proximity; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+            mask-image: linear-gradient(90deg, #000 85%, transparent);
+    margin-right: -16px; padding-right: 32px;
+  }
+  .topnav::-webkit-scrollbar { display: none; }
+  .topnav > .chip { flex: none; scroll-snap-align: start; }
+  .topnav .end { margin-left: 8px; }
+
+  /* stat cards: two per row, compact */
+  .today-kpis, .camp-kpis, .adv-kpis, .prof-kpis { grid-template-columns: 1fr 1fr !important; gap: 12px !important; }
+  .kpi { padding: 16px 16px 14px !important; gap: 2px !important; border-radius: 24px; }
+  .kpi .t-heading { font-size: 26px; }
+  .kpi > .t-caption:first-child { padding-right: 40px !important; }
+  .kpi-arrow { top: 10px !important; right: 10px !important; }
+  .kpi-arrow .icon-btn, .kpi-big .icon-btn { width: 34px; height: 34px; }
+  .kpi-big { gap: 14px !important; }
+  .kpi-big .kpi-label { font-size: 13px !important; }
+  .kpi-big .t-display, .prof-kpis .t-display { font-size: 34px !important; letter-spacing: -1.5px; }
+  .kpi-big .t-caption[style] { margin-top: 4px !important; }
+  .adv-kpi { padding: 16px 16px 14px !important; min-width: 0; border-radius: 24px; }
+  .adv-kpi .row > .t-caption { white-space: normal !important; padding-right: 40px !important; min-height: 34px !important; }
+  .adv-kpi-value { margin-top: 0 !important; font-size: 26px; }
+  .adv-kpi-arrow { top: 10px !important; right: 10px !important; }
+  .adv-kpi-arrow .icon-btn { width: 34px; height: 34px; }
+  /* a lone last card in a two-column grid spans both columns */
+  :is(.camp-kpis, .adv-kpis, .prof-kpis) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+
+  /* reference strip on detail pages: a compact two-column block instead of a tall card */
+  .ref-strip {
+    display: grid !important; grid-template-columns: 1fr 1fr; gap: 12px 16px !important;
+    padding: 16px 18px !important; border-radius: 24px !important;
+  }
+  .ref-item .t-title { font-size: 17px; letter-spacing: -.3px; }
+  .ref-person { grid-column: 1 / -1; margin-left: 0 !important; flex-direction: row-reverse; justify-content: flex-end; gap: 10px !important; padding-top: 12px; border-top: 1px solid var(--line); }
+  .ref-person > div { text-align: left !important; }
+  .ref-person .t-title { font-size: 16px; }
+  .ref-person .avatar { width: 38px !important; height: 38px !important; font-size: 13px !important; }
+
+  /* ---------- Dashboard ---------- */
+  .source-row { grid-template-columns: minmax(0, 1fr) 64px auto 38px; gap: 10px; }
+  .source-row > :first-child { display: none; }
+  .source-row > :nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .source-row > :nth-child(4) { font-size: 13px; color: var(--muted); }
+  .bars { min-height: 200px; gap: 8px; }
+
+  /* ---------- Squads: table becomes cards ---------- */
+  .sq-table-card { padding: 8px 8px 12px; }
+  .sq-table-card .table-wrap, .clients-table .table-wrap { overflow: visible; }
+  /* rows are cards now: highlight the whole card, not the cells */
+  :is(.sq-table, .clients-table .table) tr td { background: transparent !important; border-radius: 0 !important; }
+  :is(.sq-table, .clients-table .table) tr { border-radius: 0 !important; }
+  :is(.sq-table, .clients-table .table) tr.clickable:hover, .clients-table .table tr.selected { background: var(--chip); border-radius: 18px !important; }
+  :is(.sq-table, .clients-table .table) tr.clickable:hover + tr, .clients-table .table tr.selected + tr { border-top-color: transparent; }
+  .sq-table { min-width: 0 !important; width: 100%; }
+  .sq-table thead { display: none; }
+  .sq-table, .sq-table tbody { display: block; }
+  .sq-table tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center;
+    padding: 12px 10px; border-radius: 20px;
+  }
+  .sq-table tr + tr { border-top: 1px solid var(--line); }
+  .sq-table td { display: block; padding: 0 !important; border: 0 !important; width: auto !important; }
+  .sq-table td:nth-child(1) { grid-column: 1 / -1; }
+  .sq-table td:nth-child(2) { grid-column: 1; padding-left: 64px !important; color: var(--muted); font-size: 13px; }
+  .sq-table td:nth-child(3), .sq-table td:nth-child(5) { display: none; }
+  .sq-table td:nth-child(4) { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+  .sq-table td:nth-child(6) { grid-column: 1; padding-left: 64px !important; text-align: left !important; font-weight: 500; }
+  .sq-table .sq-empty { grid-column: 1 / -1; }
+
+  /* ---------- Clients: table becomes cards ---------- */
+  .clients-table { padding: 8px 8px 12px; }
+  .clients-table .table { min-width: 0 !important; width: 100%; display: block; }
+  .clients-table .table thead { display: none; }
+  .clients-table .table tbody { display: block; }
+  .clients-table .table tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+    padding: 12px 10px; border-radius: 20px;
+  }
+  .clients-table .table tr + tr { border-top: 1px solid var(--line); }
+  .clients-table .table td { display: block; padding: 0 !important; border: 0 !important; }
+  .clients-table .table td:nth-child(1) { grid-column: 1 / -1; }
+  .clients-table .table td:nth-child(2) { display: none; }
+  .clients-table .table td:nth-child(3) { grid-column: 1; padding-left: 56px !important; font-size: 13px; color: var(--muted); white-space: normal !important; }
+  .clients-table .table td:nth-child(4) { grid-column: 2; font-weight: 500; text-align: right; }
+  .clients-table .table td:nth-child(5) { display: none; }
+  .clients-table .table td[colspan] { grid-column: 1 / -1; padding: 32px 0 !important; }
+
+  /* ---------- Lead detail: stage bar scrolls instead of labels piling up ---------- */
+  .stage-bar { padding: 8px 14px; scrollbar-width: none; scroll-snap-type: x proximity; }
+  .stage-bar::-webkit-scrollbar { display: none; }
+  .stage-step { flex: none; scroll-snap-align: center; }
+  .stage-line { min-width: 18px; flex: none; width: 18px; margin: 0 6px; }
+  .stage-btn { font-size: 13px; gap: 8px; }
+
+  /* ---------- Campaigns: the 30-day plan scrolls sideways ---------- */
+  .gantt-scroll { margin-right: -12px; padding-right: 12px; scrollbar-width: thin; }
+  .gantt { min-width: 620px !important; }
+
+  /* ---------- Content: one account per row label, days scroll ---------- */
+  .week-table { min-width: 640px; }
+  .week-row { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .week-head > [aria-label="Account"] { display: none; }
+  .acct { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; padding-top: 4px; position: sticky; left: 0; }
+  .acct-handle { overflow-wrap: normal; }
+
+  /* ---------- Advisor profile: hosted squads ---------- */
+  .prof-squad { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 6px 12px; }
+  .prof-squad > .thumb, .prof-squad > .icon-btn { grid-row: 1 / 3; }
+  .prof-squad > .grow { min-width: 0; }
+  .prof-squad > .grow .t-caption { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prof-squad-ticks { grid-column: 2 / -1; grid-row: 2; flex-direction: row; align-items: center; gap: 10px; overflow: hidden; }
+  .prof-squad-ticks > :first-child { flex: 1; min-width: 0; overflow: hidden; }
+  .prof-squad .chip { grid-column: 3; grid-row: 1; min-width: 0; height: 32px; padding: 0 12px; font-size: 13px; }
+
+  /* ---------- Settings ---------- */
+  .set-row:has(> .tag) { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; }
+  .set-row:has(> .tag) > .icon-btn { grid-row: 1 / 3; }
+  .set-row:has(> .tag) > .grow { grid-column: 2; min-width: 0; }
+  .set-row:has(> .tag) > .tag { grid-column: 2; grid-row: 2; justify-self: start; }
+  .set-row:has(> .tag) > .chip { grid-column: 3; grid-row: 1 / 3; }
+  .set-member .icon-btn.sm, .set-member button[aria-label^="Remove"] { width: 38px; height: 38px; }
+  .set-member .chip.sm { min-width: 84px; }
+
+  /* ---------- Advisor app: team preview bar sits above the app, not over it ---------- */
+  .phone-stage:has(.phone-preview-bar) { justify-content: flex-start; }
+  .phone-preview-bar {
+    position: static !important; width: 100%; border-radius: 0 !important; justify-content: space-between;
+    flex-wrap: nowrap; padding: 6px 8px 6px 16px; font-size: 12px; flex: none;
+  }
+  .phone-preview-bar > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .phone-preview-bar .chip { flex: none; height: 30px; padding: 0 12px; font-size: 12px; }
+  .phone-stage:has(.phone-preview-bar) .app-phone { height: calc(100dvh - 42px) !important; }
+}
+
+/* very small phones (≤360px, e.g. older Androids) */
+@media (max-width: 360px) {
+  .page-head .t-heading { font-size: 23px; }
+  .kpi-big .t-display, .prof-kpis .t-display { font-size: 28px !important; }
+  .kpi .t-heading { font-size: 22px; }
+  .rail .icon-btn { width: 38px; height: 38px; }
+  .rail-me .avatar { width: 34px !important; height: 34px !important; }
+}

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
 import { Avatar, Chip, cx } from './ui'
@@ -68,8 +69,14 @@ export function Rail() {
 export function TopNav() {
   const { pathname } = useLocation()
   const { open } = useOverlay()
+  const ref = useRef<HTMLDivElement>(null)
+  // On phones the tabs scroll sideways: keep the current one in view.
+  useEffect(() => {
+    const el = ref.current, active = el?.querySelector<HTMLElement>('.chip.active')
+    if (el && active && el.scrollWidth > el.clientWidth) el.scrollLeft = Math.max(0, active.offsetLeft - 16)
+  }, [pathname])
   return (
-    <div className="topnav">
+    <div className="topnav" ref={ref}>
       {tabs.map((t) => (
         <NavLink key={t.to} to={t.to} className={cx('chip', isActive(pathname, t.match) && 'active')}>{t.label}</NavLink>
       ))}
