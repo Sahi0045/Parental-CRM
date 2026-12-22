@@ -95,6 +95,8 @@ img { max-width: 100%; }
 }
 .rail .logo { margin-bottom: 40px; }
 .rail .spacer-sm { height: 24px; }
+.rail-me { border-radius: 50%; padding: 3px; border: 2px solid transparent; transition: border-color .15s; }
+.rail-me:hover, .rail-me.active { border-color: var(--teal); }
 .main { flex: 1; min-width: 0; padding: 28px 32px 32px 0; display: flex; flex-direction: column; gap: 24px; }
 
 .topnav { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -250,6 +252,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   }
   .rail .logo, .rail .spacer-sm { display: none; }
   .rail .icon-btn { width: 42px; height: 42px; }
+  .rail .rail-settings { display: none; }
+  .rail-me { padding: 1px; }
+  .rail-me .avatar { width: 38px !important; height: 38px !important; font-size: 13px !important; }
   .main { padding: 16px 16px 96px; }
   .topnav { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
   .topnav .avatar-stack { display: none; }

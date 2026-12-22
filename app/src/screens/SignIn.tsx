@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Avatar, Chip, Ticks } from '../components/ui'
 import { useToast } from '../components/overlay'
+import { Icon } from '../components/Icon'
+import { useAuth, demoAccounts, formatPhone, homeFor, onlyDigits as digits, RESEND_AFTER, type Account } from '../auth'
 import './SignIn.css'
 
-const digits = (s: string) => s.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
+/** Only same-site paths are allowed as a post-sign-in destination. */
+export const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/sign-in') ? n : null)
+/** Team accounts may go anywhere they asked for; advisors only into their app (or public pages). */
+export const landingFor = (a: Account, next: string | null) =>
+  next && (a.role === 'team' || next.startsWith('/app') || next.startsWith('/s/')) ? next : homeFor(a)
 const LEN = 6
 
 function OtpBoxes({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
-  useEffect(() => { refs.current[0]?.focus() }, [])
+  const empty = value.every((d) => !d)
+  useEffect(() => { if (empty) refs.current[0]?.focus() }, [empty])
 
   const set = (i: number, raw: string) => {
     const chars = raw.replace(/\D/g, '')
@@ -48,31 +55,56 @@ function OtpBoxes({ value, onChange }: { value: string[]; onChange: (v: string[]
 export default function SignIn() {
   const navigate = useNavigate()
   const toast = useToast()
-  const [step, setStep] = useState<'phone' | 'code'>('phone')
-  const [phone, setPhone] = useState('+91 ')
+  const [params] = useSearchParams()
+  const next = safeNext(params.get('next'))
+  const { user, pending, requestCode, verifyCode, cancel } = useAuth()
+  const [step, setStep] = useState<'phone' | 'code'>(pending ? 'code' : 'phone')
+  const [phone, setPhone] = useState(pending ? formatPhone(pending.phone) : '+91 ')
   const [code, setCode] = useState<string[]>(Array(LEN).fill(''))
-  const [advisor, setAdvisor] = useState(false)
+  const [remember, setRemember] = useState(true)
   const [error, setError] = useState('')
+  const [now, setNow] = useState(Date.now())
 
-  const sendCode = (e: FormEvent) => {
-    e.preventDefault()
-    if (digits(phone).length !== 10) { setError('Enter the 10-digit number you use on WhatsApp'); return }
+  // ticks the resend countdown
+  useEffect(() => {
+    if (step !== 'code') return
+    const t = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(t)
+  }, [step])
+
+  if (user) return <Navigate to={landingFor(user, next)} replace />
+
+  const wait = pending ? Math.max(0, Math.ceil((pending.sentAt + RESEND_AFTER - now) / 1000)) : 0
+  const expired = !!pending && now > pending.expiresAt
+
+  const send = (num: string) => {
+    if (digits(num).length !== 10) { setError('Enter the 10-digit number you use on WhatsApp'); return }
     setError('')
+    setPhone(formatPhone(digits(num)))
     setCode(Array(LEN).fill(''))
+    requestCode(num)
+    setNow(Date.now())
     setStep('code')
-    toast('Code sent on WhatsApp')
   }
-  const signIn = (e?: FormEvent) => {
-    e?.preventDefault()
-    if (!code.every(Boolean)) { setError('Enter all 6 digits'); return }
-    setError('')
-    navigate(advisor ? '/app' : '/')
-  }
+  const sendCode = (e: FormEvent) => { e.preventDefault(); send(phone) }
 
-  const masked = (() => {
-    const d = digits(phone)
-    return `+91 ${d.slice(0, 5)} ${d.slice(5)}`
-  })()
+  const check = (entered: string[]) => {
+    if (!entered.every(Boolean)) { setError('Enter all 6 digits'); return }
+    const r = verifyCode(entered.join(''), remember)
+    if (!r.ok) { setError(r.error); setCode(Array(LEN).fill('')); return }
+    if (r.account) {
+      toast(`Welcome back, ${r.account.name.split(' ')[0]}`)
+      navigate(landingFor(r.account, next), { replace: true })
+    } else {
+      navigate(`/welcome${next ? `?next=${encodeURIComponent(next)}` : ''}${remember ? '' : (next ? '&' : '?') + 'session=1'}`, { replace: true })
+    }
+  }
+  const signIn = (e?: FormEvent) => { e?.preventDefault(); check(code) }
+  const onCode = (v: string[]) => {
+    setCode(v); setError('')
+    if (v.every(Boolean)) check(v) // signs in as soon as the 6th digit lands
+  }
+  const back = () => { cancel(); setStep('phone'); setError('') }
 
   return (
     <div className="signin">
@@ -90,45 +122,64 @@ export default function SignIn() {
 
       <main className="signin-main">
         <section className="card signin-card" aria-labelledby="signin-h">
-          <h2 className="t-heading" id="signin-h">Sign in</h2>
+          <h2 className="t-heading" id="signin-h">{step === 'phone' ? 'Sign in' : 'Enter your code'}</h2>
+          {next && step === 'phone' && <p className="t-caption muted" style={{ margin: '4px 0 0' }}>Sign in to carry on where you were.</p>}
 
           {step === 'phone' ? (
             <form className="stack" style={{ gap: 18, marginTop: 8 }} onSubmit={sendCode} noValidate>
-              <p className="muted" style={{ margin: 0 }}>We’ll send a 6-digit code to your WhatsApp.</p>
+              <p className="muted" style={{ margin: 0 }}>We’ll send a 6-digit code to your WhatsApp. New number? You’ll set up your profile next.</p>
               <div className="field">
                 <label htmlFor="signin-phone">WhatsApp number</label>
-                <input id="signin-phone" className="input" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel"
+                <input id="signin-phone" className="input" value={phone} onChange={(e) => { setPhone(e.target.value); setError('') }} inputMode="tel"
                   autoComplete="tel" autoFocus aria-invalid={!!error} aria-describedby={error ? 'signin-err' : undefined} />
               </div>
               {error && <span className="t-caption ember" id="signin-err" role="alert">{error}</span>}
+              <label className="signin-check">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                <span>Keep me signed in on this device</span>
+              </label>
               <Chip type="submit" variant="primary" icon="send" block>Send code</Chip>
+
+              <div className="signin-demo" aria-label="Sample accounts">
+                <span className="t-caption muted">Try a sample account</span>
+                <div className="row wrap" style={{ gap: 8 }}>
+                  {demoAccounts.map((d) => (
+                    <button key={d.phone} type="button" className="chip soft sm" onClick={() => send(d.phone)}>
+                      {d.name.split(' ')[0]} · {d.role === 'team' ? 'Team' : 'Advisor'}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </form>
           ) : (
             <form className="stack" style={{ gap: 18, marginTop: 8 }} onSubmit={signIn} noValidate>
               <p className="muted" style={{ margin: 0 }}>
-                Enter the code we sent to <span style={{ color: 'var(--ink)' }}>{masked}</span>.{' '}
-                <button type="button" className="teal" onClick={() => { setStep('phone'); setError('') }}>Change number</button>
+                We sent it to <span style={{ color: 'var(--ink)' }}>{phone}</span>.{' '}
+                <button type="button" className="teal" onClick={back}>Change number</button>
               </p>
-              <OtpBoxes value={code} onChange={(v) => { setCode(v); setError('') }} />
-              {error && <span className="t-caption ember" role="alert">{error}</span>}
 
-              <label className="signin-toggle">
-                <span>
-                  <span style={{ display: 'block' }}>I’m an advisor</span>
-                  <span className="t-caption muted">Open the advisor app instead of the team dashboard</span>
-                </span>
-                <button type="button" role="switch" aria-checked={advisor} aria-label="I’m an advisor"
-                  className={'si-switch' + (advisor ? ' on' : '')} onClick={() => setAdvisor((a) => !a)}><span /></button>
-              </label>
+              {pending && !expired && (
+                <div className="signin-code-note" role="status">
+                  <Icon name="message" size={18} />
+                  <span className="grow">Demo: WhatsApp isn’t connected yet, so your code is <b className="num">{pending.code}</b></span>
+                  <button type="button" className="chip sm" onClick={() => onCode(pending.code.split(''))}>Fill in</button>
+                </div>
+              )}
+
+              <OtpBoxes value={code} onChange={onCode} />
+              {(error || expired) && <span className="t-caption ember" role="alert">{expired && !error ? 'This code has expired. Send a new one' : error}</span>}
 
               <Chip type="submit" variant="primary" block disabled={!code.every(Boolean)}>Sign in</Chip>
-              <button type="button" className="t-caption muted signin-resend" onClick={() => toast('New code sent on WhatsApp')}>Didn’t get it? Resend code</button>
+              <button type="button" className="t-caption muted signin-resend" disabled={wait > 0}
+                onClick={() => { send(phone); toast('New code sent on WhatsApp') }}>
+                {wait > 0 ? `Resend code in 0:${String(wait).padStart(2, '0')}` : 'Didn’t get it? Resend code'}
+              </button>
             </form>
           )}
 
           <hr className="divider" style={{ margin: '24px 0 18px' }} />
           <p className="muted" style={{ margin: 0 }}>
-            New here? <Link to="/become-an-advisor" className="teal">Become an advisor</Link>
+            Want to sell trips with us? <Link to="/become-an-advisor" className="teal">Become an advisor</Link>
           </p>
         </section>
       </main>

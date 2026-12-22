@@ -1,15 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Icon, type IconName } from '../components/Icon'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
 import { team } from '../data'
 import { useStore } from '../store'
+import { useAuth } from '../auth'
 import './Settings.css'
 
 /* ---------- local Toggle switch ---------- */
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label}
       className={cx('set-toggle', checked && 'on')} onClick={() => onChange(!checked)}>
@@ -18,7 +19,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
   )
 }
 
-function Section({ title, sub, children, className, right }: { title: string; sub?: string; children: ReactNode; className?: string; right?: ReactNode }) {
+export function Section({ title, sub, children, className, right }: { title: string; sub?: string; children: ReactNode; className?: string; right?: ReactNode }) {
   const id = 'set-' + title.toLowerCase().replace(/\W+/g, '-')
   return (
     <section className={cx('card set-card', className)} aria-labelledby={id}>
@@ -34,7 +35,7 @@ function Section({ title, sub, children, className, right }: { title: string; su
   )
 }
 
-function TextField({ id, label, value, onChange, prefix, suffix, type = 'text', hint, inputMode }: {
+export function TextField({ id, label, value, onChange, prefix, suffix, type = 'text', hint, inputMode }: {
   id: string; label: string; value: string; onChange: (v: string) => void; prefix?: string; suffix?: string
   type?: string; hint?: string; inputMode?: 'numeric' | 'tel' | 'text'
 }) {
@@ -99,6 +100,7 @@ export default function Settings() {
 function SettingsForm({ onReset }: { onReset: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
+  const { signOut, user } = useAuth()
   const { state, actions } = useStore()
   const st = state.settings
   const [dirty, setDirty] = useState(false)
@@ -184,7 +186,7 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
         sub="Business profile, team, advisor programme and channels"
         actions={<>
           {dirty && <span className="t-caption muted" role="status">Unsaved changes</span>}
-          <Chip icon="logout" onClick={() => { toast('Signed out'); navigate('/sign-in') }}>Sign out</Chip>
+          <Chip icon="logout" onClick={() => { signOut(); toast('Signed out'); navigate('/sign-in', { replace: true }) }}>Sign out</Chip>
           <Chip variant="primary" icon="check" onClick={save}>Save changes</Chip>
         </>}
       />
@@ -318,9 +320,9 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
       </div>
 
       <div className="row between wrap set-foot">
-        <span className="t-caption muted">Signed in to Jetsetterss Advisor Studio</span>
+        <span className="t-caption muted">Signed in as {user?.name ?? '—'} · <Link to="/profile" className="teal">My profile</Link></span>
         <div className="row" style={{ gap: 8 }}>
-          <Chip icon="logout" onClick={() => { toast('Signed out'); navigate('/sign-in') }}>Sign out</Chip>
+          <Chip icon="logout" onClick={() => { signOut(); toast('Signed out'); navigate('/sign-in', { replace: true }) }}>Sign out</Chip>
           <Chip variant="primary" icon="check" onClick={save}>Save changes</Chip>
         </div>
       </div>

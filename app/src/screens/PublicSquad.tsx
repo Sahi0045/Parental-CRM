@@ -78,7 +78,7 @@ export default function PublicSquad() {
       seats: people,
       value: people * 12999,
       source: 'Squad page',
-      advisor: 'Meera Joshi',
+      advisor: squad.host,
       next: 'Confirm seat hold',
       destination: squad.to,
       dates: squad.dates,

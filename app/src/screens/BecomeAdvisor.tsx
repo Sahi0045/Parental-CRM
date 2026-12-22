@@ -62,7 +62,10 @@ function JoinForm() {
         <p className="muted" style={{ margin: 0 }}>
           Keep an eye on {phone.trim()}. Your personal booking link and the first Academy module come in the same message.
         </p>
-        <Chip variant="soft" onClick={() => { setDone(null); setName(''); setPhone('+91 '); setCity(''); setInsta('') }}>Apply for someone else</Chip>
+        <div className="row wrap" style={{ gap: 8, justifyContent: 'center' }}>
+          <Chip variant="primary" icon="arrow-up-right" to="/sign-in">Set up my advisor app</Chip>
+          <Chip variant="soft" onClick={() => { setDone(null); setName(''); setPhone('+91 '); setCity(''); setInsta('') }}>Apply for someone else</Chip>
+        </div>
       </div>
     )
   }

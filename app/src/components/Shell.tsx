@@ -5,6 +5,7 @@ import { useOverlay } from './overlay'
 import { OverlayHost } from '../overlays/registry'
 import { team } from '../data'
 import { useStore, unreadCount } from '../store'
+import { useAuth } from '../auth'
 
 const rail: { to: string; icon: IconName; label: string; match: string[] }[] = [
   { to: '/', icon: 'grid', label: 'Dashboard', match: ['/'] },
@@ -33,6 +34,7 @@ export function Rail() {
   const { open, current } = useOverlay()
   const { state } = useStore()
   const unread = unreadCount(state)
+  const { user } = useAuth()
   return (
     <nav className="rail" aria-label="Main">
       <NavLink to="/" className="logo" aria-label="Jetsetterss home">
@@ -50,9 +52,15 @@ export function Rail() {
         <Icon name="bell" />{unread > 0 && <span className="dot" />}
       </button>
       <NavLink to="/settings" aria-label="Settings" title="Settings"
-        className={({ isActive: a }) => cx('icon-btn', a && 'active')} style={{ marginTop: 'auto' }}>
+        className={({ isActive: a }) => cx('icon-btn rail-settings', a && 'active')} style={{ marginTop: 'auto' }}>
         <Icon name="settings" />
       </NavLink>
+      {user && (
+        <NavLink to="/profile" aria-label={`My profile, ${user.name}`} title={`${user.name} · My profile`}
+          className={({ isActive: a }) => cx('rail-me', a && 'active')}>
+          <Avatar name={user.name} size={44} ink />
+        </NavLink>
+      )}
     </nav>
   )
 }

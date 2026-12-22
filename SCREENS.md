@@ -59,6 +59,22 @@ Each one is either a step of the cover's main flow ("Instagram DM → New lead �
 
 Also added: a 404 page for unknown links.
 
+## Sign-in and profiles (4, code only, not yet in Figma)
+
+| # | Screen | Route | Type | What it does |
+|---|---|---|---|---|
+| 31 | Set up your profile | `/welcome` | Public page | After a new number's code checks out: role (advisor or team), name, email, city, niche, terms |
+| 32 | My profile (team) | `/profile` | Page | Details, sign-in number, this browser's session, notifications, sign out, delete account. Avatar at the bottom of the rail |
+| 33 | Advisor app · Edit profile | `/app/me/edit` | Mobile | Name, city, bio, niche, email, Instagram, UPI ID for payouts, delete account |
+| 34 | Team preview bar | `/app/*` | Banner | Shown when a team member opens the advisor app, with a way back to the dashboard |
+
+**How sign-in works.** Every dashboard and advisor-app page needs a signed-in account; the public squad page,
+Become an advisor and sign-in stay open. Phone number → 6-digit code (expires in 10 minutes, 5 tries, resend after
+30 seconds) → known numbers are signed in and sent back to the page they asked for; new numbers set up a profile.
+Advisors only reach the advisor app; the team reaches everything. WhatsApp isn't connected yet, so the code is shown
+on screen as a demo code. Sample accounts: Kunal Verma (team owner, +91 98100 00001) and Meera Joshi (advisor,
++91 98765 43210), one tap each on the sign-in page.
+
 ## Tablet screens (30)
 
 Every screen also has a tablet layout (iPad portrait, 834 wide; the layout holds up to 1100px).

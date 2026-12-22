@@ -137,7 +137,7 @@ export function Ticks({ total, filled, color = 'var(--teal)', rest = '#d9d9d9', 
 export function HatchBar({ value, height = 20, width = '100%' }: { value: number; height?: number; width?: number | string }) {
   return (
     <div className="hatch" style={{ width, height, borderRadius: 999, position: 'relative', overflow: 'hidden', flex: 'none' }} role="progressbar" aria-valuenow={Math.round(value * 100)} aria-valuemin={0} aria-valuemax={100}>
-      <div style={{ position: 'absolute', inset: 0, width: `${Math.max(value * 100, (height / 2) * 2)}%`, minWidth: height, background: 'var(--teal)', borderRadius: 999 }} />
+      {value > 0 && <div style={{ position: 'absolute', inset: 0, width: `${Math.max(value * 100, (height / 2) * 2)}%`, minWidth: height, background: 'var(--teal)', borderRadius: 999 }} />}
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { ToastProvider } from './components/overlay'
 import { StoreProvider } from './store'
+import { AuthProvider, RequireAuth } from './auth'
 import { OverlayHost } from './overlays/registry'
 import Today from './screens/Today'
 import Squads from './screens/Squads'
@@ -20,10 +21,13 @@ import TripReview from './screens/TripReview'
 import PublicSquad from './screens/PublicSquad'
 import Settings from './screens/Settings'
 import NotFound from './screens/NotFound'
+import Welcome from './screens/Welcome'
+import Profile from './screens/Profile'
 import AppHome from './app/AppHome'
 import AppShare from './app/AppShare'
 import AppLeads from './app/AppLeads'
 import AppMe from './app/AppMe'
+import AppMeEdit from './app/AppMeEdit'
 
 function Bare({ children }: { children: React.ReactNode }) {
   return <>{children}<OverlayHost /></>
@@ -31,7 +35,7 @@ function Bare({ children }: { children: React.ReactNode }) {
 
 const router = createBrowserRouter([
   {
-    element: <Shell />,
+    element: <RequireAuth role="team"><Shell /></RequireAuth>,
     children: [
       { path: '/', element: <Today /> },                         // 01
       { path: '/squads', element: <Squads /> },                  // 02
@@ -46,24 +50,29 @@ const router = createBrowserRouter([
       { path: '/campaigns', element: <Campaigns /> },            // 08
       { path: '/clients', element: <Clients /> },                // 10
       { path: '/settings', element: <Settings /> },              // new
+      { path: '/profile', element: <Profile /> },                // new · my profile
       { path: '*', element: <NotFound /> },
     ],
   },
   { path: '/become-an-advisor', element: <Bare><BecomeAdvisor /></Bare> }, // 11 (public)
   { path: '/sign-in', element: <SignIn /> },                                // new (public)
+  { path: '/welcome', element: <Welcome /> },                               // new · set-up after a new number is verified
   { path: '/s/:slug', element: <Bare><PublicSquad /></Bare> },             // new (public)
-  { path: '/app', element: <AppHome /> },                                   // 14
-  { path: '/app/share', element: <AppShare /> },                            // 15
-  { path: '/app/leads', element: <AppLeads /> },                            // new
-  { path: '/app/me', element: <AppMe /> },                                  // new
+  { path: '/app', element: <RequireAuth role="advisor"><AppHome /></RequireAuth> },                                   // 14
+  { path: '/app/share', element: <RequireAuth role="advisor"><AppShare /></RequireAuth> },                            // 15
+  { path: '/app/leads', element: <RequireAuth role="advisor"><AppLeads /></RequireAuth> },                            // new
+  { path: '/app/me', element: <RequireAuth role="advisor"><AppMe /></RequireAuth> },                                   // new
+  { path: '/app/me/edit', element: <RequireAuth role="advisor"><AppMeEdit /></RequireAuth> },                         // new · edit profile
 ])
 
 export default function App() {
   return (
-    <StoreProvider>
-      <ToastProvider>
-        <RouterProvider router={router} />
-      </ToastProvider>
-    </StoreProvider>
+    <AuthProvider>
+      <StoreProvider>
+        <ToastProvider>
+          <RouterProvider router={router} />
+        </ToastProvider>
+      </StoreProvider>
+    </AuthProvider>
   )
 }

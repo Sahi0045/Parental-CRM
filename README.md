@@ -16,7 +16,7 @@ Open http://localhost:5173. Useful entry points:
 
 - `/` the team dashboard
 - `/become-an-advisor` the public advisor page
-- `/sign-in` sign in
+- `/sign-in` sign in (tap a sample account: Kunal for the team dashboard, Meera for the advisor app)
 - `/app` the advisor mobile app (shown in a phone frame on desktop)
 - `/s/meera-rd` the public squad page an advisor shares
 
@@ -40,5 +40,17 @@ new leads, stage moves, WhatsApp messages, quotes, squads, deposit links, review
 posts, campaigns, advisor invites and applications, notification read state and settings.
 Settings → Data → "Reset sample data" puts the sample data back. The store lives in `app/src/store.tsx`.
 There is no server yet, so data stays on the device it was entered on.
+
+## Sign-in
+
+Dashboard and advisor-app pages need an account (`app/src/auth.tsx`). Sign-in is phone number → 6-digit code;
+new numbers set up a profile at `/welcome`. Accounts and sessions are kept in the browser, separate from the
+sample data, and the code is shown on screen until WhatsApp is connected. Moving accounts to a real backend
+(for example Supabase phone or email sign-in) only means swapping the functions in `auth.tsx`.
+
+## Deploys
+
+The GitHub repo is connected to the Vercel project `jetsetterss-advisor-studio` (root directory `app`).
+Every push to `main` deploys to https://jetsetterss-advisor-studio.vercel.app.
 
 All names and numbers are sample data. The ₹11,999–13,499 Shimla Squad price is a draft that still needs costing.

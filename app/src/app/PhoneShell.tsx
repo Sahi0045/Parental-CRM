@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
+import { useAuth } from '../auth'
 import { Icon, type IconName } from '../components/Icon'
 import './app.css'
 
@@ -13,8 +14,15 @@ const tabs: { to: string; icon: IconName; label: string }[] = [
 /* Phone frame for the Advisor app. On wide screens it shows a 390×844 device on the canvas;
    at phone widths it goes full screen. `overlay` renders above the scroll area (sheets, floating pills). */
 export function PhoneShell({ children, overlay }: { children: ReactNode; overlay?: ReactNode }) {
+  const { user } = useAuth()
   return (
     <div className="phone-stage">
+      {user?.role === 'team' && (
+        <div className="phone-preview-bar" role="note">
+          <span>Team preview · showing Meera’s advisor app</span>
+          <Link to="/" className="chip sm">Back to dashboard</Link>
+        </div>
+      )}
       <div className="app-phone">
         <div className="phone-screen">
           <div className="phone-status" aria-hidden="true">

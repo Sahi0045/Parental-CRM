@@ -172,3 +172,13 @@
   .app-card { padding: 26px 26px; border-radius: 32px; }
   .fab { right: max(32px, calc((100% - 640px) / 2)); bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* team member previewing the advisor app */
+.phone-preview-bar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center;
+  background: var(--ink); color: #fff; border-radius: 999px; padding: 6px 6px 6px 18px; font-size: 13px;
+}
+.phone-preview-bar .chip { background: #fff; color: var(--ink); }
+@media (max-width: 480px) {
+  .phone-preview-bar { position: fixed; top: 8px; left: 8px; right: 8px; z-index: 60; border-radius: 18px; }
+}

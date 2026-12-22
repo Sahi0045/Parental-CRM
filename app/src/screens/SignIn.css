@@ -63,3 +63,25 @@
   .signin-main { width: min(560px, 100%); padding: 0; }
   .signin-card { width: 100%; }
 }
+
+/* auth additions */
+.signin-check { display: flex; align-items: center; gap: 10px; cursor: pointer; color: var(--muted, #6b6b6b); font-size: 14px; }
+.signin-check input { width: 18px; height: 18px; accent-color: var(--teal); margin: 0; }
+.signin-demo { display: grid; gap: 10px; padding-top: 4px; }
+.signin-code-note {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--hatch); color: var(--ink); border-radius: var(--r-inner); padding: 10px 10px 10px 16px; font-size: 14px;
+}
+.signin-code-note b { letter-spacing: 2px; font-weight: 500; }
+.signin-resend:disabled { cursor: default; opacity: .7; }
+.signin-resend:disabled:hover { color: inherit; }
+.welcome-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.welcome-role {
+  display: grid; gap: 6px; justify-items: start; text-align: left;
+  padding: 14px; border-radius: var(--r-inner); background: var(--chip); border: 2px solid transparent;
+  transition: border-color .15s, background .15s;
+}
+.welcome-role:hover { background: #ebebeb; }
+.welcome-role.on { border-color: var(--teal); background: #fff; }
+.welcome-role .t-caption { line-height: 1.35; }
+@media (max-width: 420px) { .welcome-roles { grid-template-columns: 1fr; } }

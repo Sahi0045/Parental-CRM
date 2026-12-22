@@ -5,6 +5,7 @@ import { useToast } from '../components/overlay'
 import { inr, leads as seedLeads, stages, type Stage } from '../data'
 import { useStore, type StoredLead } from '../store'
 import { PhoneShell } from './PhoneShell'
+import { useAdvisorName, useAuth } from '../auth'
 
 type Msg = { from: 'in' | 'out'; text: string; time: string }
 type AppLead = {
@@ -20,7 +21,6 @@ type AppLead = {
   local?: boolean
 }
 
-const ME = 'Meera Joshi'
 const first = (name: string) => name.split(' ')[0]
 const seedIds = new Set(seedLeads.map((l) => l.id))
 
@@ -68,13 +68,15 @@ function nextStage(s: Stage): Stage | null {
 export default function AppLeads() {
   const toast = useToast()
   const { state, actions } = useStore()
+  const ME = useAdvisorName()
+  const { user } = useAuth()
   const [seg, setSeg] = useState<Segment>('Today')
-  const [openId, setOpenId] = useState<string | null>('kavya-iyer')
+  const [openId, setOpenId] = useState<string | null>(ME === 'Meera Joshi' ? 'kavya-iyer' : null)
   const [adding, setAdding] = useState(false)
 
   const taraThread = (state.settings[THREAD_KEY] as Msg[] | undefined) ?? []
   const traveller = state.squads.find((q) => q.id === SQUAD)?.roster?.find((t) => t.name === TARA)
-  const tara: AppLead | null = traveller ? {
+  const tara: AppLead | null = traveller && ME === 'Meera Joshi' ? {
     id: 'tara-joshi', name: TARA, kind: 'Republic Day Squad', people: 1, value: 12999, local: true,
     stage: traveller.paid ? 'Deposit paid' : 'Quote sent',
     next: traveller.paid ? 'Deposit received' : traveller.linkSentAt ? 'Deposit link sent · 12:00' : 'Deposit due · 12:00',
@@ -85,7 +87,7 @@ export default function AppLeads() {
   const list = useMemo(() => {
     const mine = state.leads.filter((l) => l.advisor === ME && !l.lost).map(fromStore)
     return [...mine, ...(tara ? [tara] : [])].sort((a, b) => rank(a) - rank(b))
-  }, [state.leads, tara])
+  }, [state.leads, tara, ME])
 
   const shown = list.filter((l) => (seg === 'Today' ? l.today : seg === 'Quoted' ? l.stage === 'Quote sent' : true))
 
@@ -103,7 +105,7 @@ export default function AppLeads() {
   }
   const add = (name: string, people: number, phone: string) => {
     const lead = actions.addLead({
-      name, seats: people, phone: phone.trim() || undefined, advisor: ME, city: 'Chandigarh',
+      name, seats: people, phone: phone.trim() || undefined, advisor: ME, city: user?.city || 'Chandigarh',
       value: people * 12999, next: 'Call today',
     })
     setSeg((s) => (s === 'Quoted' ? 'Today' : s))
