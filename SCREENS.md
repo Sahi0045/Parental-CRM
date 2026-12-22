@@ -41,7 +41,7 @@ Each one is either a step of the cover's main flow ("Instagram DM → New lead �
 
 | # | Screen | Route | Type | Why it was needed | Figma node |
 |---|---|---|---|---|---|
-| 16 | Sign in (WhatsApp OTP) | `/sign-in` | Public page | "Advisor sign in" on screen 11; no way into the app | 67:8388 |
+| 16 | Sign in (WhatsApp OTP) | `/sign-in` | Public page | "Advisor sign in" on screen 11; no way into the app | 121:6557 |
 | 17 | Quote builder + WhatsApp preview | `/leads/:id/quote` | Page | "Quote" step of the main flow; "Send quote" on screen 07 | 74:2919 |
 | 18 | Trip review | `/squads/:id/review` | Page | "Review" step of the main flow; "Review asked" cards on screen 06 | 67:1954 |
 | 19 | Public squad page | `/s/:slug` | Public page | The link advisors share on screen 15 (`jetsetterss.com/s/meera-rd`) | 67:2705 |
@@ -59,14 +59,17 @@ Each one is either a step of the cover's main flow ("Instagram DM → New lead �
 
 Also added: a 404 page for unknown links.
 
-## Sign-in and profiles (4, code only, not yet in Figma)
+## Sign-in and profiles (16b, 31–34)
 
-| # | Screen | Route | Type | What it does |
-|---|---|---|---|---|
-| 31 | Set up your profile | `/welcome` | Public page | After a new number's code checks out: role (advisor or team), name, email, city, niche, terms |
-| 32 | My profile (team) | `/profile` | Page | Details, sign-in number, this browser's session, notifications, sign out, delete account. Avatar at the bottom of the rail |
-| 33 | Advisor app · Edit profile | `/app/me/edit` | Mobile | Name, city, bio, niche, email, Instagram, UPI ID for payouts, delete account |
-| 34 | Team preview bar | `/app/*` | Banner | Shown when a team member opens the advisor app, with a way back to the dashboard |
+In Figma under the section "Sign-in and profiles" (node 120:25860), below the tablet screens, linked to the file's components.
+
+| # | Screen | Route | Type | What it does | Figma node |
+|---|---|---|---|---|---|
+| 16b | Sign in · enter code | `/sign-in` (step 2) | Public page | 6-digit code with the on-screen demo code, resend countdown | 121:6668 |
+| 31 | Set up your profile | `/welcome` | Public page | After a new number's code checks out: role (advisor or team), name, email, city, niche, terms | 121:6774 |
+| 32 | My profile (team) | `/profile` | Page | Details, sign-in number, this browser's session, notifications, sign out, delete account. Avatar at the bottom of the rail | 121:6918 |
+| 33 | Advisor app · Edit profile | `/app/me/edit` | Mobile | Name, city, bio, niche, email, Instagram, UPI ID for payouts, delete account | 121:7160 |
+| 34 | Team preview of the advisor app | `/app/*` | Banner | Shown when a team member opens the advisor app, with a way back to the dashboard | 121:7264 |
 
 **How sign-in works.** Every dashboard and advisor-app page needs a signed-in account; the public squad page,
 Become an advisor and sign-in stay open. Phone number → 6-digit code (expires in 10 minutes, 5 tries, resend after
