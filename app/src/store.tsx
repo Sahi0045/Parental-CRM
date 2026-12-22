@@ -47,6 +47,14 @@ export type State = {
 
 /* ---------- seed ---------- */
 const NOW = '2026-12-20T09:00:00+05:30'
+/** True for records that came with the sample data (not created in the app). */
+export const isSeed = (x: { createdAt?: string }) => x.createdAt === NOW
+const namePool = ['Aarav Singh', 'Ishita Rao', 'Kabir Malhotra', 'Pooja Nair', 'Rahul Bhatia', 'Sneha Kulkarni', 'Vivek Chauhan', 'Zoya Khan', 'Manav Arora', 'Diya Sethi', 'Arnav Gupta', 'Kritika Jain', 'Rohan Das', 'Tanya Bose']
+function seedRoster(s: Squad): Traveller[] {
+  if (s.id === 'republic-day-squad') return republicDayTravellers.map((t) => ({ ...t }))
+  const paid = s.status === 'Quote sent' || s.status === 'Enquiring' ? 0 : s.status === 'Filling' ? Math.round(s.travellers * 0.6) : s.travellers
+  return namePool.slice(0, s.travellers).map((name, i) => ({ name, short: name.split(' ')[0], paid: i < paid }))
+}
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 export const newId = (prefix = '') => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
 
@@ -58,10 +66,7 @@ function seed(): State {
   return {
     version: 1,
     leads: seedLeads.map((l) => ({ ...l, createdAt: NOW })),
-    squads: seedSquads.map((s) => ({
-      ...s, createdAt: NOW,
-      roster: s.id === 'republic-day-squad' ? republicDayTravellers.map((t) => ({ ...t })) : undefined,
-    })),
+    squads: seedSquads.map((s) => ({ ...s, createdAt: NOW, roster: seedRoster(s) })),
     clients: seedClients.map((c) => ({ ...c, createdAt: NOW })),
     posts,
     campaigns: [{ id: 'republic-day-push', name: 'Republic Day push', goal: '3 groups booked', from: '2026-12-08', to: '2027-01-06', channels: ['Phone', 'WhatsApp', 'Email', 'Instagram'], offer: 'republic-day-squad', createdAt: NOW }],
@@ -76,7 +81,21 @@ const KEY = 'jetsetterss-studio:v1'
 function load(): State {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) { const s = JSON.parse(raw) as State; if (s && s.version === 1 && Array.isArray(s.leads)) return s }
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<State>
+      if (saved && saved.version === 1) {
+        const base = seed()
+        const merged: State = { ...base, ...saved, settings: { ...base.settings, ...(saved.settings ?? {}) } }
+        for (const k of ['leads', 'squads', 'clients', 'posts', 'campaigns', 'invites', 'notifications'] as const) {
+          if (!Array.isArray(merged[k])) (merged as Record<string, unknown>)[k] = base[k]
+        }
+        merged.leads = merged.leads.map((l) => ({ ...l, createdAt: l.createdAt ?? NOW }))
+        merged.clients = merged.clients.map((c) => ({ ...c, createdAt: c.createdAt ?? NOW }))
+        // squads saved before every sample squad had a roster get theirs back
+        merged.squads = merged.squads.map((q) => ({ ...q, createdAt: q.createdAt ?? NOW, roster: q.roster ?? base.squads.find((b) => b.id === q.id)?.roster ?? [] }))
+        return merged
+      }
+    }
   } catch { /* storage unavailable or corrupt: fall back to sample data */ }
   return seed()
 }
@@ -96,7 +115,12 @@ const StoreCtx = createContext<Ctx | null>(null)
 const nowTime = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 const nowIso = () => new Date().toISOString()
 
-function makeActions(update: Ctx['update']) {
+const nextRef = (prefix: string, refs: string[], start: number) => {
+  const nums = refs.filter((r) => r.startsWith(prefix)).map((r) => parseInt(r.slice(prefix.length), 10)).filter((n) => !isNaN(n))
+  return prefix + String(Math.max(start, ...nums) + 1).padStart(4, '0')
+}
+
+function makeActions(update: Ctx['update'], get: () => State) {
   const notify = (n: Omit<Note, 'id' | 'day' | 'time' | 'unread'> & { time?: string }) =>
     update((s) => ({ ...s, notifications: [{ id: newId('n'), day: 'Today', time: n.time ?? 'now', unread: true, ...n }, ...s.notifications] }))
 
@@ -107,7 +131,7 @@ function makeActions(update: Ctx['update']) {
     addLead(input: Partial<StoredLead> & { name: string }): StoredLead {
       const base = slug(input.name) || 'lead'
       const lead: StoredLead = {
-        id: base + '-' + newId(), ref: 'JS-LD-' + String(Math.floor(500 + Math.random() * 400)).padStart(4, '0'),
+        id: base + '-' + newId(), ref: nextRef('JS-LD-', get().leads.map((l) => l.ref), 412),
         kind: 'Group trip', seats: 10, value: 0, source: 'WhatsApp', next: 'Say hello on WhatsApp', stage: 'New enquiry',
         createdAt: nowIso(), ...input,
       }
@@ -129,7 +153,7 @@ function makeActions(update: Ctx['update']) {
     /* squads */
     addSquad(input: Partial<StoredSquad> & { name: string; to: string }): StoredSquad {
       const sq: StoredSquad = {
-        id: slug(input.name) + '-' + newId(), ref: 'JS-' + input.to.slice(0, 3).toUpperCase() + '-' + String(Math.floor(130 + Math.random() * 800)).padStart(4, '0'),
+        id: slug(input.name) + '-' + newId(), ref: nextRef('JS-' + input.to.slice(0, 3).toUpperCase() + '-', get().squads.map((q) => q.ref), 130),
         from: 'Delhi', dates: 'Dates to be set', travellers: 0, seats: 10, status: 'Filling', host: 'Meera Joshi', value: 0,
         createdAt: nowIso(), roster: [], ...input,
       }
@@ -145,6 +169,14 @@ function makeActions(update: Ctx['update']) {
       const at = nowIso()
       update((s) => ({ ...s, squads: s.squads.map((q) => (q.id === squadId ? { ...q, roster: (q.roster ?? []).map((t) => (names.includes(t.name) ? { ...t, linkSentAt: at } : t)) } : q)) }))
       notify({ kind: 'Payments', icon: 'rupee', tone: 'ink', title: `Deposit links sent to ${names.length}`, sub: names.map((n) => n.split(' ')[0]).join(', '), to: `/squads/${squadId}` })
+    },
+    /** A seat held from the public squad page: adds the person to the roster and the head count. */
+    holdSeat(squadId: string, name: string, people: number) {
+      update((s) => ({ ...s, squads: s.squads.map((q) => {
+        if (q.id !== squadId) return q
+        const added: Traveller[] = Array.from({ length: Math.max(1, people) }, (_, i) => ({ name: i === 0 ? name : `${name} +${i}`, short: i === 0 ? name.split(' ')[0] : `${name.split(' ')[0]} +${i}`, paid: false }))
+        return { ...q, roster: [...(q.roster ?? []), ...added], travellers: q.travellers + added.length }
+      }) }))
     },
     markDepositPaid(squadId: string, name: string) {
       update((s) => ({ ...s, squads: s.squads.map((q) => (q.id === squadId ? { ...q, roster: (q.roster ?? []).map((t) => (t.name === name ? { ...t, paid: true } : t)) } : q)) }))
@@ -202,8 +234,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.addEventListener('storage', h)
     return () => window.removeEventListener('storage', h)
   }, [])
+  const ref = useRef(state); ref.current = state
   const update = useCallback((fn: (s: State) => State) => setState((s) => fn(s)), [])
-  const actions = useMemo(() => makeActions(update), [update])
+  const actions = useMemo(() => makeActions(update, () => ref.current), [update])
   const value = useMemo(() => ({ state, update, actions }), [state, update, actions])
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>
 }
@@ -215,6 +248,18 @@ export function useStore() {
 }
 
 /* ---------- handy selectors ---------- */
+const num = (v: unknown, fallback: number) => { const n = Number(String(v ?? '').replace(/[^\d.]/g, '')); return n > 0 ? n : fallback }
+/** Deposit per seat from Settings (₹9,750 by default). */
+export const depositOf = (s: State) => num(s.settings.deposit, 9750)
+/** Advisor seat bonus from Settings (₹1,000 by default). */
+export const seatBonusOf = (s: State) => num(s.settings.seatBonus, 1000)
+/** Days before travel the balance is due (14 by default). */
+export const balanceDaysOf = (s: State) => num(s.settings.balanceDays, 14)
+/* "24 – 27 Jan" → { start: 24, end: 27, month: 'Jan' }; free text like "Dates to be set" → null */
+export function parseDates(dates: string) {
+  const m = /^(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]{3,})/.exec(dates.trim())
+  return m ? { start: parseInt(m[1], 10), end: parseInt(m[2], 10), month: m[3].slice(0, 3) } : null
+}
 export const unreadCount = (s: State) => s.notifications.filter((n) => n.unread).length
 export const stageTotal = (leads: StoredLead[], stage: Stage) => {
   const list = leads.filter((l) => l.stage === stage && !l.lost)

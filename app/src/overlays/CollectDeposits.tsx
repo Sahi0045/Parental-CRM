@@ -4,15 +4,15 @@ import { Modal, useToast } from '../components/overlay'
 import { Avatar, Chip, Field, IconButton, cx } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { inr } from '../data'
-import { useStore } from '../store'
+import { useStore, depositOf } from '../store'
 
-const DEPOSIT = 9750
 const RD = 'republic-day-squad'
-const RD_MESSAGE = 'Hi {name}, your seat on the Republic Day Squad (Shimla, 24–27 Jan) is held. Please pay the ₹9,750 deposit here to confirm it: {link}\n\nBalance is due by 10 Jan. Any questions, just reply here. – Meera'
+const RD_MESSAGE = 'Hi {name}, your seat on the Republic Day Squad (Shimla, 24–27 Jan) is held. Please pay the {deposit} deposit here to confirm it: {link}\n\nBalance is due by 10 Jan. Any questions, just reply here. – Meera'
 
 export default function CollectDeposits({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const { state, actions } = useStore()
+  const DEPOSIT = depositOf(state)
   const { pathname } = useLocation()
   // The modal opens on /squads/:id?modal=collect-deposits; fall back to the Republic Day Squad.
   const urlId = /^\/squads\/([^/]+)/.exec(pathname)?.[1]
@@ -21,15 +21,15 @@ export default function CollectDeposits({ onClose }: { onClose: () => void }) {
   const LINK = `https://jetsetterss.com/pay/${squad?.ref ?? 'JS-SHM-0124'}`
   const due = (squad?.roster ?? []).filter((t) => !t.paid)
   const [picked, setPicked] = useState<string[]>(due.map((t) => t.name))
-  const [message, setMessage] = useState(
+  const [message, setMessage] = useState(() => (
     squadId === RD || !squad ? RD_MESSAGE
-      : `Hi {name}, your seat on the ${squad.name} (${squad.to}, ${squad.dates}) is held. Please pay the ₹9,750 deposit here to confirm it: {link}\n\nAny questions, just reply here. – ${squad.host.split(' ')[0]}`,
-  )
+      : `Hi {name}, your seat on the ${squad.name} (${squad.to}, ${squad.dates}) is held. Please pay the {deposit} deposit here to confirm it: {link}\n\nAny questions, just reply here. – ${squad.host.split(' ')[0]}`
+  ).replaceAll('{deposit}', inr(DEPOSIT)))
   const [copied, setCopied] = useState(false)
 
   const toggle = (n: string) => setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]))
   const selected = due.filter((t) => picked.includes(t.name))
-  const preview = message.replaceAll('{name}', selected[0]?.short ?? due[0]?.short ?? 'there').replaceAll('{link}', LINK.replace('https://', ''))
+  const preview = message.replaceAll('{name}', selected[0]?.short ?? due[0]?.short ?? 'there').replaceAll('{link}', LINK.replace('https://', '')).replaceAll('{deposit}', inr(DEPOSIT))
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(LINK) } catch { /* clipboard blocked: still confirm */ }

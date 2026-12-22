@@ -86,7 +86,7 @@ export default function TripReview() {
   const first = (n: string) => n.split(' ')[0]
 
   const ask = (names: string[]) => {
-    if (!names.length) { toast('Everyone has been asked already'); return }
+    if (!names.length) { toast(reviews.length ? 'Everyone has been asked already' : 'No travellers on this squad yet'); return }
     if (roster) actions.askReviews(squad.id, names)
     else setSampleReviews((rs) => rs.map((r) => (names.includes(r.name) && r.status === 'not-asked' ? { ...r, status: 'asked', when: 'Asked just now' } : r)))
     toast(names.length === 1 ? `Review request sent to ${first(names[0])} on WhatsApp` : `Review request sent to ${names.length} travellers on WhatsApp`)

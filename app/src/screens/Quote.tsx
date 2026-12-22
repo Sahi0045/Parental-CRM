@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { Avatar, CardHead, Chip, Field, PageHead, Stepper, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
 import { inr, stages, type Squad } from '../data'
-import { useStore, type StoredLead } from '../store'
+import { useStore, depositOf, type StoredLead } from '../store'
 import './Quote.css'
 
 const tripsFrom = (squads: Squad[]) => [
@@ -55,7 +55,7 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
   const [orgFree, setOrgFree] = useState(true)
   const [price, setPrice] = useState(lead.quote?.pricePerPerson ?? 12999)
   const [extras, setExtras] = useState<Set<string>>(new Set(['bonfire']))
-  const [deposit, setDeposit] = useState(9750)
+  const [deposit, setDeposit] = useState(() => depositOf(state))
   const [balanceDue, setBalanceDue] = useState('2027-01-10')
 
   const paid = Math.max(orgFree ? seats - 1 : seats, 0)

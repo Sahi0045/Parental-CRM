@@ -3,8 +3,8 @@ import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
 import { CardHead, Chip, HatchBar, IconButton, Kpi, PageHead, Ticks } from '../components/ui'
 import { useOverlay } from '../components/overlay'
-import { followUps } from '../data'
-import { useStore } from '../store'
+import { followUps, inr } from '../data'
+import { useStore, seatBonusOf } from '../store'
 import './Today.css'
 
 /* Season seats gauge: a 270° arc with an outer tick ring, as in the Figma file. */
@@ -54,6 +54,7 @@ const days = [
 export default function Today() {
   const { open } = useOverlay()
   const { state } = useStore()
+  const bonus = seatBonusOf(state)
   // Leads added in the app (not in the sample data) count on top of the designed figures
   const added = state.leads.filter((l) => !l.createdAt.startsWith('2026-12-20T09:00'))
   const newLeads = 48 + added.length
@@ -138,7 +139,7 @@ export default function Today() {
             <CardHead title="Follow-ups" sub={`${dueToday} due today`} to="/leads" />
             <div className="stack" style={{ marginTop: 18, gap: 4 }}>
               {follow.map((f) => (
-                <Link key={f.name} to={`/leads/${f.lead}`} className="follow">
+                <Link key={f.lead} to={`/leads/${f.lead}`} className="follow">
                   <span className="icon-btn soft"><Icon name={f.icon} /></span>
                   <span className="grow">
                     <span className="t-medium" style={{ display: 'block' }}>{f.name}</span>
@@ -155,8 +156,8 @@ export default function Today() {
               <span className="muted">Advisor seat bonus</span>
               <Link to="/advisors" className="sr-link" aria-label="Open advisors"><Icon name="arrow-up-right" /></Link>
             </div>
-            <div className="t-display" style={{ margin: '22px 0 18px' }}>₹1,000</div>
-            <p style={{ margin: 0, color: 'rgba(255,255,255,.85)' }}>for every Shimla seat an advisor fills. 31 seats this season, ₹31,000 owed.</p>
+            <div className="t-display" style={{ margin: '22px 0 18px' }}>{inr(bonus)}</div>
+            <p style={{ margin: 0, color: 'rgba(255,255,255,.85)' }}>for every Shimla seat an advisor fills. 31 seats this season, {inr(bonus * 31)} owed.</p>
             <div style={{ marginTop: 24 }}><Ticks total={46} filled={31} color="#fff" rest="rgba(255,255,255,.35)" height={22} gap={4} /></div>
             <div className="row between t-caption" style={{ marginTop: 10 }}>
               <span>31 seats</span><span className="muted">goal 46</span>

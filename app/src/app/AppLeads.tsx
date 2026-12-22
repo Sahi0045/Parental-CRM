@@ -46,15 +46,13 @@ function fromStore(l: StoredLead): AppLead {
   }
 }
 
-/* Placeholder that isn't a pipeline lead: a single Squad seat held from the share link. */
-const tara: AppLead = {
-  id: 'tara-joshi', name: 'Tara Joshi', kind: 'Republic Day Squad', people: 1, next: 'Deposit due · 12:00', value: 12999,
-  stage: 'Quote sent', today: true, local: true,
-  thread: [
-    { from: 'out', text: 'Hi Tara, your seat on the Republic Day Squad is held till today.', time: 'Yesterday' },
-    { from: 'in', text: 'Thanks! Will pay the deposit by noon.', time: '8:45' },
-  ],
-}
+/* Tara isn't a pipeline lead: she's a traveller on Meera's Republic Day Squad whose deposit is due.
+   Her card is built from the saved squad roster, and her chat is saved alongside the other app data. */
+const SQUAD = 'republic-day-squad', TARA = 'Tara Joshi', THREAD_KEY = 'thread:tara-joshi'
+const taraStarter: Msg[] = [
+  { from: 'out', text: 'Hi Tara, your seat on the Republic Day Squad is held till today.', time: 'Yesterday' },
+  { from: 'in', text: 'Thanks! Will pay the deposit by noon.', time: '8:45' },
+]
 // Today first: Kavya, Tara, Simran, then the rest. Leads added since the sample data sit on top, newest first.
 const order = ['kavya-iyer', 'tara-joshi', 'simran-gill']
 const rank = (l: AppLead) => (seedIds.has(l.id) || l.local ? order.indexOf(l.id) + 1 || 99 : 0)
@@ -70,28 +68,37 @@ function nextStage(s: Stage): Stage | null {
 export default function AppLeads() {
   const toast = useToast()
   const { state, actions } = useStore()
-  const [extra, setExtra] = useState<AppLead>(tara)
   const [seg, setSeg] = useState<Segment>('Today')
   const [openId, setOpenId] = useState<string | null>('kavya-iyer')
   const [adding, setAdding] = useState(false)
 
+  const taraThread = (state.settings[THREAD_KEY] as Msg[] | undefined) ?? []
+  const traveller = state.squads.find((q) => q.id === SQUAD)?.roster?.find((t) => t.name === TARA)
+  const tara: AppLead | null = traveller ? {
+    id: 'tara-joshi', name: TARA, kind: 'Republic Day Squad', people: 1, value: 12999, local: true,
+    stage: traveller.paid ? 'Deposit paid' : 'Quote sent',
+    next: traveller.paid ? 'Deposit received' : traveller.linkSentAt ? 'Deposit link sent · 12:00' : 'Deposit due · 12:00',
+    today: !traveller.paid,
+    thread: [...taraStarter, ...taraThread],
+  } : null
+
   const list = useMemo(() => {
     const mine = state.leads.filter((l) => l.advisor === ME && !l.lost).map(fromStore)
-    return [...mine, extra].sort((a, b) => rank(a) - rank(b))
-  }, [state.leads, extra])
+    return [...mine, ...(tara ? [tara] : [])].sort((a, b) => rank(a) - rank(b))
+  }, [state.leads, tara])
 
   const shown = list.filter((l) => (seg === 'Today' ? l.today : seg === 'Quoted' ? l.stage === 'Quote sent' : true))
 
   const reply = (l: AppLead, text: string, note: string) => {
-    if (l.local) setExtra((x) => ({ ...x, thread: [...x.thread, { from: 'out', text, time: 'Now' }] }))
+    if (l.local) actions.saveSettings({ [THREAD_KEY]: [...taraThread, { from: 'out', text, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }] })
     else actions.sendMessage(l.id, text)
     toast(note)
   }
   const advance = (l: AppLead) => {
     const n = nextStage(l.stage)
     if (!n) return
-    if (l.local) setExtra((x) => ({ ...x, stage: n }))
-    else actions.moveLead(l.id, n)
+    if (l.local) { actions.markDepositPaid(SQUAD, TARA); toast(`${first(l.name)}'s deposit marked paid`); return }
+    actions.moveLead(l.id, n)
     toast(`${first(l.name)} moved to ${n}`)
   }
   const add = (name: string, people: number, phone: string) => {
@@ -165,7 +172,9 @@ export default function AppLeads() {
                   <Chip size="sm" variant="soft" icon="file" onClick={() => reply(l, 'Here’s the Republic Day Squad itinerary: jetsetterss.com/s/meera-rd', `Itinerary sent to ${first(l.name)}`)}>Send itinerary</Chip>
                   <Chip size="sm" variant="soft" icon="rupee" onClick={() => reply(l, 'Here’s your deposit link to hold your seat.', `Deposit link sent to ${first(l.name)}`)}>Deposit link</Chip>
                 </div>
-                {n && <Chip variant="active" block onClick={() => advance(l)}>Move to {n}</Chip>}
+                {l.local
+                  ? l.stage !== 'Deposit paid' && <Chip variant="active" block onClick={() => advance(l)}>Mark deposit paid</Chip>
+                  : n && <Chip variant="active" block onClick={() => advance(l)}>Move to {n}</Chip>}
               </div>
             )}
           </article>

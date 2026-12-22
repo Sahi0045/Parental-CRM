@@ -178,6 +178,14 @@ function LeadView({ lead }: { lead: StoredLead }) {
     ...session,
     ...(lost && !session.some((a) => a.what === 'Marked as lost') ? [{ when: 'Earlier', what: 'Marked as lost' }] : []),
   ]
+  // A new lead, or a stage changed elsewhere (another tab, a reset), makes this page's log stale.
+  useEffect(() => { setSession([]) }, [lead.id])
+  useEffect(() => {
+    setSession((a) => {
+      const lastMove = [...a].reverse().find((x) => x.what.startsWith('Moved to '))
+      return lastMove && lastMove.what !== `Moved to ${stage}` ? [] : a
+    })
+  }, [stage])
   const [draft, setDraft] = useState('')
   const [confirmLost, setConfirmLost] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)

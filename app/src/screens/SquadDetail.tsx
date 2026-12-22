@@ -3,7 +3,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { ArrowButton, Avatar, CardHead, Chip, IconButton, InfoRow, PageHead, RefStrip, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
 import { advisors, inr } from '../data'
-import { useStore, type StoredSquad, type Traveller } from '../store'
+import { useStore, isSeed, depositOf, parseDates, type StoredSquad, type Traveller } from '../store'
 import './SquadDetail.css'
 
 /* ---------- Per-squad details that data.ts doesn't carry ---------- */
@@ -52,19 +52,13 @@ const routes: Record<string, Stop[]> = {
 }
 const namePool = ['Aarav Singh', 'Ishita Rao', 'Kabir Malhotra', 'Pooja Nair', 'Rahul Bhatia', 'Sneha Kulkarni', 'Vivek Chauhan', 'Zoya Khan', 'Manav Arora', 'Diya Sethi', 'Arnav Gupta', 'Kritika Jain', 'Rohan Das', 'Tanya Bose']
 
-const DEPOSIT = 9750
 
-/* "24 – 27 Jan" → { start: 24, end: 27, month: 'Jan' }; free text like "Dates to be set" → null */
-function parseDates(dates: string) {
-  const m = /^(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]{3,})/.exec(dates.trim())
-  return m ? { start: parseInt(m[1], 10), end: parseInt(m[2], 10), month: m[3].slice(0, 3) } : null
-}
 const shortDate = (iso: string) => {
   const d = new Date(iso)
   return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
-function detailsFor(s: StoredSquad) {
+function detailsFor(s: StoredSquad, DEPOSIT: number) {
   const isRD = s.id === 'republic-day-squad'
   // Squads with a stored roster (Republic Day, and every squad the user creates) derive from it;
   // the other sample squads keep generated travellers.
@@ -80,7 +74,7 @@ function detailsFor(s: StoredSquad) {
   const when = parseDates(s.dates)
   const year = !when ? '' : when.month === 'Dec' ? '2026' : '2027'
   // The fixed hill-road timetable belongs to the sample squads; new squads get their own two stops.
-  const fixedRoute = !hasRoster || isRD ? routes[`${s.from}-${s.to}`] : undefined
+  const fixedRoute = isSeed(s) ? routes[`${s.from}-${s.to}`] : undefined
   const stops = fixedRoute ?? [
     { name: s.from, time: when ? `${when.start} ${when.month} · 06:00` : 'Time to be set' },
     { name: s.to, time: when ? `${when.start} ${when.month} · 14:00` : 'Time to be set' },
@@ -98,7 +92,8 @@ function detailsFor(s: StoredSquad) {
     balance: s.value - paid * DEPOSIT,
     organiser: organisers[s.id] ?? (hasRoster && !isRD ? 'Organiser to add' : 'Organiser'),
     created: created[s.id] ?? shortDate(s.createdAt),
-    stay: s.name.includes('Golden Oak') ? 'Golden Oak Resort' : (stays[s.to] ?? 'Hotel to confirm'),
+    // Sample squads have a hotel; squads created in the app haven't booked one yet
+    stay: !isSeed(s) ? 'Hotel to confirm' : s.name.includes('Golden Oak') ? 'Golden Oak Resort' : (stays[s.to] ?? 'Hotel to confirm'),
     stops,
     year,
     nights: when ? (when.end > when.start ? when.end - when.start : 3) : null,
@@ -205,7 +200,8 @@ export default function SquadDetail() {
     )
   }
 
-  const d = detailsFor(squad)
+  const DEPOSIT = depositOf(state)
+  const d = detailsFor(squad, DEPOSIT)
   const filled = d.headcount
   const seatsLeft = Math.max(0, squad.seats - filled)
   const due = d.travellers.filter((t) => !t.paid)

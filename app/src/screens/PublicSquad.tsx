@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Avatar, Chip, Field, InfoRow, Stepper, Tag } from '../components/ui'
 import { advisors, inr } from '../data'
-import { useStore } from '../store'
+import { useStore, depositOf, parseDates } from '../store'
 import './PublicSquad.css'
 
 /* Shared links: the advisor's slug points at one squad. */
@@ -56,10 +56,12 @@ export default function PublicSquad() {
   const host = advisors.find((a) => a.name === squad.host)
   const seatsLeft = Math.max(squad.seats - squad.travellers, 0)
   const price = squad.price ?? (squad.travellers ? Math.round(squad.value / squad.travellers) : 12999)
-  const deposit = 9750
-  const [start, end] = squad.dates.split(' – ')
-  const shortDates = `${start}–${end}`
-  const nights = Math.max(parseInt(end, 10) - parseInt(start, 10), 1)
+  const deposit = depositOf(state)
+  const when = parseDates(squad.dates)
+  const shortDates = when ? `${when.start}–${when.end} ${when.month}` : squad.dates
+  const nights = when ? Math.max(when.end - when.start, 1) : null
+  const year = !when ? '' : when.month === 'Dec' ? ' 2026' : ' 2027'
+  const isRD = squad.id === 'republic-day-squad'
   const firstHost = squad.host.split(' ')[0]
 
   const submit = (e: FormEvent) => {
@@ -81,6 +83,8 @@ export default function PublicSquad() {
       destination: squad.to,
       dates: squad.dates,
     })
+    const seats = Math.min(people, seatsLeft)
+    if (seats > 0) actions.holdSeat(squad.id, name.trim(), seats)
     setHeld({ name: name.trim().split(' ')[0], people })
   }
 
@@ -101,13 +105,13 @@ export default function PublicSquad() {
 
           <section className="card" id="included">
             <h2 className="t-title">What's included</h2>
-            <p className="t-caption muted" style={{ margin: '4px 0 22px' }}>{nights + 1} days, {nights} nights from {squad.from}</p>
+            <p className="t-caption muted" style={{ margin: '4px 0 22px' }}>{nights != null ? `${nights + 1} days, ${nights} nights from ${squad.from}` : `Leaves from ${squad.from}`}</p>
             <div className="ps-included">
               <InfoRow icon="bus" label="Private tempo traveller" sub={`Only your group · leaves ${squad.from}, Kashmere Gate at 22:00`} />
-              <InfoRow icon="bed" label={`${squad.to === 'Shimla' ? 'Hotel Rahat Regency' : 'Hand-picked hotel'} · ${nights} nights`} sub="Twin-share rooms, breakfast and dinner" />
+              <InfoRow icon="bed" label={`${squad.to === 'Shimla' ? 'Hotel Rahat Regency' : 'Hand-picked hotel'}${nights != null ? ` · ${nights} nights` : ''}`} sub="Twin-share rooms, breakfast and dinner" />
               <InfoRow icon="user" label={`A named host: ${firstHost}`} sub="Travels with you, start to finish" />
               <InfoRow icon="pin" label={squad.to === 'Shimla' ? `${squad.from} → Chandigarh → Dharampur → ${squad.to}` : `${squad.from} → ${squad.to}`} sub={squad.to === 'Shimla' ? 'Pinjore Gardens stop on the way back' : 'Door-to-door route, stops on request'} />
-              <InfoRow icon="calendar" label={`${squad.dates} 2027`} sub="Republic Day long weekend" />
+              <InfoRow icon="calendar" label={`${squad.dates}${year}`} sub={isRD ? 'Republic Day long weekend' : when ? 'Fixed departure' : 'Your host will confirm the dates'} />
               <InfoRow icon="users" label={`Small group of ${squad.seats}`} sub={`${squad.travellers} already going`} />
             </div>
           </section>

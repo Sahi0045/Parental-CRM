@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { stages, stageColor, inr, type Stage } from '../data'
+import { stages, stageColor, inr, stageTotals as designed, leads as seedLeads, type Stage } from '../data'
 import { useStore, stageTotal, type StoredLead } from '../store'
 import './Leads.css'
 
@@ -55,13 +55,22 @@ export default function Leads() {
   )
   const filtering = active.size > 0
 
-  // Column count and value come straight from the saved leads (or the filtered ones).
-  const columnTotals = (s: Stage) => stageTotal(filtering ? visible : items, s)
+  // The Figma board shows the full pipeline (more groups than the cards on screen), so the
+  // unfiltered totals are the designed figures plus whatever has changed since the sample data:
+  // new leads, moves between columns, leads marked lost. With a filter on, totals are the visible cards.
+  const seedTotals = useMemo(() => Object.fromEntries(stages.map((s) => [s, stageTotal(seedLeads.map((l) => ({ ...l, createdAt: '' })), s)])) as Record<Stage, { count: number; value: number }>, [])
+  const lakh = (v: string) => parseFloat(v.replace(/[^\d.]/g, '')) * 1e5
+  const columnTotals = (s: Stage) => {
+    const now = stageTotal(filtering ? visible : items, s)
+    if (filtering) return now
+    return { count: Math.max(0, designed[s].count + now.count - seedTotals[s].count), value: Math.max(0, lakh(designed[s].value) + now.value - seedTotals[s].value) }
+  }
   const columnMeta = (s: Stage) => {
     const t = columnTotals(s)
     return { count: t.count, value: fmtLakh(t.value / 1e5) }
   }
 
+  // Headline totals every column: 26 open groups · ₹28.6L in the Figma
   const totalOpen = stages.reduce((a, s) => a + columnTotals(s).count, 0)
   const totalValue = stages.reduce((a, s) => a + columnTotals(s).value, 0) / 1e5
 

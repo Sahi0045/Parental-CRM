@@ -55,7 +55,11 @@ export default function Content() {
 
   const inWeek = state.posts.filter((p) => weekDays.some((w) => w.n === p.day))
   const visible = inWeek.filter((p) => rows.some((r) => r.key === p.account))
-  const reels = visible.filter((p) => p.type === 'Reel').length
+  const reelsNow = visible.filter((p) => p.type === 'Reel').length
+  // The Figma headline for both accounts reads "14 posts planned · 9 Reels" (it counts Reels cross-posted
+  // as Stories); keep that and add whatever has been planned since. Single accounts count their own cards.
+  const seedReels = 7
+  const reels = filter === 'both' ? 9 + Math.max(0, reelsNow - seedReels) : reelsNow
   const summary = `${visible.length} posts planned · ${reels} Reels`
 
   return (

@@ -25,7 +25,7 @@ export default function NewCampaign({ onClose }: { onClose: () => void }) {
   const [from, setFrom] = useState('2026-12-28')
   const [to, setTo] = useState('2027-01-26')
   const [picked, setPicked] = useState<string[]>(['Phone', 'WhatsApp'])
-  const [offer, setOffer] = useState(squads[1]?.id ?? squads[0]?.id ?? '')
+  const [offer, setOffer] = useState(squads.find((q) => q.id === 'republic-day-squad')?.id ?? squads[0]?.id ?? '')
   const [calls, setCalls] = useState(75)
   const [messages, setMessages] = useState(60)
   const [error, setError] = useState('')
