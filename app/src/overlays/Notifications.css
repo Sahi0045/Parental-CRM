@@ -1,0 +1,25 @@
+.notes-day { margin: 6px 0 0; font-weight: 400; }
+.notes-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.notes-empty { padding: 40px 0; text-align: center; }
+
+.note {
+  width: 100%; display: flex; align-items: center; gap: 14px;
+  text-align: left; padding: 14px 14px 14px 12px; border-radius: 20px;
+  transition: background .15s;
+}
+.note:hover { background: #fafafa; }
+.note.tile { background: var(--chip); }
+.note.tile:hover { background: #ececec; }
+
+.note-icon {
+  flex: none; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--chip); color: var(--ink);
+}
+.note-icon.teal { background: var(--teal); color: #fff; }
+.note-icon.ink { background: var(--ink); color: #fff; }
+.note-icon.white { background: #fff; color: var(--ink); }
+
+.note-title, .note-sub { display: block; }
+.note-meta { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 2px 0 4px; }
+.note-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); margin-right: 4px; }

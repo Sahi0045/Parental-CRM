@@ -1,0 +1,13 @@
+.pp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 28px; align-items: start; }
+.pp-when { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 14px; align-items: start; }
+.pp-day { padding: 0 12px; }
+.pp-preview { position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; }
+.pp-card { pointer-events: none; }
+
+@media (max-width: 760px) {
+  .pp-grid { grid-template-columns: 1fr; }
+  .pp-preview { position: static; flex-direction: row; align-items: flex-start; }
+  .pp-preview > .t-caption.muted:first-child { display: none; }
+  .pp-card { width: 130px; flex: none; }
+  .pp-when { grid-template-columns: 1fr; }
+}

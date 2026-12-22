@@ -1,0 +1,162 @@
+/* Advisor app (mobile) — phone frame, tab bar and screen pieces. Figma 14 / 15. */
+
+/* ---------- frame ---------- */
+.phone-stage {
+  min-height: 100vh; min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px 16px;
+  background: var(--canvas);
+}
+.app-phone {
+  width: 390px; max-width: 100%;
+  height: min(844px, calc(100dvh - 80px)); min-height: 600px;
+  border: 7px solid #333; border-radius: 52px;
+  background: #333;
+  box-shadow: 0 30px 80px rgba(20, 30, 40, .16);
+  overflow: hidden;
+}
+.phone-screen {
+  position: relative; height: 100%;
+  border-radius: 45px; overflow: hidden;
+  background: var(--canvas);
+  display: flex; flex-direction: column;
+}
+.phone-status {
+  flex: none; height: 44px; padding: 0 30px 0 36px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 14px;
+}
+.phone-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding: 16px 20px 118px;
+  display: flex; flex-direction: column; gap: 16px;
+  scrollbar-width: none;
+}
+.phone-scroll::-webkit-scrollbar { display: none; }
+.phone-caption { margin: 0; text-align: center; }
+
+/* ---------- tab bar ---------- */
+.phone-tabs {
+  position: absolute; left: 20px; right: 20px; bottom: 22px; z-index: 5;
+  height: 70px; padding: 0 10px; border-radius: var(--r-pill);
+  background: #fff;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 8px 30px rgba(20, 30, 40, .06);
+}
+.phone-tab {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--ink);
+  transition: background .15s, color .15s;
+}
+.phone-tab:hover { background: var(--chip); }
+.phone-tab.active { background: var(--ink); color: #fff; }
+
+@media (max-width: 500px) {
+  .phone-stage { padding: 0; gap: 0; justify-content: stretch; }
+  .app-phone { width: 100%; height: 100vh; height: 100dvh; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
+  .phone-screen { border-radius: 0; }
+  .phone-status, .phone-caption { display: none; }
+  .phone-scroll { padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+  .phone-tabs { left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- shared pieces ---------- */
+.ruler { display: flex; align-items: flex-end; justify-content: space-between; }
+.ruler > span { width: 2px; flex: none; border-radius: 2px; }
+
+.app-card { background: #fff; border-radius: 30px; padding: 22px 20px; min-width: 0; }
+.app-card.dark { background: var(--ink); color: #fff; }
+.app-card.dark .muted { color: rgba(255,255,255,.72); }
+.app-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 4px; }
+.app-head .t-heading { font-size: 32px; }
+.app-section-title { font-size: 22px; letter-spacing: -.8px; font-weight: 400; margin: 8px 0 -4px; }
+
+.app-row-card {
+  background: #fff; border-radius: 28px; padding: 12px 12px 12px 14px;
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+}
+
+/* round action button that is a link (tel:, wa.me) */
+.round-link {
+  width: 46px; height: 46px; flex: none; border-radius: 50%;
+  display: inline-grid; place-items: center;
+  background: var(--teal); color: #fff;
+  transition: background .15s;
+}
+.round-link:hover { background: var(--teal-dark); }
+.round-link.soft { background: var(--chip); color: var(--ink); }
+.round-link.soft:hover { background: #e6e6e6; }
+
+/* ---------- home ---------- */
+.earn-big { font-size: 64px; line-height: 1; letter-spacing: -3px; margin: 22px 0 20px; }
+
+/* ---------- share ---------- */
+.share-hero {
+  border-radius: 30px; min-height: 244px; padding: 22px;
+  color: #fff; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px;
+  background: linear-gradient(160deg, #bcd8e4 0%, #6fa6b9 38%, var(--teal) 72%, var(--teal-dark) 100%);
+}
+.share-hero .tag { background: #fff; color: var(--ember); font-size: 11px; height: 22px; align-self: flex-start; }
+.share-hero h2 { font-size: 30px; letter-spacing: -1.2px; font-weight: 400; margin: 0; line-height: 1.1; }
+.link-field {
+  background: #fff; border-radius: var(--r-pill); padding: 6px 6px 6px 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+.share-targets { display: flex; justify-content: space-between; padding: 0 2px; }
+.share-target { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12px; }
+.share-target .disc {
+  width: 62px; height: 62px; border-radius: 50%;
+  display: grid; place-items: center; background: #fff; color: var(--ink);
+  transition: transform .1s;
+}
+.share-target:active .disc { transform: scale(.95); }
+.share-target .disc.teal { background: var(--teal); color: #fff; }
+.share-target .disc.dark { background: var(--ink); color: #fff; }
+.message-box {
+  width: 100%; border: 0; outline: none; resize: none; background: transparent;
+  font-size: 15px; line-height: 1.5; padding: 0; min-height: 72px;
+}
+.app-card:focus-within .message-label { color: var(--teal); }
+
+/* ---------- leads ---------- */
+.seg { display: flex; gap: 6px; background: #fff; border-radius: var(--r-pill); padding: 5px; }
+.seg .chip { flex: 1; height: 38px; padding: 0 12px; background: transparent; }
+.seg .chip.active { background: var(--ink); color: #fff; }
+.app-lead-card { background: #fff; border-radius: 28px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.app-lead-card .lead-main { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; min-width: 0; }
+.app-lead-card.open { box-shadow: 0 0 0 2px var(--ink) inset; }
+.thread { background: var(--chip); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.app-bubble { max-width: 82%; padding: 8px 12px; border-radius: 16px; font-size: 13px; line-height: 1.35; }
+.app-bubble.in { background: #fff; align-self: flex-start; border-bottom-left-radius: 6px; }
+.app-bubble.out { background: var(--teal); color: #fff; align-self: flex-end; border-bottom-right-radius: 6px; }
+.app-bubble time { display: block; font-size: 10px; opacity: .65; margin-top: 2px; }
+.fab {
+  position: absolute; right: 24px; bottom: 108px; z-index: 6;
+  box-shadow: 0 10px 28px rgba(5, 91, 117, .3);
+}
+@media (max-width: 500px) { .fab { bottom: calc(102px + env(safe-area-inset-bottom, 0px)); right: 20px; } }
+
+.sheet-scrim {
+  position: absolute; inset: 0; z-index: 20;
+  background: rgba(60, 60, 60, .45);
+  display: flex; align-items: flex-end;
+  animation: fade .18s ease-out;
+}
+.sheet {
+  width: 100%; background: #fff; border-radius: 32px 32px 0 0;
+  padding: 10px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 14px;
+  animation: sheet-up .22s ease-out;
+}
+.sheet .grabber { width: 40px; height: 4px; border-radius: 4px; background: #ddd; align-self: center; margin-bottom: 4px; }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
+
+/* ---------- me ---------- */
+.month-bars { display: flex; align-items: flex-end; gap: 10px; height: 96px; }
+.month-bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.month-bars .bar { width: 100%; border-radius: 12px; background: var(--teal); }
+.month-bars .bar.hatch { background: repeating-linear-gradient(135deg, var(--hatch) 0 2px, #fff 2px 6px); box-shadow: 0 0 0 1px var(--hatch) inset; }
+.check-row { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.check-dot { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--chip); color: var(--muted); }
+.check-dot.done { background: var(--teal); color: #fff; }
+.list-row { display: flex; align-items: center; gap: 14px; padding: 4px 0; width: 100%; text-align: left; }

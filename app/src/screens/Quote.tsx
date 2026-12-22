@@ -1,0 +1,237 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Icon } from '../components/Icon'
+import { Avatar, CardHead, Chip, Field, PageHead, Stepper, cx } from '../components/ui'
+import { useToast } from '../components/overlay'
+import { leads, squads, inr, type Lead } from '../data'
+import './Quote.css'
+
+const trips = [
+  ...squads.filter((s) => s.status !== 'Travelled' && s.status !== 'Travelling').map((s) => ({
+    id: s.id, label: `${s.name} · ${s.dates}`, short: s.name, dates: s.dates, to: s.to,
+  })),
+  { id: 'custom', label: 'Custom trip', short: 'Custom trip', dates: '', to: 'Shimla' },
+]
+
+const addOns = [
+  { id: 'bonfire', label: 'Bonfire night', price: 4000, per: 'group' as const },
+  { id: 'hotel', label: 'Extra hotel night', price: 1800, per: 'person' as const },
+  { id: 'kufri', label: 'Kufri snow point', price: 650, per: 'person' as const },
+]
+
+const fmtDate = (iso: string) => {
+  if (!iso) return 'to be confirmed'
+  const d = new Date(iso + 'T00:00:00')
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export default function Quote() {
+  const { id = 'kavya-iyer' } = useParams()
+  const lead = leads.find((l) => l.id === id)
+  if (!lead) {
+    return (
+      <section className="card" style={{ maxWidth: 560 }}>
+        <h1 className="t-heading">Lead not found</h1>
+        <p className="muted">There’s no lead to quote for at this address.</p>
+        <Chip variant="primary" icon="back" to="/leads">Back to leads</Chip>
+      </section>
+    )
+  }
+  return <QuoteBuilder key={lead.id} lead={lead} />
+}
+
+function QuoteBuilder({ lead }: { lead: Lead }) {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const first = lead.name.split(' ')[0]
+  const [tripId, setTripId] = useState('republic-day-squad')
+  const trip = trips.find((t) => t.id === tripId) ?? trips[0]
+  const [dates, setDates] = useState(trip.dates)
+  const [seats, setSeats] = useState(lead.seats)
+  const [orgFree, setOrgFree] = useState(true)
+  const [price, setPrice] = useState(12999)
+  const [extras, setExtras] = useState<Set<string>>(new Set(['bonfire']))
+  const [deposit, setDeposit] = useState(9750)
+  const [balanceDue, setBalanceDue] = useState('2027-01-10')
+
+  const paid = Math.max(orgFree ? seats - 1 : seats, 0)
+  const lines = useMemo(() => addOns.filter((a) => extras.has(a.id)).map((a) => ({
+    ...a, total: a.per === 'group' ? a.price : a.price * seats,
+  })), [extras, seats])
+  const base = paid * price
+  const addTotal = lines.reduce((s, l) => s + l.total, 0)
+  const total = base + addTotal
+  const depositTotal = paid * deposit
+  const balance = Math.max(total - depositTotal, 0)
+  const link = `pay.jetsetterss.in/${lead.ref}`
+
+  const toggleExtra = (x: string) => setExtras((p) => {
+    const n = new Set(p)
+    if (n.has(x)) n.delete(x); else n.add(x)
+    return n
+  })
+
+  const pickTrip = (v: string) => {
+    setTripId(v)
+    const t = trips.find((x) => x.id === v)
+    if (t && t.dates) setDates(t.dates)
+  }
+
+  const text = [
+    `Hi ${first}! Here’s your quote for the ${trip.short}${dates ? ` (${dates})` : ''}:`,
+    '',
+    `• ${seats} seats${orgFree ? ', organiser travels free' : ''}`,
+    `• ${paid} × ${inr(price)} = ${inr(base)}`,
+    ...lines.map((l) => `• ${l.label}${l.per === 'person' ? ` (${seats} × ${inr(l.price)})` : ''} = ${inr(l.total)}`),
+    '',
+    `Group total: ${inr(total)}`,
+    `Deposit: ${inr(deposit)} per person (${inr(depositTotal)}) to lock the seats`,
+    `Balance ${inr(balance)} due by ${fmtDate(balanceDue)}`,
+    '',
+    `Pay the deposit here: ${link}`,
+  ].join('\n')
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      toast('Quote text copied')
+    } catch {
+      toast('Couldn’t copy. Select the text in the preview instead')
+    }
+  }
+
+  const sendQuote = () => {
+    toast(`Quote sent to ${lead.name} on WhatsApp`)
+    navigate(`/leads/${lead.id}`)
+  }
+
+  return (
+    <>
+      <Link to={`/leads/${lead.id}`} className="back-link"><Icon name="back" size={18} /> {lead.name} · {lead.kind}</Link>
+      <PageHead
+        title={`Quote for ${lead.name}`}
+        sub={`${lead.ref} · ${lead.seats} seats · build it, check the preview, send it on WhatsApp`}
+      />
+
+      <div className="quote-grid">
+        <section className="card" aria-label="Quote builder">
+          <CardHead title="Build the quote" sub="Every change updates the WhatsApp preview" />
+          <div className="quote-form">
+            <Field label="Trip or Squad">
+              <select className="input" value={tripId} onChange={(e) => pickTrip(e.target.value)}>
+                {trips.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+            </Field>
+            <Field label="Dates">
+              <input className="input" value={dates} onChange={(e) => setDates(e.target.value)} placeholder="e.g. 24 – 27 Jan" />
+            </Field>
+
+            <div className="q-row">
+              <Field label="Seats">
+                <Stepper value={seats} onChange={setSeats} min={1} max={40} unit="seats" />
+              </Field>
+              <div className="field">
+                <span className="field-label">Organiser travels free</span>
+                <button type="button" role="switch" aria-checked={orgFree} className={cx('switch', orgFree && 'on')} onClick={() => setOrgFree((v) => !v)}>
+                  <span className="knob" />
+                  <span>{orgFree ? 'Yes, 1 free seat' : 'No'}</span>
+                </button>
+              </div>
+            </div>
+
+            <Field label="Price per person" hint={<span className="ember">Draft · cost it before quoting</span>}>
+              <div className="money">
+                <span>₹</span>
+                <input className="input" type="number" min={0} step={1} inputMode="numeric" value={price}
+                  onChange={(e) => setPrice(Math.max(0, Number(e.target.value) || 0))} aria-label="Price per person in rupees" />
+              </div>
+            </Field>
+
+            <div className="field">
+              <span className="field-label">Add-ons</span>
+              <div className="row wrap" style={{ gap: 8 }}>
+                {addOns.map((a) => (
+                  <button key={a.id} type="button" aria-pressed={extras.has(a.id)} className={cx('chip', extras.has(a.id) ? 'active' : 'soft')} onClick={() => toggleExtra(a.id)}>
+                    {extras.has(a.id) && <Icon name="check" size={16} />}
+                    {a.label} · {inr(a.price)}{a.per === 'person' ? '/person' : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="q-row">
+              <Field label="Deposit per person">
+                <div className="money">
+                  <span>₹</span>
+                  <input className="input" type="number" min={0} inputMode="numeric" value={deposit}
+                    onChange={(e) => setDeposit(Math.max(0, Number(e.target.value) || 0))} aria-label="Deposit per person in rupees" />
+                </div>
+              </Field>
+              <Field label="Balance due">
+                <input className="input" type="date" value={balanceDue} onChange={(e) => setBalanceDue(e.target.value)} />
+              </Field>
+            </div>
+          </div>
+
+          <div className="card dark q-total">
+            <div className="row between top">
+              <div>
+                <div className="muted">Group total</div>
+                <div className="t-caption muted" style={{ marginTop: 4 }}>
+                  {paid} paid seats × {inr(price)}{addTotal ? ` + ${inr(addTotal)} add-ons` : ''}
+                </div>
+              </div>
+              <div className="t-display-sm num">{inr(total)}</div>
+            </div>
+            <div className="q-split">
+              <div><div className="t-caption muted">Deposits</div><div className="num">{inr(depositTotal)}</div></div>
+              <div><div className="t-caption muted">Balance</div><div className="num">{inr(balance)}</div></div>
+              <div><div className="t-caption muted">Due by</div><div>{fmtDate(balanceDue)}</div></div>
+            </div>
+          </div>
+        </section>
+
+        <div className="stack">
+          <section className="card" aria-label="WhatsApp preview">
+            <CardHead title="Preview" sub={`What ${first} sees on WhatsApp`} />
+            <div className="phone">
+              <div className="phone-head">
+                <Avatar name={lead.name} size={36} />
+                <div className="grow">
+                  <div className="t-medium">{lead.name}</div>
+                  <div className="t-tiny" style={{ opacity: .8 }}>online</div>
+                </div>
+                <Icon name="phone" size={18} />
+              </div>
+              <div className="phone-body">
+                <div className="bubble-q">
+                  <p className="t-medium">Hi {first}! Here’s your quote for the {trip.short}{dates ? ` (${dates})` : ''}.</p>
+                  <dl className="q-lines">
+                    <div><dt>{seats} seats{orgFree ? ' · organiser free' : ''}</dt><dd>{paid} × {inr(price)}</dd></div>
+                    <div><dt>Seats subtotal</dt><dd>{inr(base)}</dd></div>
+                    {lines.map((l) => (
+                      <div key={l.id}><dt>{l.label}{l.per === 'person' ? ` · ${seats} ×` : ''}</dt><dd>{inr(l.total)}</dd></div>
+                    ))}
+                    <div className="q-sum"><dt>Group total</dt><dd>{inr(total)}</dd></div>
+                    <div><dt>Deposit per person</dt><dd>{inr(deposit)}</dd></div>
+                    <div><dt>Balance due</dt><dd>{fmtDate(balanceDue)}</dd></div>
+                  </dl>
+                  <span className="q-link"><Icon name="link" size={16} /> {link}</span>
+                  <span className="t-tiny q-time">Now ✓✓</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="card stack md" aria-label="Quote actions">
+            <Chip variant="primary" icon="send" block onClick={sendQuote}>Send quote on WhatsApp</Chip>
+            <div className="row" style={{ gap: 8 }}>
+              <Chip variant="soft" icon="file" className="grow" onClick={() => toast('PDF ready')}>Download PDF</Chip>
+              <Chip variant="soft" icon="copy" className="grow" onClick={copy}>Copy text</Chip>
+            </div>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}

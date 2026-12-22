@@ -1,0 +1,58 @@
+.signin {
+  min-height: 100vh;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px; padding: 20px;
+  background: var(--canvas);
+}
+.signin-brand {
+  background: var(--teal); color: #fff; border-radius: 40px;
+  padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+}
+.signin-brand h1 { margin: 0 0 16px; max-width: 460px; }
+.signin-brand p { margin: 0; max-width: 420px; color: rgba(255,255,255,.85); font-size: 16px; }
+.signin-ticks { overflow: hidden; }
+
+.signin-main { display: grid; place-items: center; padding: 20px; }
+.signin-card { width: min(440px, 100%); padding: 36px; }
+.signin-card button.teal:hover { text-decoration: underline; }
+.signin-main a.teal:hover { text-decoration: underline; }
+
+.otp { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.otp-box {
+  width: 100%; height: 58px; min-width: 0;
+  border-radius: 18px; border: 2px solid transparent; background: var(--chip);
+  text-align: center; font-size: 24px; outline: none;
+  transition: border-color .15s, background .15s;
+}
+.otp-box:focus { border-color: var(--teal); background: #fff; }
+
+.signin-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  background: var(--chip); border-radius: var(--r-inner); padding: 14px 16px 14px 20px; cursor: pointer;
+}
+.si-switch {
+  flex: none; width: 48px; height: 28px; border-radius: 999px;
+  background: #d4d4d4; position: relative; transition: background .15s;
+}
+.si-switch span {
+  position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .18s;
+}
+.si-switch.on { background: var(--teal); }
+.si-switch.on span { transform: translateX(20px); }
+.signin-resend { align-self: center; }
+.signin-resend:hover { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .signin { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .signin-brand { padding: 28px; gap: 24px; border-radius: 32px; }
+  .signin-main { padding: 0; }
+}
+@media (max-width: 760px) {
+  .signin { padding: 12px; gap: 12px; }
+  .signin-brand h1 { font-size: 34px; letter-spacing: -1.5px; }
+  .signin-brand p { font-size: 14px; }
+  .signin-card { padding: 24px; border-radius: 28px; width: 100%; }
+  .otp { gap: 6px; }
+  .otp-box { height: 50px; font-size: 20px; border-radius: 14px; }
+}

@@ -1,0 +1,56 @@
+.sq-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.sq-search { width: 240px; height: 48px; background: var(--card); }
+
+.sq-menu { position: relative; }
+.sq-menu-list {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 20;
+  min-width: 200px; margin: 0; padding: 8px; list-style: none;
+  background: #fff; border-radius: 20px; box-shadow: var(--shadow-pop);
+  animation: pop .15s ease-out;
+}
+.sq-menu-list.right { left: auto; right: 0; }
+.sq-menu-list button {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px; border-radius: 12px; text-align: left; white-space: nowrap;
+}
+.sq-menu-list button:hover { background: var(--chip); }
+.sq-menu-list button.on { color: var(--teal); font-weight: 500; }
+
+.sq-table-card { padding: 20px 12px 24px; flex: 1; min-height: 560px; }
+.sq-filter-note { padding: 0 16px 14px; }
+.sq-table { min-width: 860px; }
+.sq-table th:first-child, .sq-table td:first-child { padding-left: 16px; }
+.sq-table th:last-child, .sq-table td:last-child { padding-right: 16px; }
+.sq-table td { padding-top: 10px; padding-bottom: 10px; }
+.sq-table th:nth-child(1) { width: 32%; }
+.sq-table th:nth-child(2) { width: 15%; }
+.sq-table th:nth-child(3) { width: 9%; }
+.sq-table th:nth-child(4) { width: 13%; }
+.sq-trip { gap: 14px; min-width: 0; }
+.sq-route { display: block; }
+
+.sq-status {
+  display: inline-flex; align-items: center; height: 46px; padding: 0 20px;
+  border-radius: var(--r-pill); white-space: nowrap;
+}
+.sq-status.filled { background: var(--teal); color: #fff; }
+.sq-status.soft { background: var(--chip); color: var(--ink); }
+.sq-status.plain { color: var(--muted); }
+
+.sq-empty { text-align: center; padding: 64px 16px !important; }
+.sq-empty p { margin: 6px 0 18px; }
+
+@media (max-width: 1200px) {
+  .sq-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .sq-search { width: 100%; order: -1; }
+  .sq-kpis { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .sq-table-card { min-height: 0; }
+  .sq-status { height: 34px; padding: 0 14px; }
+}

@@ -1,0 +1,36 @@
+# Jetsetterss Advisor Studio
+
+A marketing CRM and advisor network for Jetsetterss: sell Shimla Squads and group trips, recruit and train advisors, and run Instagram and outreach campaigns from one place.
+
+The UI is built from the Figma file "Jetsetterss-marketing-agent" (page **02 · CRM v2**). See [SCREENS.md](SCREENS.md) for every screen and its route.
+
+## Run it
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. Useful entry points:
+
+- `/` the team dashboard
+- `/become-an-advisor` the public advisor page
+- `/sign-in` sign in
+- `/app` the advisor mobile app (shown in a phone frame on desktop)
+- `/s/meera-rd` the public squad page an advisor shares
+
+## Structure
+
+```
+app/src/
+  index.css            design tokens from Figma (colours, type, radii) and shared classes
+  data.ts              sample data taken from the Figma screens
+  components/          Icon set, shared UI (Chip, KPI card, ruler ticks, hatched bars…), shell, modal/drawer
+  screens/             CRM pages and public pages
+  overlays/            modals and drawers, opened with ?modal=<name>
+  app/                 the advisor mobile app
+design/figma/          screenshots of every Figma frame
+```
+
+All names and numbers are sample data. The ₹11,999–13,499 Shimla Squad price is a draft that still needs costing.
