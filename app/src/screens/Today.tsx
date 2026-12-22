@@ -87,7 +87,7 @@ export default function Today() {
                 <div key={s.n} className="source-row">
                   <span className="muted num">{s.n}</span>
                   <span>{s.name}</span>
-                  <HatchBar value={s.pct / 100 * 1.4} width={96} />
+                  <HatchBar value={s.pct / 100 * 1.4} width="100%" />
                   <span className="num" style={{ textAlign: 'right' }}>{s.leads} leads</span>
                   <span className="num t-medium" style={{ textAlign: 'right' }}>{s.pct}%</span>
                 </div>

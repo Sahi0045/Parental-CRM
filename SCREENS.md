@@ -59,6 +59,31 @@ Each one is either a step of the cover's main flow ("Instagram DM → New lead �
 
 Also added: a 404 page for unknown links.
 
+## Tablet screens (30)
+
+Every screen also has a tablet layout (iPad portrait, 834 wide; the layout holds up to 1100px).
+In Figma they are on page **02 · CRM v2**, section **"Tablet screens (iPad portrait, 834 wide)"**, named `v2 · T01 Today (tablet)` to `v2 · T30 Advisor app · Me (tablet)`, and built from the same components.
+
+What changes at tablet width:
+- Top bar keeps one line (team avatars hide); the rail stays 96px.
+- Dashboard: KPI cards stack; Lead sources columns tighten.
+- Squads: table fits without sideways scrolling (host shown as avatar).
+- Content: account names sit above each row so all seven days fit.
+- Campaigns: the 30-day plan fits the card.
+- Leads: exactly three full columns visible.
+- Sign in: centred brand and form column. Become an advisor: full-width form.
+- Advisor app: full screen with a centred 640px column instead of the phone preview.
+
+## Components in Figma
+
+| Component | Variants / properties |
+|---|---|
+| Chip | State: Default, Active, Primary, Soft, Ghost · Size: Medium 46, Small 34, XSmall 26 · Label · Show icon · Icon |
+| Field | State: Default, Filled, Focused · Label · Value |
+| Rail | Includes Settings at the bottom; set the active page's button to ink |
+| IconButton, ArrowButton, Avatar, KpiCard, PostCard v2, LeadCard v2 | as designed |
+| Icons | 35: the original 22 plus star, settings, close, chevron-down, send, copy, minus, logout, mail, link, chevron, back, arrow-right |
+
 ## Navigation map
 
 ```
