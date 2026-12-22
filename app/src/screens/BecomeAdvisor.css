@@ -82,3 +82,13 @@
   .ba-join { max-width: none; }
   .ba-h1 { font-size: 56px; }
 }
+@media (min-width: 761px) and (max-width: 1100px) {
+  .ba-steps { grid-template-columns: 1fr; gap: 14px; }
+  .ba-step { display: grid; grid-template-columns: 120px minmax(0, 1fr); column-gap: 24px; row-gap: 6px; align-items: start; }
+  .ba-step > :first-child { grid-row: span 3; }
+  .ba-step-n { font-size: 56px; letter-spacing: -2px; }
+  .ba-step-ticks { grid-column: 2; margin: 0 0 4px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .ba-bottom { margin-top: 20px; }
+}
