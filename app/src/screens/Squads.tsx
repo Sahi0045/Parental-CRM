@@ -179,7 +179,7 @@ export default function Squads() {
                     <Link to={`/squads/${s.id}`} className="row sq-trip" onClick={(e) => e.stopPropagation()}>
                       <Thumb size={52} />
                       <span className="grow">
-                        <span className="t-medium sq-route">{s.from} → {s.to}</span>
+                        <span className="t-medium sq-route">{s.from} <Icon name="arrow-up-right" size={13} strokeWidth={2.2} style={{ transform: 'rotate(45deg)', verticalAlign: '-1px' }} /> {s.to}</span>
                         <span className="t-caption muted ellipsis" style={{ display: 'block' }}>{s.name}</span>
                       </span>
                     </Link>

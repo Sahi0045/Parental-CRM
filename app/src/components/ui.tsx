@@ -95,15 +95,26 @@ export function CardHead({ title, sub, to, onArrow, right, size = 'title' }: {
 export function Kpi({ label, value, sub, to, tone, big }: {
   label: string; value: ReactNode; sub?: ReactNode; to?: string; tone?: 'ember'; big?: boolean
 }) {
+  if (!big) {
+    // Compact KPI (Squads, Campaigns): 112px tall in Figma, arrow floats top-right.
+    return (
+      <div className="card" style={{ padding: '24px 24px 22px', position: 'relative', display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span className="t-caption muted" style={{ paddingRight: 56 }}>{label}</span>
+        <div className={cx('t-heading', 'num', tone)}>{value}</div>
+        {sub && <div className="t-caption muted">{sub}</div>}
+        {to !== undefined && <span style={{ position: 'absolute', top: 20, right: 20 }}><ArrowButton to={to} /></span>}
+      </div>
+    )
+  }
   return (
-    <div className="card" style={{ padding: big ? 28 : 24, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: big ? 28 : 6 }}>
+    <div className="card" style={{ padding: 28, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 28 }}>
       <div className="row between top">
-        <span className="t-caption muted" style={big ? { fontSize: 14 } : undefined}>{label}</span>
+        <span className="t-caption muted" style={{ fontSize: 14 }}>{label}</span>
         {to !== undefined && <ArrowButton to={to} />}
       </div>
       <div>
-        <div className={cx(big ? 't-display' : 't-heading', 'num', tone)} style={{ marginTop: big ? 0 : -18 }}>{value}</div>
-        {sub && <div className="t-caption muted" style={{ marginTop: big ? 10 : 6 }}>{sub}</div>}
+        <div className={cx('t-display', 'num', tone)}>{value}</div>
+        {sub && <div className="t-caption muted" style={{ marginTop: 10 }}>{sub}</div>}
       </div>
     </div>
   )

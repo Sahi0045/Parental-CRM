@@ -35,25 +35,27 @@ Built screens use the v2 design only.
 
 ## Screens missing from the Figma file, now added (15)
 
+These are now in Figma too: page **02 · CRM v2**, section **"Added screens (16–30)"**, below the original 15. They were imported from the working app as editable layers.
+
 Each one is either a step of the cover's main flow ("Instagram DM → New lead → Leads → Lead detail → **Quote** → Squad detail → Travelled → **Review**") or a button in the Figma screens that led nowhere.
 
-| # | Screen | Route | Type | Why it was needed |
-|---|---|---|---|---|
-| 16 | Sign in (WhatsApp OTP) | `/sign-in` | Public page | "Advisor sign in" on screen 11; no way into the app |
-| 17 | Quote builder + WhatsApp preview | `/leads/:id/quote` | Page | "Quote" step of the main flow; "Send quote" on screen 07 |
-| 18 | Trip review | `/squads/:id/review` | Page | "Review" step of the main flow; "Review asked" cards on screen 06 |
-| 19 | Public squad page | `/s/:slug` | Public page | The link advisors share on screen 15 (`jetsetterss.com/s/meera-rd`) |
-| 20 | New squad | `?modal=new-squad` | Modal | "New squad" on screen 02 |
-| 21 | Collect deposits | `?modal=collect-deposits` | Modal | "Collect deposits" on screen 03 |
-| 22 | Invite advisor | `?modal=invite-advisor` | Modal | "Invite advisor" on screen 04 |
-| 23 | Plan a post | `?modal=plan-post` | Modal | "Plan a post" and post cards on screen 05 |
-| 24 | New campaign | `?modal=new-campaign` | Modal | "New campaign" on screen 08 |
-| 25 | Add client | `?modal=add-client` | Modal | "Add client" on screen 10 |
-| 26 | Search (command palette) | `?modal=search` | Overlay | Search buttons on screens 01, 02, 04, 06, 10 |
-| 27 | Share this view | `?modal=share` | Modal | "Share" button on every top bar |
-| 28 | Settings | `/settings` | Page | Sliders button on screen 01; no settings, team, programme rules or sign out anywhere |
-| 29 | Advisor app · My leads | `/app/leads` | Mobile | Chat tab in the app's bottom bar |
-| 30 | Advisor app · Me | `/app/me` | Mobile | Profile tab in the app's bottom bar |
+| # | Screen | Route | Type | Why it was needed | Figma node |
+|---|---|---|---|---|---|
+| 16 | Sign in (WhatsApp OTP) | `/sign-in` | Public page | "Advisor sign in" on screen 11; no way into the app | 53:1562 |
+| 17 | Quote builder + WhatsApp preview | `/leads/:id/quote` | Page | "Quote" step of the main flow; "Send quote" on screen 07 | 53:1657 |
+| 18 | Trip review | `/squads/:id/review` | Page | "Review" step of the main flow; "Review asked" cards on screen 06 | 53:1919 |
+| 19 | Public squad page | `/s/:slug` | Public page | The link advisors share on screen 15 (`jetsetterss.com/s/meera-rd`) | 53:2670 |
+| 20 | New squad | `?modal=new-squad` | Modal | "New squad" on screen 02 | 53:2871 |
+| 21 | Collect deposits | `?modal=collect-deposits` | Modal | "Collect deposits" on screen 03 | 53:3352 |
+| 22 | Invite advisor | `?modal=invite-advisor` | Modal | "Invite advisor" on screen 04 | 53:3955 |
+| 23 | Plan a post | `?modal=plan-post` | Modal | "Plan a post" and post cards on screen 05 | 53:4729 |
+| 24 | New campaign | `?modal=new-campaign` | Modal | "New campaign" on screen 08 | 53:5177 |
+| 25 | Add client | `?modal=add-client` | Modal | "Add client" on screen 10 | 53:5965 |
+| 26 | Search (command palette) | `?modal=search` | Overlay | Search buttons on screens 01, 02, 04, 06, 10 | 53:6375 |
+| 27 | Share this view | `?modal=share` | Modal | "Share" button on every top bar | 53:7108 |
+| 28 | Settings | `/settings` | Page | Sliders button on screen 01; no settings, team, programme rules or sign out anywhere | 53:7572 |
+| 29 | Advisor app · My leads | `/app/leads` | Mobile | Chat tab in the app's bottom bar | 53:7947 |
+| 30 | Advisor app · Me | `/app/me` | Mobile | Profile tab in the app's bottom bar | 53:8089 |
 
 Also added: a 404 page for unknown links.
 

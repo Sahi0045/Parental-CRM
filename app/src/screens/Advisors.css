@@ -69,3 +69,6 @@
   .adv-row-seats { font-size: 12px; color: var(--muted); }
   .adv-share-big { font-size: 56px; }
 }
+.adv-kpi { position: relative; }
+.adv-kpi .row > .t-caption { white-space: nowrap; padding-right: 52px; min-height: 44px; }
+.adv-kpi-arrow { position: absolute; top: 20px; right: 20px; }

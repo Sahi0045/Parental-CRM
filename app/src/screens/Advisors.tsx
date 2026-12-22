@@ -42,7 +42,7 @@ function MiniKpi({ label, value, sub, onArrow, to, arrowLabel }: {
     <div className="card adv-kpi">
       <div className="row between top">
         <span className="t-caption muted">{label}</span>
-        <ArrowButton to={to} onClick={onArrow} label={arrowLabel} />
+        <span className="adv-kpi-arrow"><ArrowButton to={to} onClick={onArrow} label={arrowLabel} /></span>
       </div>
       <div className="t-heading num adv-kpi-value">{value}</div>
       <div className="t-caption muted">{sub}</div>

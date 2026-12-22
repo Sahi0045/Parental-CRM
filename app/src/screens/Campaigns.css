@@ -81,3 +81,15 @@
   .camp-kpis, .camp-side { grid-template-columns: 1fr; }
   .plan-note { border-radius: var(--r-inner); align-items: flex-start; }
 }
+
+/* Fit the side column to the Figma height (209 / 260 / 162px cards) */
+.camp-side > .card { padding: 22px 24px; }
+.camp-side .offer-price { margin: 12px 0 6px; }
+.camp-side .price-axis { margin-top: 12px; }
+.camp-side .booked { margin: 14px 0 10px; }
+.camp-side .stack.md { gap: 8px; }
+.camp-side > .card .t-caption.muted { margin-top: 2px !important; }
+.camp-side > .card { padding: 20px 24px; }
+.camp-side > .card.dark { padding: 22px 24px 20px; }
+.camp-side .booked { margin: 10px 0 8px; }
+.camp-side .price-track { margin-top: 6px; height: 8px; }
