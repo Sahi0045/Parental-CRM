@@ -1,0 +1,113 @@
+/*
+ * ONE OS V3 — design tokens as CSS custom properties.
+ * Source: Figma variable collection "Jetsetterss tokens" (Light / Dark), exported 2026-12-22.
+ * Light is the default. Dark applies when the OS prefers dark and the user hasn't chosen light,
+ * or when <html data-theme="dark"> is set (Settings → Appearance).
+ */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap");
+
+:root {
+  /* Surfaces */
+  --one-canvas: #f4f4f4;        /* page background */
+  --one-card: #ffffff;          /* cards, panels, bottom nav */
+  --one-inset: #f4f4f4;         /* inputs, progress tracks inside cards */
+  --one-ink-soft: #e9e9e9;      /* HQ badge, today column, disabled primary */
+  --one-deep: #033a4c;          /* AI briefing cards, Welcome hero */
+  --one-fixed-dark: #333333;    /* camera, fingerprint button, watch — dark in both modes */
+  --one-line: #ebebeb;
+
+  /* Text */
+  --one-text: #333333;          /* also the primary button fill (inverts in dark) */
+  --one-text-secondary: #686868;
+  --one-on-accent: #ffffff;     /* on business accent fills */
+  --one-on-deep: #ffffff;       /* on --one-deep and --one-fixed-dark */
+  --one-on-primary: #ffffff;    /* label on primary button / active chip */
+
+  /* Business accents and soft tints */
+  --one-hq: #333333;           --one-hq-soft: #e9e9e9;
+  --one-nivixpe: #3b4fc4;      --one-nivixpe-soft: #e6e9fa;
+  --one-jetsetterss: #055b75;  --one-jetsetterss-soft: #dcebf1;
+  --one-vimex: #9a6816;        --one-vimex-soft: #f7ebd4;
+  --one-dine: #ba5847;         --one-dine-soft: #f6e2dd;
+  --one-personal: #537c5e;     --one-personal-soft: #e2ede5;
+
+  /* Status (aliases) */
+  --one-good: var(--one-personal);      --one-good-soft: var(--one-personal-soft);
+  --one-info: var(--one-jetsetterss);   --one-info-soft: var(--one-jetsetterss-soft);
+  --one-warning: var(--one-vimex);      --one-warning-soft: var(--one-vimex-soft);
+  --one-critical: var(--one-dine);      --one-critical-soft: var(--one-dine-soft);
+  --one-map-alert: #e4572e;             /* map delay pin only, never text */
+
+  /* Type */
+  --one-font: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --one-type-display: 400 64px/1 var(--one-font);     --one-track-display: -0.03em;
+  --one-type-heading: 400 32px/1.15 var(--one-font);  --one-track-heading: -0.02em;
+  --one-type-metric: 400 32px/1.05 var(--one-font);   --one-track-metric: -0.02em;
+  --one-type-title: 400 24px/1.2 var(--one-font);     --one-track-title: -0.01em;
+  --one-type-body: 400 14px/1.45 var(--one-font);
+  --one-type-body-strong: 500 14px/1.45 var(--one-font);
+  --one-type-caption: 400 12px/1.4 var(--one-font);
+  --one-type-micro: 500 10px/1.3 var(--one-font);     --one-track-micro: 0.02em;
+
+  /* Spacing (px) */
+  --one-space-1: 4px;  --one-space-2: 8px;  --one-space-3: 12px; --one-space-4: 16px;
+  --one-space-5: 20px; --one-space-6: 24px; --one-space-7: 28px; --one-space-8: 32px;
+
+  /* Radius */
+  --one-radius-card: 28px;      /* desktop cards */
+  --one-radius-card-compact: 24px; /* tablet + phone cards */
+  --one-radius-inner: 20px;     /* list items, alerts inside cards */
+  --one-radius-tile: 18px;      /* workspace letter tiles */
+  --one-radius-input: 16px;
+  --one-radius-pill: 999px;
+
+  /* Layout */
+  --one-rail-desktop: 96px;
+  --one-rail-tablet: 80px;
+  --one-grid-gap-desktop: 20px;
+  --one-grid-gap-tablet: 16px;
+
+  /* Motion & focus */
+  --one-navigate: 250ms ease-out;
+  --one-focus-ring: 0 0 0 3px var(--one-jetsetterss);
+
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --one-canvas: #111214; --one-card: #1b1c1f; --one-inset: #111214; --one-ink-soft: #2a2b2f;
+    --one-deep: #0e4152; --one-fixed-dark: #0b0b0c; --one-line: #2c2d31;
+    --one-text: #ececec; --one-text-secondary: #a6a6a6; --one-on-accent: #111214; --one-on-deep: #ffffff; --one-on-primary: #1b1c1f;
+    --one-hq: #ececec; --one-hq-soft: #2a2b2f;
+    --one-nivixpe: #6274e6; --one-nivixpe-soft: #232846;
+    --one-jetsetterss: #2b8fad; --one-jetsetterss-soft: #133039;
+    --one-vimex: #d69a35; --one-vimex-soft: #3a2d16;
+    --one-dine: #d9705c; --one-dine-soft: #3c231f;
+    --one-personal: #74a583; --one-personal-soft: #1e3326;
+    --one-map-alert: #f0663b;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --one-canvas: #111214; --one-card: #1b1c1f; --one-inset: #111214; --one-ink-soft: #2a2b2f;
+  --one-deep: #0e4152; --one-fixed-dark: #0b0b0c; --one-line: #2c2d31;
+  --one-text: #ececec; --one-text-secondary: #a6a6a6; --one-on-accent: #111214; --one-on-deep: #ffffff; --one-on-primary: #1b1c1f;
+  --one-hq: #ececec; --one-hq-soft: #2a2b2f;
+  --one-nivixpe: #6274e6; --one-nivixpe-soft: #232846;
+  --one-jetsetterss: #2b8fad; --one-jetsetterss-soft: #133039;
+  --one-vimex: #d69a35; --one-vimex-soft: #3a2d16;
+  --one-dine: #d9705c; --one-dine-soft: #3c231f;
+  --one-personal: #74a583; --one-personal-soft: #1e3326;
+  --one-map-alert: #f0663b;
+  color-scheme: dark;
+}
+
+/* A workspace sets its accent once; components read --one-accent / --one-accent-soft. */
+[data-workspace="hq"]          { --one-accent: var(--one-hq);          --one-accent-soft: var(--one-hq-soft); }
+[data-workspace="nivixpe"]     { --one-accent: var(--one-nivixpe);     --one-accent-soft: var(--one-nivixpe-soft); }
+[data-workspace="jetsetterss"] { --one-accent: var(--one-jetsetterss); --one-accent-soft: var(--one-jetsetterss-soft); }
+[data-workspace="vimex"]       { --one-accent: var(--one-vimex);       --one-accent-soft: var(--one-vimex-soft); }
+[data-workspace="dine"]        { --one-accent: var(--one-dine);        --one-accent-soft: var(--one-dine-soft); }
+[data-workspace="personal"]    { --one-accent: var(--one-personal);    --one-accent-soft: var(--one-personal-soft); }

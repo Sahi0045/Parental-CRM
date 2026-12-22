@@ -1,0 +1,5 @@
+node_modules
+dist
+.vercel
+android/app/build
+android/build

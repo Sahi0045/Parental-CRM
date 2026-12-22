@@ -1,0 +1,2891 @@
+{
+  "meta": {
+    "file": "XwiiC2HGNTld46iv13PIQA",
+    "figmaUrl": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent",
+    "pages": {
+      "web": "102:14699",
+      "tablet": "102:14700",
+      "phone": "102:14701",
+      "system": "47:315"
+    },
+    "generated": "2026-12-22",
+    "counts": {
+      "web": 65,
+      "tablet": 69,
+      "phone": 28,
+      "system": 8
+    }
+  },
+  "screens": [
+    {
+      "platform": "web",
+      "code": "01",
+      "title": "Unified sign-in",
+      "light": {
+        "nodeId": "51:656",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=51-656"
+      },
+      "dark": {
+        "nodeId": "70:6478",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6478"
+      },
+      "route": "/sign-in",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "03",
+      "title": "Executive HQ — Overview",
+      "light": {
+        "nodeId": "48:400",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=48-400"
+      },
+      "dark": {
+        "nodeId": "70:6289",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6289"
+      },
+      "route": "/hq",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "04",
+      "title": "NivixPe — Fintech executive CRM",
+      "light": {
+        "nodeId": "51:788",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=51-788"
+      },
+      "dark": {
+        "nodeId": "70:6572",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6572"
+      },
+      "route": "/nivixpe",
+      "workspace": "nivixpe",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "05",
+      "title": "Jetsetterss — Marketing & growth CRM",
+      "light": {
+        "nodeId": "51:1086",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=51-1086"
+      },
+      "dark": {
+        "nodeId": "70:6678",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6678"
+      },
+      "route": "/jetsetterss",
+      "workspace": "jetsetterss",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "06",
+      "title": "Vimex — Logistics CRM",
+      "light": {
+        "nodeId": "51:1356",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=51-1356"
+      },
+      "dark": {
+        "nodeId": "70:6802",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6802"
+      },
+      "route": "/vimex",
+      "workspace": "vimex",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "07",
+      "title": "Dine Space — Restaurant CRM",
+      "light": {
+        "nodeId": "51:1615",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=51-1615"
+      },
+      "dark": {
+        "nodeId": "70:6910",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6910"
+      },
+      "route": "/dine",
+      "workspace": "dine",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "08",
+      "title": "Personal workspace (private)",
+      "light": {
+        "nodeId": "54:1251",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=54-1251"
+      },
+      "dark": {
+        "nodeId": "70:7038",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7038"
+      },
+      "route": "/me",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "09",
+      "title": "ONE AI — Executive assistant",
+      "light": {
+        "nodeId": "54:1537",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=54-1537"
+      },
+      "dark": {
+        "nodeId": "70:7145",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7145"
+      },
+      "route": "/ai",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "10",
+      "title": "Approvals centre",
+      "light": {
+        "nodeId": "54:1917",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=54-1917"
+      },
+      "dark": {
+        "nodeId": "70:7243",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7243"
+      },
+      "route": "/approvals",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "11",
+      "title": "ONE Flow — Automation builder",
+      "light": {
+        "nodeId": "54:2142",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=54-2142"
+      },
+      "dark": {
+        "nodeId": "70:7374",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7374"
+      },
+      "route": "/flow",
+      "workspace": "hq",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "12",
+      "title": "Security & access",
+      "light": {
+        "nodeId": "54:2477",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=54-2477"
+      },
+      "dark": {
+        "nodeId": "70:7474",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7474"
+      },
+      "route": "/admin/security",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "13",
+      "title": "ONE Connect — Integrations",
+      "light": {
+        "nodeId": "54:2820",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=54-2820"
+      },
+      "dark": {
+        "nodeId": "70:7568",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7568"
+      },
+      "route": "/connect",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "14",
+      "title": "NivixPe — Investor profile",
+      "light": {
+        "nodeId": "62:2486",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-2486"
+      },
+      "dark": {
+        "nodeId": "70:8047",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8047"
+      },
+      "route": "/nivixpe/investors/:investorId",
+      "workspace": "nivixpe",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "15",
+      "title": "NivixPe — Compliance & regulatory",
+      "light": {
+        "nodeId": "62:2783",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-2783"
+      },
+      "dark": {
+        "nodeId": "70:8144",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8144"
+      },
+      "route": "/nivixpe/regulatory",
+      "workspace": "nivixpe",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "16",
+      "title": "Jetsetterss — Corporate & agency pipeline",
+      "light": {
+        "nodeId": "62:3140",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-3140"
+      },
+      "dark": {
+        "nodeId": "70:8297",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8297"
+      },
+      "route": "/jetsetterss/partnerships",
+      "workspace": "jetsetterss",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "17",
+      "title": "Jetsetterss — Campaign detail",
+      "light": {
+        "nodeId": "62:3330",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-3330"
+      },
+      "dark": {
+        "nodeId": "70:8401",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8401"
+      },
+      "route": "/jetsetterss/campaigns/:campaignId",
+      "workspace": "jetsetterss",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "18",
+      "title": "Vimex — Trip detail",
+      "light": {
+        "nodeId": "62:3673",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-3673"
+      },
+      "dark": {
+        "nodeId": "70:8561",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8561"
+      },
+      "route": "/vimex/trips/:tripId",
+      "workspace": "vimex",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "19",
+      "title": "Vimex — Fleet management",
+      "light": {
+        "nodeId": "62:3935",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-3935"
+      },
+      "dark": {
+        "nodeId": "70:8677",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8677"
+      },
+      "route": "/vimex/fleet",
+      "workspace": "vimex",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "20",
+      "title": "Dine Space — Restaurant profile",
+      "light": {
+        "nodeId": "62:4291",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-4291"
+      },
+      "dark": {
+        "nodeId": "70:8846",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8846"
+      },
+      "route": "/dine/restaurants/:restaurantId",
+      "workspace": "dine",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "21",
+      "title": "Dine Space — Offers & cashback",
+      "light": {
+        "nodeId": "62:4553",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=62-4553"
+      },
+      "dark": {
+        "nodeId": "70:8965",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8965"
+      },
+      "route": "/dine/offers",
+      "workspace": "dine",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "22",
+      "title": "Unified inbox",
+      "light": {
+        "nodeId": "69:3830",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=69-3830"
+      },
+      "dark": {
+        "nodeId": "70:9114",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-9114"
+      },
+      "route": "/inbox",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "23",
+      "title": "Executive calendar",
+      "light": {
+        "nodeId": "69:4056",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=69-4056"
+      },
+      "dark": {
+        "nodeId": "70:9179",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-9179"
+      },
+      "route": "/calendar",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "24",
+      "title": "Projects & tasks (PMO)",
+      "light": {
+        "nodeId": "69:4324",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=69-4324"
+      },
+      "dark": {
+        "nodeId": "70:9300",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-9300"
+      },
+      "route": "/projects",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "25",
+      "title": "Finance & budgets",
+      "light": {
+        "nodeId": "69:4651",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=69-4651"
+      },
+      "dark": {
+        "nodeId": "70:9482",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-9482"
+      },
+      "route": "/finance",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "26",
+      "title": "People & HR",
+      "light": {
+        "nodeId": "69:4976",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=69-4976"
+      },
+      "dark": {
+        "nodeId": "70:9641",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-9641"
+      },
+      "route": "/people",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "27",
+      "title": "Documents & legal",
+      "light": {
+        "nodeId": "69:5265",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=69-5265"
+      },
+      "dark": {
+        "nodeId": "70:9777",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-9777"
+      },
+      "route": "/documents",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "28",
+      "title": "NivixPe — Product programmes",
+      "light": {
+        "nodeId": "104:8649",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-8649"
+      },
+      "dark": {
+        "nodeId": "112:12243",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-12243"
+      },
+      "route": "/nivixpe/product",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "29",
+      "title": "NivixPe — Engineering",
+      "light": {
+        "nodeId": "104:8950",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-8950"
+      },
+      "dark": {
+        "nodeId": "112:12372",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-12372"
+      },
+      "route": "/nivixpe/engineering",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "30",
+      "title": "NivixPe — Board",
+      "light": {
+        "nodeId": "104:9235",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-9235"
+      },
+      "dark": {
+        "nodeId": "112:12493",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-12493"
+      },
+      "route": "/nivixpe/board",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "31",
+      "title": "NivixPe — Merchant sales CRM",
+      "light": {
+        "nodeId": "104:9524",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-9524"
+      },
+      "dark": {
+        "nodeId": "112:12616",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-12616"
+      },
+      "route": "/nivixpe/sales",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "32",
+      "title": "Jetsetterss — Travel advisor CRM",
+      "light": {
+        "nodeId": "104:9793",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-9793"
+      },
+      "dark": {
+        "nodeId": "112:12756",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-12756"
+      },
+      "route": "/jetsetterss/advisors",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "33",
+      "title": "Jetsetterss — Coupons",
+      "light": {
+        "nodeId": "104:10047",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-10047"
+      },
+      "dark": {
+        "nodeId": "112:12881",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-12881"
+      },
+      "route": "/jetsetterss/coupons",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "34",
+      "title": "Jetsetterss — Merchandise",
+      "light": {
+        "nodeId": "104:10329",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=104-10329"
+      },
+      "dark": {
+        "nodeId": "112:13008",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13008"
+      },
+      "route": "/jetsetterss/merchandise",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "35",
+      "title": "Jetsetterss — Partner commissions",
+      "light": {
+        "nodeId": "106:9555",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-9555"
+      },
+      "dark": {
+        "nodeId": "112:13117",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13117"
+      },
+      "route": "/jetsetterss/commissions",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "36",
+      "title": "Jetsetterss — Marketing intelligence",
+      "light": {
+        "nodeId": "106:9826",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-9826"
+      },
+      "dark": {
+        "nodeId": "112:13251",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13251"
+      },
+      "route": "/jetsetterss/intelligence",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "37",
+      "title": "Vimex — Driver management",
+      "light": {
+        "nodeId": "106:10060",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-10060"
+      },
+      "dark": {
+        "nodeId": "112:13329",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13329"
+      },
+      "route": "/vimex/drivers",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "38",
+      "title": "Vimex — Billing & settlements",
+      "light": {
+        "nodeId": "106:10343",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-10343"
+      },
+      "dark": {
+        "nodeId": "112:13450",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13450"
+      },
+      "route": "/vimex/billing",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "39",
+      "title": "Vimex — Fuel management",
+      "light": {
+        "nodeId": "106:10626",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-10626"
+      },
+      "dark": {
+        "nodeId": "112:13570",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13570"
+      },
+      "route": "/vimex/fuel",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "40",
+      "title": "Vimex — Customers & vendors",
+      "light": {
+        "nodeId": "106:10857",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-10857"
+      },
+      "dark": {
+        "nodeId": "112:13648",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13648"
+      },
+      "route": "/vimex/customers",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "41",
+      "title": "Dine Space — City management",
+      "light": {
+        "nodeId": "106:11155",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-11155"
+      },
+      "dark": {
+        "nodeId": "112:13768",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13768"
+      },
+      "route": "/dine/cities",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "42",
+      "title": "Dine Space — Customer analytics",
+      "light": {
+        "nodeId": "106:11423",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-11423"
+      },
+      "dark": {
+        "nodeId": "112:13903",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13903"
+      },
+      "route": "/dine/customers",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "43",
+      "title": "Dine Space — Payments",
+      "light": {
+        "nodeId": "106:11666",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-11666"
+      },
+      "dark": {
+        "nodeId": "112:13982",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-13982"
+      },
+      "route": "/dine/payments",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "44",
+      "title": "Dine Space — Customer support",
+      "light": {
+        "nodeId": "106:11947",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-11947"
+      },
+      "dark": {
+        "nodeId": "112:14102",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14102"
+      },
+      "route": "/dine/support",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "45",
+      "title": "Universal CRM — Contacts & companies",
+      "light": {
+        "nodeId": "106:12215",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-12215"
+      },
+      "dark": {
+        "nodeId": "112:14237",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14237"
+      },
+      "route": "/crm",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "46",
+      "title": "Business analytics",
+      "light": {
+        "nodeId": "106:12506",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-12506"
+      },
+      "dark": {
+        "nodeId": "112:14380",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14380"
+      },
+      "route": "/analytics",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "47",
+      "title": "Universal search",
+      "light": {
+        "nodeId": "106:12793",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-12793"
+      },
+      "dark": {
+        "nodeId": "112:14460",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14460"
+      },
+      "route": "(global overlay, Ctrl/⌘K)",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "48",
+      "title": "Notification centre",
+      "light": {
+        "nodeId": "106:13071",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-13071"
+      },
+      "dark": {
+        "nodeId": "112:14528",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14528"
+      },
+      "route": "/notifications",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "49",
+      "title": "Settings",
+      "light": {
+        "nodeId": "106:13343",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-13343"
+      },
+      "dark": {
+        "nodeId": "112:14609",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14609"
+      },
+      "route": "/settings",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "50",
+      "title": "First-time setup",
+      "light": {
+        "nodeId": "106:13647",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-13647"
+      },
+      "dark": {
+        "nodeId": "112:14725",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14725"
+      },
+      "route": "/setup",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "51",
+      "title": "Personal — Goals",
+      "light": {
+        "nodeId": "106:13855",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-13855"
+      },
+      "dark": {
+        "nodeId": "112:14828",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14828"
+      },
+      "route": "/me/goals",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "52",
+      "title": "Personal — Journal & notes",
+      "light": {
+        "nodeId": "106:14087",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-14087"
+      },
+      "dark": {
+        "nodeId": "112:14923",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14923"
+      },
+      "route": "/me/journal",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "53",
+      "title": "Personal — Travel planner",
+      "light": {
+        "nodeId": "106:14342",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-14342"
+      },
+      "dark": {
+        "nodeId": "112:14996",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-14996"
+      },
+      "route": "/me/travel",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "54",
+      "title": "Personal — Contacts & vault",
+      "light": {
+        "nodeId": "106:14574",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=106-14574"
+      },
+      "dark": {
+        "nodeId": "112:15064",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-15064"
+      },
+      "route": "/me/contacts",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "55",
+      "title": "Welcome",
+      "light": {
+        "nodeId": "114:15837",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-15837"
+      },
+      "dark": {
+        "nodeId": "119:23102",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23102"
+      },
+      "route": "/welcome",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "56",
+      "title": "Sign-in — Passkey prompt",
+      "light": {
+        "nodeId": "114:15905",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-15905"
+      },
+      "dark": {
+        "nodeId": "119:23155",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23155"
+      },
+      "route": "/sign-in (passkey dialog state)",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "57",
+      "title": "Sign-in — Verify it's you",
+      "light": {
+        "nodeId": "114:15952",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-15952"
+      },
+      "dark": {
+        "nodeId": "119:23183",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23183"
+      },
+      "route": "/sign-in/verify",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "58",
+      "title": "Welcome back — Choose workspace",
+      "light": {
+        "nodeId": "114:15988",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-15988"
+      },
+      "dark": {
+        "nodeId": "119:23215",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23215"
+      },
+      "route": "/choose-workspace",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "59",
+      "title": "Account recovery",
+      "light": {
+        "nodeId": "114:16072",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16072"
+      },
+      "dark": {
+        "nodeId": "119:23287",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23287"
+      },
+      "route": "/recover",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "60",
+      "title": "Signed out — Session ended",
+      "light": {
+        "nodeId": "114:16177",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16177"
+      },
+      "dark": {
+        "nodeId": "119:23334",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23334"
+      },
+      "route": "/signed-out",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "61",
+      "title": "Invitation — Join a workspace",
+      "light": {
+        "nodeId": "114:16204",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16204"
+      },
+      "dark": {
+        "nodeId": "119:23351",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23351"
+      },
+      "route": "/invite/:token",
+      "workspace": "vimex",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "62",
+      "title": "Profile — Overview",
+      "light": {
+        "nodeId": "114:16300",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16300"
+      },
+      "dark": {
+        "nodeId": "119:23387",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23387"
+      },
+      "route": "/profile",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "63",
+      "title": "Profile — Edit",
+      "light": {
+        "nodeId": "114:16582",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16582"
+      },
+      "dark": {
+        "nodeId": "119:23501",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23501"
+      },
+      "route": "/profile/edit",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "64",
+      "title": "Profile — Sign-in & devices",
+      "light": {
+        "nodeId": "114:16759",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16759"
+      },
+      "dark": {
+        "nodeId": "119:23606",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23606"
+      },
+      "route": "/profile/security",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "65",
+      "title": "Profile — Workspaces & roles",
+      "light": {
+        "nodeId": "114:16996",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-16996"
+      },
+      "dark": {
+        "nodeId": "119:23682",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23682"
+      },
+      "route": "/profile/workspaces",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "web",
+      "code": "66",
+      "title": "Profile — Connected accounts & privacy",
+      "light": {
+        "nodeId": "114:17200",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=114-17200"
+      },
+      "dark": {
+        "nodeId": "119:23762",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-23762"
+      },
+      "route": "/profile/connections",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "desktop 1440×1024"
+    },
+    {
+      "platform": "tablet",
+      "code": "P03",
+      "title": "Executive HQ",
+      "light": {
+        "nodeId": "107:7211",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-7211"
+      },
+      "dark": {
+        "nodeId": "113:5952",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=113-5952"
+      },
+      "route": "/hq",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "portrait 800×1280"
+    },
+    {
+      "platform": "tablet",
+      "code": "P04",
+      "title": "NivixPe",
+      "light": {
+        "nodeId": "107:7397",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-7397"
+      },
+      "dark": {
+        "nodeId": "113:6020",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=113-6020"
+      },
+      "route": "/nivixpe",
+      "workspace": "nivixpe",
+      "release": "R1 · MVP",
+      "layout": "portrait 800×1280"
+    },
+    {
+      "platform": "tablet",
+      "code": "P09",
+      "title": "ONE AI",
+      "light": {
+        "nodeId": "107:7569",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-7569"
+      },
+      "dark": {
+        "nodeId": "113:6092",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=113-6092"
+      },
+      "route": "/ai",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "portrait 800×1280"
+    },
+    {
+      "platform": "tablet",
+      "code": "P10",
+      "title": "Approvals",
+      "light": {
+        "nodeId": "107:7690",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-7690"
+      },
+      "dark": {
+        "nodeId": "113:6139",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=113-6139"
+      },
+      "route": "/approvals",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "portrait 800×1280"
+    },
+    {
+      "platform": "tablet",
+      "code": "T01",
+      "title": "Unified sign-in",
+      "light": {
+        "nodeId": "81:12525",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-12525"
+      },
+      "dark": {
+        "nodeId": "82:11146",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11146"
+      },
+      "route": "/sign-in",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T03",
+      "title": "Executive HQ",
+      "light": {
+        "nodeId": "81:12621",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-12621"
+      },
+      "dark": {
+        "nodeId": "82:11214",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11214"
+      },
+      "route": "/hq",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T04",
+      "title": "NivixPe",
+      "light": {
+        "nodeId": "81:13295",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-13295"
+      },
+      "dark": {
+        "nodeId": "82:11305",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11305"
+      },
+      "route": "/nivixpe",
+      "workspace": "nivixpe",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T05",
+      "title": "Jetsetterss",
+      "light": {
+        "nodeId": "81:13500",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-13500"
+      },
+      "dark": {
+        "nodeId": "82:11387",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11387"
+      },
+      "route": "/jetsetterss",
+      "workspace": "jetsetterss",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T06",
+      "title": "Vimex",
+      "light": {
+        "nodeId": "81:13690",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-13690"
+      },
+      "dark": {
+        "nodeId": "82:11485",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11485"
+      },
+      "route": "/vimex",
+      "workspace": "vimex",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T07",
+      "title": "Dine Space",
+      "light": {
+        "nodeId": "81:13888",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-13888"
+      },
+      "dark": {
+        "nodeId": "82:11553",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11553"
+      },
+      "route": "/dine",
+      "workspace": "dine",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T08",
+      "title": "Personal (private)",
+      "light": {
+        "nodeId": "81:14082",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-14082"
+      },
+      "dark": {
+        "nodeId": "82:11655",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11655"
+      },
+      "route": "/me",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T09",
+      "title": "ONE AI",
+      "light": {
+        "nodeId": "81:14298",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-14298"
+      },
+      "dark": {
+        "nodeId": "82:11729",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11729"
+      },
+      "route": "/ai",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T10",
+      "title": "Approvals",
+      "light": {
+        "nodeId": "81:14510",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-14510"
+      },
+      "dark": {
+        "nodeId": "82:11788",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11788"
+      },
+      "route": "/approvals",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T11",
+      "title": "ONE Flow",
+      "light": {
+        "nodeId": "97:17615",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-17615"
+      },
+      "dark": {
+        "nodeId": "99:12722",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-12722"
+      },
+      "route": "/flow",
+      "workspace": "hq",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T12",
+      "title": "Security & access",
+      "light": {
+        "nodeId": "97:17848",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-17848"
+      },
+      "dark": {
+        "nodeId": "99:12797",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-12797"
+      },
+      "route": "/admin/security",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T13",
+      "title": "ONE Connect",
+      "light": {
+        "nodeId": "97:18055",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-18055"
+      },
+      "dark": {
+        "nodeId": "99:12843",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-12843"
+      },
+      "route": "/connect",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T14",
+      "title": "NivixPe investor profile",
+      "light": {
+        "nodeId": "97:18299",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-18299"
+      },
+      "dark": {
+        "nodeId": "99:12980",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-12980"
+      },
+      "route": "/nivixpe/investors/:investorId",
+      "workspace": "nivixpe",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T15",
+      "title": "NivixPe compliance",
+      "light": {
+        "nodeId": "97:18497",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-18497"
+      },
+      "dark": {
+        "nodeId": "99:13044",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13044"
+      },
+      "route": "/nivixpe/regulatory",
+      "workspace": "nivixpe",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T16",
+      "title": "Jetsetterss partnerships",
+      "light": {
+        "nodeId": "97:18731",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-18731"
+      },
+      "dark": {
+        "nodeId": "99:13153",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13153"
+      },
+      "route": "/jetsetterss/partnerships",
+      "workspace": "jetsetterss",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T17",
+      "title": "Jetsetterss campaign",
+      "light": {
+        "nodeId": "97:18898",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-18898"
+      },
+      "dark": {
+        "nodeId": "99:13234",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13234"
+      },
+      "route": "/jetsetterss/campaigns/:campaignId",
+      "workspace": "jetsetterss",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T18",
+      "title": "Vimex trip detail",
+      "light": {
+        "nodeId": "97:19113",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-19113"
+      },
+      "dark": {
+        "nodeId": "99:13347",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13347"
+      },
+      "route": "/vimex/trips/:tripId",
+      "workspace": "vimex",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T19",
+      "title": "Vimex fleet",
+      "light": {
+        "nodeId": "97:19315",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-19315"
+      },
+      "dark": {
+        "nodeId": "99:13419",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13419"
+      },
+      "route": "/vimex/fleet",
+      "workspace": "vimex",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T20",
+      "title": "Dine restaurant profile",
+      "light": {
+        "nodeId": "97:19560",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-19560"
+      },
+      "dark": {
+        "nodeId": "99:13533",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13533"
+      },
+      "route": "/dine/restaurants/:restaurantId",
+      "workspace": "dine",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T21",
+      "title": "Dine offers & cashback",
+      "light": {
+        "nodeId": "97:19731",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-19731"
+      },
+      "dark": {
+        "nodeId": "99:13602",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13602"
+      },
+      "route": "/dine/offers",
+      "workspace": "dine",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T22",
+      "title": "Inbox",
+      "light": {
+        "nodeId": "97:19928",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-19928"
+      },
+      "dark": {
+        "nodeId": "99:13712",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13712"
+      },
+      "route": "/inbox",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T23",
+      "title": "Calendar",
+      "light": {
+        "nodeId": "81:14711",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=81-14711"
+      },
+      "dark": {
+        "nodeId": "82:11882",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=82-11882"
+      },
+      "route": "/calendar",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T24",
+      "title": "Projects & tasks",
+      "light": {
+        "nodeId": "97:20143",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-20143"
+      },
+      "dark": {
+        "nodeId": "99:13762",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13762"
+      },
+      "route": "/projects",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T25",
+      "title": "Finance",
+      "light": {
+        "nodeId": "97:20398",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-20398"
+      },
+      "dark": {
+        "nodeId": "99:13903",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-13903"
+      },
+      "route": "/finance",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T26",
+      "title": "People & HR",
+      "light": {
+        "nodeId": "97:20639",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-20639"
+      },
+      "dark": {
+        "nodeId": "99:14036",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-14036"
+      },
+      "route": "/people",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T27",
+      "title": "Documents & legal",
+      "light": {
+        "nodeId": "97:20873",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=97-20873"
+      },
+      "dark": {
+        "nodeId": "99:14150",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=99-14150"
+      },
+      "route": "/documents",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T28",
+      "title": "NivixPe — Product programmes",
+      "light": {
+        "nodeId": "116:18536",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-18536"
+      },
+      "dark": {
+        "nodeId": "120:9865",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-9865"
+      },
+      "route": "/nivixpe/product",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T29",
+      "title": "NivixPe — Engineering",
+      "light": {
+        "nodeId": "117:16554",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-16554"
+      },
+      "dark": {
+        "nodeId": "120:10053",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10053"
+      },
+      "route": "/nivixpe/engineering",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T30",
+      "title": "NivixPe — Board",
+      "light": {
+        "nodeId": "117:16891",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-16891"
+      },
+      "dark": {
+        "nodeId": "120:10180",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10180"
+      },
+      "route": "/nivixpe/board",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T31",
+      "title": "NivixPe — Merchant sales CRM",
+      "light": {
+        "nodeId": "117:17203",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-17203"
+      },
+      "dark": {
+        "nodeId": "120:10301",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10301"
+      },
+      "route": "/nivixpe/sales",
+      "workspace": "nivixpe",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T32",
+      "title": "Jetsetterss — Travel advisor CRM",
+      "light": {
+        "nodeId": "117:17512",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-17512"
+      },
+      "dark": {
+        "nodeId": "120:10447",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10447"
+      },
+      "route": "/jetsetterss/advisors",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T33",
+      "title": "Jetsetterss — Coupons",
+      "light": {
+        "nodeId": "117:17820",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-17820"
+      },
+      "dark": {
+        "nodeId": "120:10578",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10578"
+      },
+      "route": "/jetsetterss/coupons",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T34",
+      "title": "Jetsetterss — Merchandise",
+      "light": {
+        "nodeId": "117:18139",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-18139"
+      },
+      "dark": {
+        "nodeId": "120:10712",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10712"
+      },
+      "route": "/jetsetterss/merchandise",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T35",
+      "title": "Jetsetterss — Partner commissions",
+      "light": {
+        "nodeId": "117:18443",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-18443"
+      },
+      "dark": {
+        "nodeId": "120:10828",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10828"
+      },
+      "route": "/jetsetterss/commissions",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T36",
+      "title": "Jetsetterss — Marketing intelligence",
+      "light": {
+        "nodeId": "117:18746",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-18746"
+      },
+      "dark": {
+        "nodeId": "120:10969",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10969"
+      },
+      "route": "/jetsetterss/intelligence",
+      "workspace": "jetsetterss",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T37",
+      "title": "Vimex — Driver management",
+      "light": {
+        "nodeId": "117:19016",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-19016"
+      },
+      "dark": {
+        "nodeId": "120:11053",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11053"
+      },
+      "route": "/vimex/drivers",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T38",
+      "title": "Vimex — Billing & settlements",
+      "light": {
+        "nodeId": "117:19348",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-19348"
+      },
+      "dark": {
+        "nodeId": "120:11179",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11179"
+      },
+      "route": "/vimex/billing",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T39",
+      "title": "Vimex — Fuel management",
+      "light": {
+        "nodeId": "117:19666",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-19666"
+      },
+      "dark": {
+        "nodeId": "120:11305",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11305"
+      },
+      "route": "/vimex/fuel",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T40",
+      "title": "Vimex — Customers & vendors",
+      "light": {
+        "nodeId": "117:19932",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-19932"
+      },
+      "dark": {
+        "nodeId": "120:11389",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11389"
+      },
+      "route": "/vimex/customers",
+      "workspace": "vimex",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T41",
+      "title": "Dine Space — City management",
+      "light": {
+        "nodeId": "117:20253",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-20253"
+      },
+      "dark": {
+        "nodeId": "120:11515",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11515"
+      },
+      "route": "/dine/cities",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T42",
+      "title": "Dine Space — Customer analytics",
+      "light": {
+        "nodeId": "117:20573",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-20573"
+      },
+      "dark": {
+        "nodeId": "120:11655",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11655"
+      },
+      "route": "/dine/customers",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T43",
+      "title": "Dine Space — Payments",
+      "light": {
+        "nodeId": "117:20857",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-20857"
+      },
+      "dark": {
+        "nodeId": "120:11738",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11738"
+      },
+      "route": "/dine/payments",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T44",
+      "title": "Dine Space — Customer support",
+      "light": {
+        "nodeId": "117:21173",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-21173"
+      },
+      "dark": {
+        "nodeId": "120:11864",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-11864"
+      },
+      "route": "/dine/support",
+      "workspace": "dine",
+      "release": "R3",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T45",
+      "title": "Universal CRM — Contacts & companies",
+      "light": {
+        "nodeId": "117:21479",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-21479"
+      },
+      "dark": {
+        "nodeId": "120:12005",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12005"
+      },
+      "route": "/crm",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T46",
+      "title": "Business analytics",
+      "light": {
+        "nodeId": "117:21827",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-21827"
+      },
+      "dark": {
+        "nodeId": "120:12153",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12153"
+      },
+      "route": "/analytics",
+      "workspace": "hq",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T47",
+      "title": "Universal search",
+      "light": {
+        "nodeId": "117:22112",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-22112"
+      },
+      "dark": {
+        "nodeId": "120:12237",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12237"
+      },
+      "route": "(global overlay, Ctrl/⌘K)",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T48",
+      "title": "Notification centre",
+      "light": {
+        "nodeId": "117:22404",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-22404"
+      },
+      "dark": {
+        "nodeId": "120:12300",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12300"
+      },
+      "route": "/notifications",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T49",
+      "title": "Settings",
+      "light": {
+        "nodeId": "117:22698",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-22698"
+      },
+      "dark": {
+        "nodeId": "120:12373",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12373"
+      },
+      "route": "/settings",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T50",
+      "title": "First-time setup",
+      "light": {
+        "nodeId": "117:23012",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-23012"
+      },
+      "dark": {
+        "nodeId": "120:12472",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12472"
+      },
+      "route": "/setup",
+      "workspace": "hq",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T51",
+      "title": "Personal — Goals",
+      "light": {
+        "nodeId": "117:23233",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-23233"
+      },
+      "dark": {
+        "nodeId": "120:12569",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12569"
+      },
+      "route": "/me/goals",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T52",
+      "title": "Personal — Journal & notes",
+      "light": {
+        "nodeId": "117:23502",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-23502"
+      },
+      "dark": {
+        "nodeId": "120:12660",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12660"
+      },
+      "route": "/me/journal",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T53",
+      "title": "Personal — Travel planner",
+      "light": {
+        "nodeId": "117:23777",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-23777"
+      },
+      "dark": {
+        "nodeId": "120:12730",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12730"
+      },
+      "route": "/me/travel",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T54",
+      "title": "Personal — Contacts & vault",
+      "light": {
+        "nodeId": "117:24028",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24028"
+      },
+      "dark": {
+        "nodeId": "120:12794",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12794"
+      },
+      "route": "/me/contacts",
+      "workspace": "personal",
+      "release": "R2",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T55",
+      "title": "Welcome",
+      "light": {
+        "nodeId": "116:18881",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-18881"
+      },
+      "dark": {
+        "nodeId": "120:10000",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-10000"
+      },
+      "route": "/welcome",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T56",
+      "title": "Sign-in — Passkey prompt",
+      "light": {
+        "nodeId": "117:24287",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24287"
+      },
+      "dark": {
+        "nodeId": "120:12845",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12845"
+      },
+      "route": "/sign-in (passkey dialog state)",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T57",
+      "title": "Sign-in — Verify it's you",
+      "light": {
+        "nodeId": "117:24334",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24334"
+      },
+      "dark": {
+        "nodeId": "120:12873",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12873"
+      },
+      "route": "/sign-in/verify",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T58",
+      "title": "Welcome back — Choose workspace",
+      "light": {
+        "nodeId": "117:24370",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24370"
+      },
+      "dark": {
+        "nodeId": "120:12905",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12905"
+      },
+      "route": "/choose-workspace",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T59",
+      "title": "Account recovery",
+      "light": {
+        "nodeId": "117:24454",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24454"
+      },
+      "dark": {
+        "nodeId": "120:12977",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-12977"
+      },
+      "route": "/recover",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T60",
+      "title": "Signed out — Session ended",
+      "light": {
+        "nodeId": "117:24555",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24555"
+      },
+      "dark": {
+        "nodeId": "120:13024",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13024"
+      },
+      "route": "/signed-out",
+      "workspace": "public",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T61",
+      "title": "Invitation — Join a workspace",
+      "light": {
+        "nodeId": "117:24582",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24582"
+      },
+      "dark": {
+        "nodeId": "120:13041",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13041"
+      },
+      "route": "/invite/:token",
+      "workspace": "vimex",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T62",
+      "title": "Profile — Overview",
+      "light": {
+        "nodeId": "117:24672",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24672"
+      },
+      "dark": {
+        "nodeId": "120:13077",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13077"
+      },
+      "route": "/profile",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T63",
+      "title": "Profile — Edit",
+      "light": {
+        "nodeId": "117:24970",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-24970"
+      },
+      "dark": {
+        "nodeId": "120:13183",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13183"
+      },
+      "route": "/profile/edit",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T64",
+      "title": "Profile — Sign-in & devices",
+      "light": {
+        "nodeId": "117:25180",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-25180"
+      },
+      "dark": {
+        "nodeId": "120:13284",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13284"
+      },
+      "route": "/profile/security",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T65",
+      "title": "Profile — Workspaces & roles",
+      "light": {
+        "nodeId": "117:25437",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-25437"
+      },
+      "dark": {
+        "nodeId": "120:13358",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13358"
+      },
+      "route": "/profile/workspaces",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "tablet",
+      "code": "T66",
+      "title": "Profile — Connected accounts & privacy",
+      "light": {
+        "nodeId": "117:25663",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=117-25663"
+      },
+      "dark": {
+        "nodeId": "120:13438",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=120-13438"
+      },
+      "route": "/profile/connections",
+      "workspace": "personal",
+      "release": "R1 · MVP",
+      "layout": "landscape 1280×800"
+    },
+    {
+      "platform": "phone",
+      "code": "A1",
+      "title": "Executive HQ home",
+      "light": {
+        "nodeId": "56:3860",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=56-3860"
+      },
+      "dark": {
+        "nodeId": "70:7720",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7720"
+      },
+      "screen": "home",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A2",
+      "title": "Gemini voice → ONE OS",
+      "light": {
+        "nodeId": "56:3966",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=56-3966"
+      },
+      "dark": {
+        "nodeId": "70:7802",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7802"
+      },
+      "screen": "voice",
+      "release": "R2 · after Gemini PoC",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A3",
+      "title": "Approval with fingerprint",
+      "light": {
+        "nodeId": "56:4050",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=56-4050"
+      },
+      "dark": {
+        "nodeId": "70:7847",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7847"
+      },
+      "screen": "approve-sheet",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A4",
+      "title": "Vimex workspace",
+      "light": {
+        "nodeId": "56:4092",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=56-4092"
+      },
+      "dark": {
+        "nodeId": "70:7874",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7874"
+      },
+      "screen": "workspace/vimex",
+      "release": "R1 · MVP",
+      "workspace": "vimex",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A5",
+      "title": "Widgets, tile & shortcuts",
+      "light": {
+        "nodeId": "56:4216",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=56-4216"
+      },
+      "dark": {
+        "nodeId": "70:7935",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-7935"
+      },
+      "screen": "android-widgets",
+      "release": "R2",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A6",
+      "title": "Scan to ONE OS",
+      "light": {
+        "nodeId": "56:4325",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=56-4325"
+      },
+      "dark": {
+        "nodeId": "70:8008",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-8008"
+      },
+      "screen": "scan",
+      "release": "R3",
+      "workspace": "vimex",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A7",
+      "title": "NivixPe workspace",
+      "light": {
+        "nodeId": "100:14377",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=100-14377"
+      },
+      "dark": {
+        "nodeId": "101:14538",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=101-14538"
+      },
+      "screen": "workspace/nivixpe",
+      "release": "R1 · MVP",
+      "workspace": "nivixpe",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A8",
+      "title": "Jetsetterss workspace",
+      "light": {
+        "nodeId": "100:14497",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=100-14497"
+      },
+      "dark": {
+        "nodeId": "101:14599",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=101-14599"
+      },
+      "screen": "workspace/jetsetterss",
+      "release": "R1 · MVP",
+      "workspace": "jetsetterss",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A9",
+      "title": "Dine Space workspace",
+      "light": {
+        "nodeId": "100:14618",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=100-14618"
+      },
+      "dark": {
+        "nodeId": "101:14660",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=101-14660"
+      },
+      "screen": "workspace/dine",
+      "release": "R1 · MVP",
+      "workspace": "dine",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A10",
+      "title": "Fingerprint sign-in",
+      "light": {
+        "nodeId": "107:1002",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-1002"
+      },
+      "dark": {
+        "nodeId": "112:22173",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22173"
+      },
+      "screen": "sign-in",
+      "release": "R1 · MVP",
+      "workspace": "public",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A11",
+      "title": "Inbox",
+      "light": {
+        "nodeId": "107:1030",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-1030"
+      },
+      "dark": {
+        "nodeId": "112:22191",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22191"
+      },
+      "screen": "inbox",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A12",
+      "title": "Profile & settings",
+      "light": {
+        "nodeId": "107:1166",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-1166"
+      },
+      "dark": {
+        "nodeId": "112:22231",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22231"
+      },
+      "screen": "profile",
+      "release": "R1 · MVP",
+      "workspace": "personal",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A13",
+      "title": "ONE AI chat",
+      "light": {
+        "nodeId": "107:1295",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-1295"
+      },
+      "dark": {
+        "nodeId": "112:22279",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22279"
+      },
+      "screen": "ai",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A14",
+      "title": "Calendar & tasks",
+      "light": {
+        "nodeId": "107:1371",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-1371"
+      },
+      "dark": {
+        "nodeId": "112:22330",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22330"
+      },
+      "screen": "calendar",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A15",
+      "title": "Personal space",
+      "light": {
+        "nodeId": "107:1500",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=107-1500"
+      },
+      "dark": {
+        "nodeId": "112:22390",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22390"
+      },
+      "screen": "personal",
+      "release": "R2",
+      "workspace": "personal",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A16",
+      "title": "NivixPe investor detail",
+      "light": {
+        "nodeId": "108:1278",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1278"
+      },
+      "dark": {
+        "nodeId": "112:22446",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22446"
+      },
+      "screen": "nivixpe/investor/:id",
+      "release": "R2",
+      "workspace": "nivixpe",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A17",
+      "title": "Vimex trip detail",
+      "light": {
+        "nodeId": "108:1377",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1377"
+      },
+      "dark": {
+        "nodeId": "112:22501",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22501"
+      },
+      "screen": "vimex/trip/:id",
+      "release": "R2",
+      "workspace": "vimex",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A18",
+      "title": "Dine restaurant detail",
+      "light": {
+        "nodeId": "108:1489",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1489"
+      },
+      "dark": {
+        "nodeId": "112:22558",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22558"
+      },
+      "screen": "dine/restaurant/:id",
+      "release": "R2",
+      "workspace": "dine",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A19",
+      "title": "Notifications",
+      "light": {
+        "nodeId": "108:1586",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1586"
+      },
+      "dark": {
+        "nodeId": "112:22615",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22615"
+      },
+      "screen": "notifications",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A20",
+      "title": "Your businesses",
+      "light": {
+        "nodeId": "108:1701",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1701"
+      },
+      "dark": {
+        "nodeId": "112:22655",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22655"
+      },
+      "screen": "businesses",
+      "release": "R1 · MVP",
+      "workspace": "hq",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A21",
+      "title": "Welcome (first launch)",
+      "light": {
+        "nodeId": "116:1988",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-1988"
+      },
+      "dark": {
+        "nodeId": "119:47823",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-47823"
+      },
+      "screen": "welcome",
+      "release": "R1 · MVP",
+      "workspace": "public",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A22",
+      "title": "Verify it's you",
+      "light": {
+        "nodeId": "116:2029",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-2029"
+      },
+      "dark": {
+        "nodeId": "119:47860",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-47860"
+      },
+      "screen": "approve-sign-in",
+      "release": "R1 · MVP",
+      "workspace": "public",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A23",
+      "title": "Choose workspace",
+      "light": {
+        "nodeId": "116:2073",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-2073"
+      },
+      "dark": {
+        "nodeId": "119:47891",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-47891"
+      },
+      "screen": "choose-workspace",
+      "release": "R1 · MVP",
+      "workspace": "public",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A24",
+      "title": "Edit profile",
+      "light": {
+        "nodeId": "116:2143",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-2143"
+      },
+      "dark": {
+        "nodeId": "119:47949",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-47949"
+      },
+      "screen": "profile/edit",
+      "release": "R1 · MVP",
+      "workspace": "personal",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A25",
+      "title": "Sign-in & devices",
+      "light": {
+        "nodeId": "116:2186",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-2186"
+      },
+      "dark": {
+        "nodeId": "119:47986",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-47986"
+      },
+      "screen": "profile/security",
+      "release": "R1 · MVP",
+      "workspace": "personal",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "A26",
+      "title": "Signed out",
+      "light": {
+        "nodeId": "116:2273",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=116-2273"
+      },
+      "dark": {
+        "nodeId": "119:48009",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=119-48009"
+      },
+      "screen": "signed-out",
+      "release": "R1 · MVP",
+      "workspace": "public",
+      "layout": "Pixel 10 Pro 412×915"
+    },
+    {
+      "platform": "phone",
+      "code": "W1",
+      "title": "Morning briefing",
+      "light": {
+        "nodeId": "108:1782",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1782"
+      },
+      "dark": {
+        "nodeId": "112:22719",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22719"
+      },
+      "screen": "wear/briefing",
+      "release": "R3",
+      "workspace": "hq",
+      "layout": "Wear OS 260 round"
+    },
+    {
+      "platform": "phone",
+      "code": "W2",
+      "title": "Approve with watch",
+      "light": {
+        "nodeId": "108:1789",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=108-1789"
+      },
+      "dark": {
+        "nodeId": "112:22726",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-22726"
+      },
+      "screen": "wear/approve",
+      "release": "R3",
+      "workspace": "hq",
+      "layout": "Wear OS 260 round"
+    },
+    {
+      "platform": "system",
+      "code": "00",
+      "title": "Cover — ONE OS",
+      "light": {
+        "nodeId": "51:580",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=51-580"
+      },
+      "dark": {
+        "nodeId": "70:6422",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=70-6422"
+      },
+      "release": "—",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "DS",
+      "title": "Design system — tokens, type, components",
+      "light": {
+        "nodeId": "109:585",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-585"
+      },
+      "release": "—",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "S1",
+      "title": "State — Empty (no projects yet)",
+      "light": {
+        "nodeId": "109:853",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-853"
+      },
+      "dark": {
+        "nodeId": "112:30115",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-30115"
+      },
+      "release": "R1 · MVP",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "S2",
+      "title": "State — Loading (skeleton)",
+      "light": {
+        "nodeId": "109:972",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-972"
+      },
+      "dark": {
+        "nodeId": "112:30147",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-30147"
+      },
+      "release": "R1 · MVP",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "S3",
+      "title": "State — Error (data could not load)",
+      "light": {
+        "nodeId": "109:1112",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-1112"
+      },
+      "dark": {
+        "nodeId": "112:30207",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-30207"
+      },
+      "release": "R1 · MVP",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "S4",
+      "title": "State — No permission (department scope)",
+      "light": {
+        "nodeId": "109:1239",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-1239"
+      },
+      "dark": {
+        "nodeId": "112:30244",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-30244"
+      },
+      "release": "R1 · MVP",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "S5",
+      "title": "State — Phone offline",
+      "light": {
+        "nodeId": "109:1339",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-1339"
+      },
+      "dark": {
+        "nodeId": "112:30272",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-30272"
+      },
+      "release": "R1 · MVP",
+      "layout": "reference"
+    },
+    {
+      "platform": "system",
+      "code": "S6",
+      "title": "State — Phone inbox empty",
+      "light": {
+        "nodeId": "109:1359",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=109-1359"
+      },
+      "dark": {
+        "nodeId": "112:30285",
+        "url": "https://www.figma.com/design/XwiiC2HGNTld46iv13PIQA/Jetsetterss-marketing-agent?node-id=112-30285"
+      },
+      "release": "R1 · MVP",
+      "layout": "reference"
+    }
+  ]
+}
