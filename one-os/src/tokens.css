@@ -4,7 +4,7 @@
  * Light is the default. Dark applies when the OS prefers dark and the user hasn't chosen light,
  * or when <html data-theme="dark"> is set (Settings → Appearance).
  */
-@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500&display=swap");
+/* Outfit is bundled via @fontsource-variable/outfit (imported in main.tsx) so the Android app works offline. */
 
 :root {
   /* Surfaces */
@@ -39,7 +39,7 @@
   --one-map-alert: #e4572e;             /* map delay pin only, never text */
 
   /* Type */
-  --one-font: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --one-font: "Outfit Variable", "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
   --one-type-display: 400 64px/1 var(--one-font);     --one-track-display: -0.03em;
   --one-type-heading: 400 32px/1.15 var(--one-font);  --one-track-heading: -0.02em;
   --one-type-metric: 400 32px/1.05 var(--one-font);   --one-track-metric: -0.02em;

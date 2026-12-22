@@ -50,12 +50,20 @@ const P: Record<string, string[]> = {
   logout: ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'm16 17 5-5-5-5', 'M21 12H9'],
   sun: ['M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z', 'M12 2v2', 'M12 20v2', 'm4.93 4.93 1.41 1.41', 'm17.66 17.66 1.41 1.41', 'M2 12h2', 'M20 12h2'],
 }
+// Which path gets the soft fill in two-tone ("duo") mode. -1 = fill every path.
+const DUO: Record<string, number> = {
+  search: 0, cal: 3, phone: 0, msg: 0, bell: 0, grid: -1, users: 1, user: 1, file: 0, camera: 0, academy: 0, mega: 0,
+  share: 0, sparkle: 0, shield: 0, lock: 0, mic: 0, zap: 0, truck: 0, utensils: 2, wallet: 1, brief: 1, plane: 0,
+  scan: -1, home: 1, inbox: 1, target: 0, folder: 0, bank: 1, clock: 0, trend: -1, alert: 0, book: 0, checksq: 0, pin: 0,
+  send: 0, sun: 0, finger: -1, link: -1, rupee: -1, sliders: -1, logout: 0,
+}
 export type IconName = keyof typeof P | string
-export function Icon({ name, size = 24, label }: { name: IconName; size?: number; label?: string }) {
+export function Icon({ name, size = 24, label, duo, stroke = 1.6 }: { name: IconName; size?: number; label?: string; duo?: boolean; stroke?: number }) {
   const paths = P[name] || P.grid
+  const fi = duo ? (DUO[name] ?? -2) : -2
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label}>
-      {paths.map((d, i) => <path key={i} d={d} />)}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden={label ? undefined : true} role={label ? 'img' : undefined} aria-label={label}>
+      {paths.map((d, i) => <path key={i} d={d} fill={fi === i ? 'currentColor' : 'none'} fillOpacity={fi === i ? 0.22 : undefined} />)}
     </svg>
   )
 }

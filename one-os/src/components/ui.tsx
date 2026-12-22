@@ -28,7 +28,7 @@ export function Chip({ children, active, kind, onClick, to }: { children: ReactN
 export function Row({ title, sub, meta, icon, tone, to, onClick }: { title: ReactNode; sub?: ReactNode; meta?: ReactNode; icon?: string; tone?: Tone; to?: string; onClick?: () => void }) {
   const inner = (
     <>
-      {icon && <span className="ic" style={tone ? toneVars(tone) : undefined}><Icon name={icon} size={20} /></span>}
+      {icon && <span className="ic" style={tone ? toneVars(tone) : undefined}><Icon name={icon} size={20} duo stroke={1.8} /></span>}
       <span className="txt"><span className="t-strong ellipsis">{title}</span>{sub && <span className="t-cap muted ellipsis">{sub}</span>}</span>
       {meta && <span className="meta">{meta}</span>}
     </>
@@ -117,5 +117,15 @@ export function Sheet({ onClose, label, children }: { onClose: () => void; label
       </div>
     </div>,
     document.body,
+  )
+}
+
+/** Soft squircle tile tinted with the business colour — used for quick actions. */
+export function GTile({ tone, icon, size = 52, badge }: { tone: Tone; icon: string; size?: number; badge?: number }) {
+  return (
+    <span className="gtile" style={{ ...toneVars(tone), ['--sz' as string]: `${size}px` }}>
+      <Icon name={icon} size={Math.round(size * 0.46)} duo stroke={1.9} />
+      {badge ? <b className="nbadge">{badge}</b> : null}
+    </span>
   )
 }

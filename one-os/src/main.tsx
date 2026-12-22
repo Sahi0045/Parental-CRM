@@ -1,6 +1,7 @@
 import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, useNavigate } from 'react-router-dom'
+import '@fontsource-variable/outfit'
 import './tokens.css'
 import './app.css'
 import App from './App'

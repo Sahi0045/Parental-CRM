@@ -47,7 +47,7 @@ function WorkspaceSheet({ current, onClose }: { current: WsId; onClose: () => vo
       </div>
       <div className="sheet-quick">
         {([['inbox', 'Inbox', '/inbox'], ['cal', 'Calendar', '/calendar'], ['checksq', 'Approvals', '/approvals'], ['sliders', 'Settings', '/settings']] as const).map(([i, l, to]) => (
-          <button key={to} onClick={() => go(to)}><span className="c"><Icon name={i} /></span>{l}</button>
+          <button key={to} onClick={() => go(to)}><span className="c"><Icon name={i} duo /></span>{l}</button>
         ))}
       </div>
     </Sheet>
@@ -112,7 +112,7 @@ function BottomNav() {
       <span className="pill" aria-hidden />
       {items.map(([label, to, icon, act, badge], i) => (
         <Link key={to} to={to} aria-current={act(pathname) ? 'page' : undefined} onClick={() => tap()}>
-          <span className="p"><Icon name={icon} />{(i === 0 ? pending.length : badge) ? <b className="nbadge">{i === 0 ? pending.length : badge}</b> : null}</span>{label}
+          <span className="p"><Icon name={icon} duo={act(pathname)} stroke={act(pathname) ? 2 : 1.7} />{(i === 0 ? pending.length : badge) ? <b className="nbadge">{i === 0 ? pending.length : badge}</b> : null}</span>{label}
         </Link>
       ))}
     </nav>
