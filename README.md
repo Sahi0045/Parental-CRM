@@ -48,6 +48,21 @@ new numbers set up a profile at `/welcome`. Accounts and sessions are kept in th
 sample data, and the code is shown on screen until WhatsApp is connected. Moving accounts to a real backend
 (for example Supabase phone or email sign-in) only means swapping the functions in `auth.tsx`.
 
+## Android app
+
+The same build is wrapped as an Android app with Capacitor (`app/capacitor.config.ts`, project in `app/android`).
+It opens at sign-in; advisors land in the advisor app and the team in the dashboard. Data is saved on the phone.
+
+```bash
+cd app
+npm run android:apk       # builds the web app, syncs it into Android, builds the APK
+npm run android:install   # installs it on a phone connected with USB debugging (adb)
+```
+
+The APK lands at `app/android/app/build/outputs/apk/debug/app-debug.apk`. Needs Java 21 and the Android SDK
+(`ANDROID_HOME`). The Android back button closes an open sheet or modal first, then goes back, and leaves the
+app from a home screen.
+
 ## Deploys
 
 The GitHub repo is connected to the Vercel project `jetsetterss-advisor-studio` (root directory `app`).

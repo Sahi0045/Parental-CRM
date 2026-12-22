@@ -85,3 +85,13 @@
 .welcome-role.on { border-color: var(--teal); background: #fff; }
 .welcome-role .t-caption { line-height: 1.35; }
 @media (max-width: 420px) { .welcome-roles { grid-template-columns: 1fr; } }
+
+/* small phones: a compact brand strip so the form is on screen straight away */
+@media (max-width: 480px) {
+  .signin-brand { flex-direction: row; align-items: center; gap: 14px; padding: 18px 20px; border-radius: 24px; }
+  .signin-brand .avatar { width: 44px !important; height: 44px !important; font-size: 20px !important; flex: none; }
+  .signin-brand h1 { font-size: 24px; letter-spacing: -.8px; margin: 0 0 2px; }
+  .signin-brand p { font-size: 13px; line-height: 1.35; }
+  .signin-brand > div:last-child { display: none; }
+  .signin-card { padding: 22px 20px; }
+}

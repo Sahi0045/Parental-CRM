@@ -12,6 +12,8 @@ export const safeNext = (n: string | null) => (n && n.startsWith('/') && !n.star
 export const landingFor = (a: Account, next: string | null) =>
   next && (a.role === 'team' || next.startsWith('/app') || next.startsWith('/s/')) ? next : homeFor(a)
 const LEN = 6
+/** On phones, focusing a field on load throws the keyboard over the form, so only autofocus with a mouse. */
+export const autoFocusOk = typeof window !== 'undefined' && !window.matchMedia('(pointer: coarse)').matches
 
 function OtpBoxes({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const refs = useRef<(HTMLInputElement | null)[]>([])
@@ -131,7 +133,7 @@ export default function SignIn() {
               <div className="field">
                 <label htmlFor="signin-phone">WhatsApp number</label>
                 <input id="signin-phone" className="input" value={phone} onChange={(e) => { setPhone(e.target.value); setError('') }} inputMode="tel"
-                  autoComplete="tel" autoFocus aria-invalid={!!error} aria-describedby={error ? 'signin-err' : undefined} />
+                  autoComplete="tel" autoFocus={autoFocusOk} aria-invalid={!!error} aria-describedby={error ? 'signin-err' : undefined} />
               </div>
               {error && <span className="t-caption ember" id="signin-err" role="alert">{error}</span>}
               <label className="signin-check">

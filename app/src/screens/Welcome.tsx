@@ -4,7 +4,7 @@ import { Avatar, Chip, Ticks, cx } from '../components/ui'
 import { Icon, type IconName } from '../components/Icon'
 import { useToast } from '../components/overlay'
 import { useAuth, formatPhone, initials, type Role } from '../auth'
-import { landingFor, safeNext } from './SignIn'
+import { autoFocusOk, landingFor, safeNext } from './SignIn'
 import './SignIn.css'
 
 const roleCards: { role: Role; icon: IconName; title: string; sub: string }[] = [
@@ -82,7 +82,7 @@ export default function Welcome() {
 
             <div className="field">
               <label htmlFor="w-name">Full name</label>
-              <input id="w-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus
+              <input id="w-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoFocus={autoFocusOk}
                 placeholder="e.g. Rhea Malhotra" aria-invalid={!!show('name')} />
               {show('name') && <span className="t-caption ember">{show('name')}</span>}
             </div>
