@@ -23,6 +23,7 @@ import Settings from './screens/Settings'
 import NotFound from './screens/NotFound'
 import Welcome from './screens/Welcome'
 import Profile from './screens/Profile'
+import GetApp from './screens/GetApp'
 import AppHome from './app/AppHome'
 import AppShare from './app/AppShare'
 import AppLeads from './app/AppLeads'
@@ -57,6 +58,7 @@ const router = createBrowserRouter([
   { path: '/become-an-advisor', element: <Bare><BecomeAdvisor /></Bare> }, // 11 (public)
   { path: '/sign-in', element: <SignIn /> },                                // new (public)
   { path: '/welcome', element: <Welcome /> },                               // new · set-up after a new number is verified
+  { path: '/get-app', element: <GetApp /> },                                // public · Android app download
   { path: '/s/:slug', element: <Bare><PublicSquad /></Bare> },             // new (public)
   { path: '/app', element: <RequireAuth role="advisor"><AppHome /></RequireAuth> },                                   // 14
   { path: '/app/share', element: <RequireAuth role="advisor"><AppShare /></RequireAuth> },                            // 15

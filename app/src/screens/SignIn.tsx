@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Avatar, Chip, Ticks } from '../components/ui'
 import { useToast } from '../components/overlay'
 import { Icon } from '../components/Icon'
+import { isNative } from '../native'
 import { useAuth, demoAccounts, formatPhone, homeFor, onlyDigits as digits, RESEND_AFTER, type Account } from '../auth'
 import './SignIn.css'
 
@@ -183,6 +184,11 @@ export default function SignIn() {
           <p className="muted" style={{ margin: 0 }}>
             Want to sell trips with us? <Link to="/become-an-advisor" className="teal">Become an advisor</Link>
           </p>
+          {!isNative && (
+            <p className="muted" style={{ margin: '10px 0 0' }}>
+              On Android? <Link to="/get-app" className="teal">Get the app</Link>
+            </p>
+          )}
         </section>
       </main>
     </div>

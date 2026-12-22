@@ -59,6 +59,10 @@ npm run android:apk       # builds the web app, syncs it into Android, builds th
 npm run android:install   # installs it on a phone connected with USB debugging (adb)
 ```
 
+Anyone can install it from https://jetsetterss-advisor-studio.vercel.app/get-app (linked from sign-in and
+Become an advisor). To update that download, run `npm run android:publish` (builds the APK and copies it to
+`app/public/downloads/jetsetterss.apk`), then commit and push; Vercel deploys it.
+
 The APK lands at `app/android/app/build/outputs/apk/debug/app-debug.apk`. Needs Java 21 and the Android SDK
 (`ANDROID_HOME`). The Android back button closes an open sheet or modal first, then goes back, and leaves the
 app from a home screen.

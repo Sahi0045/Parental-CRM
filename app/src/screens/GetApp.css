@@ -1,0 +1,40 @@
+.ga-page { min-height: 100vh; min-height: 100dvh; background: var(--canvas); padding: 20px; display: flex; flex-direction: column; gap: 20px; }
+.ga-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 999px; padding: 10px 10px 10px 12px; }
+.ga-logo { gap: 10px; }
+.ga-wordmark { font-size: 22px; letter-spacing: -.8px; }
+
+.ga-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; width: min(1100px, 100%); margin: 0 auto; flex: 1; align-items: start; }
+.ga-hero { padding: 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.ga-hero h1 { margin: 6px 0 0; }
+.ga-lead { margin: 0; font-size: 16px; color: var(--muted); max-width: 440px; }
+.ga-download { height: 56px; padding: 0 26px; font-size: 16px; margin-top: 8px; }
+.ga-meta { margin-top: -4px; }
+.ga-note { margin: 4px 0 0; padding: 12px 16px; border-radius: var(--r-inner); background: var(--chip); font-size: 14px; }
+.ga-installed { height: auto; padding: 8px 14px; font-size: 14px; }
+
+.ga-steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 16px; }
+.ga-steps li { display: flex; gap: 14px; align-items: flex-start; }
+.ga-num { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: #fff; font-size: 15px; }
+
+.ga-qr { display: flex; align-items: center; gap: 20px; }
+.ga-qr img { flex: none; border-radius: 16px; background: #fff; padding: 6px; border: 1px solid var(--line); }
+.ga-small { display: grid; gap: 10px; }
+.ga-small .list-row { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.ga-small svg { color: var(--teal); flex: none; margin-top: 2px; }
+
+.ga-foot { display: flex; justify-content: space-between; gap: 12px; width: min(1100px, 100%); margin: 0 auto; padding: 0 8px 4px; }
+.ga-foot a:hover { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .ga-grid { grid-template-columns: minmax(0, 1fr); width: min(620px, 100%); }
+}
+@media (max-width: 640px) {
+  .ga-page { padding: 12px; gap: 12px; }
+  .ga-header .chip { height: 38px; padding: 0 14px; font-size: 13px; }
+  .ga-wordmark { font-size: 19px; }
+  .ga-hero { padding: 24px 20px; gap: 12px; }
+  .ga-hero h1 { font-size: 32px; letter-spacing: -1.2px; }
+  .ga-mark { width: 68px; height: 68px; }
+  .ga-download { width: 100%; justify-content: center; }
+  .ga-qr { flex-direction: column; align-items: flex-start; }
+}

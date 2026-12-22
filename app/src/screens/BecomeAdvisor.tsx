@@ -63,7 +63,8 @@ function JoinForm() {
           Keep an eye on {phone.trim()}. Your personal booking link and the first Academy module come in the same message.
         </p>
         <div className="row wrap" style={{ gap: 8, justifyContent: 'center' }}>
-          <Chip variant="primary" icon="arrow-up-right" to="/sign-in">Set up my advisor app</Chip>
+          <Chip variant="primary" icon="arrow-up-right" to="/get-app">Get the Android app</Chip>
+          <Chip variant="soft" to="/sign-in">Sign in on the web</Chip>
           <Chip variant="soft" onClick={() => { setDone(null); setName(''); setPhone('+91 '); setCity(''); setInsta('') }}>Apply for someone else</Chip>
         </div>
       </div>
@@ -215,7 +216,8 @@ export default function BecomeAdvisor() {
         <span>
           <button type="button" onClick={() => toast('Terms are on their way')}>Terms</button> ·{' '}
           <button type="button" onClick={() => toast('Privacy policy is on its way')}>Privacy</button> ·{' '}
-          <button type="button" onClick={toHow}>Advisor FAQ</button>
+          <button type="button" onClick={toHow}>Advisor FAQ</button> ·{' '}
+          <Link to="/get-app">Android app</Link>
         </span>
       </footer>
     </div>
