@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Drawer } from '../components/overlay'
 import { Icon } from '../components/Icon'
 import { Chip, ChoiceGroup, cx } from '../components/ui'
-import { notifications } from '../data'
+import { useStore, unreadCount } from '../store'
 import './Notifications.css'
 
 const filters = ['All', 'Leads', 'Advisors', 'Payments'] as const
@@ -11,17 +11,18 @@ type Filter = (typeof filters)[number]
 
 export default function Notifications({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
+  const { state, actions } = useStore()
   const [filter, setFilter] = useState<Filter>('All')
-  const [unread, setUnread] = useState<Set<number>>(() => new Set(notifications.flatMap((n, i) => (n.unread ? [i] : []))))
 
-  const items = notifications.map((n, i) => ({ ...n, i })).filter((n) => filter === 'All' || n.kind === filter)
-  const newCount = unread.size
-  const groups = (['Today', 'Yesterday'] as const)
+  // Newest notifications are stored first, so new ones land at the top of Today.
+  const items = state.notifications.filter((n) => filter === 'All' || n.kind === filter)
+  const newCount = unreadCount(state)
+  const groups = (['Today', 'Yesterday', 'Earlier'] as const)
     .map((day) => ({ day, list: items.filter((n) => n.day === day) }))
     .filter((g) => g.list.length > 0)
 
-  const go = (i: number, to: string) => {
-    setUnread((s) => { const n = new Set(s); n.delete(i); return n })
+  const go = (id: string, to: string) => {
+    actions.markRead(id)
     // Navigating to a new location drops ?modal, which closes the drawer.
     navigate(to)
   }
@@ -32,7 +33,7 @@ export default function Notifications({ onClose }: { onClose: () => void }) {
       sub={newCount > 0 ? `${newCount} new today` : 'All caught up'}
       onClose={onClose}
       footer={
-        <Chip variant="soft" block onClick={() => setUnread(new Set())} disabled={newCount === 0}>Mark all as read</Chip>
+        <Chip variant="soft" block onClick={() => actions.markAllRead()} disabled={newCount === 0}>Mark all as read</Chip>
       }
     >
       <ChoiceGroup options={filters} value={filter} onChange={setFilter} label="Filter notifications" />
@@ -46,10 +47,10 @@ export default function Notifications({ onClose }: { onClose: () => void }) {
           <h3 className="t-caption muted notes-day">{g.day}</h3>
           <ul className="notes-list">
             {g.list.map((n) => {
-              const isUnread = unread.has(n.i)
+              const isUnread = n.unread
               return (
-                <li key={n.i}>
-                  <button type="button" className={cx('note', g.day === 'Today' && 'tile')} onClick={() => go(n.i, n.to)}>
+                <li key={n.id}>
+                  <button type="button" className={cx('note', g.day === 'Today' && 'tile')} onClick={() => go(n.id, n.to)}>
                     <span className={cx('note-icon', n.tone)}><Icon name={n.icon} /></span>
                     <span className="grow">
                       <span className="t-medium note-title">{n.title}</span>

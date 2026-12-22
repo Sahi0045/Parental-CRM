@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
 import { ArrowButton, Avatar, ChoiceGroup, Chip, Ticks, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
+import { useStore } from '../store'
 import './BecomeAdvisor.css'
 
 const reach = ['10–30', '30–100', '100+'] as const
@@ -21,6 +22,7 @@ const digits = (s: string) => s.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
 type Errors = Partial<Record<'name' | 'phone' | 'city', string>>
 
 function JoinForm() {
+  const { actions } = useStore()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [city, setCity] = useState('')
@@ -45,6 +47,10 @@ function JoinForm() {
       document.getElementById(`join-${Object.keys(e)[0]}`)?.focus()
       return
     }
+    actions.addInvite({
+      source: 'application', name: name.trim(), phone: phone.trim(), city: city.trim(),
+      instagram: insta.trim() || undefined, people: size,
+    })
     setDone(name.trim().split(/\s+/)[0])
   }
 

@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { useOverlay } from '../components/overlay'
 import { Icon, type IconName } from '../components/Icon'
 import { Avatar, cx } from '../components/ui'
-import { advisors, clients, leads, squads } from '../data'
+import { advisors } from '../data'
+import { useStore, type State } from '../store'
 import './Search.css'
 
 type Item = {
@@ -24,11 +25,12 @@ const actions: Item[] = [
   { key: 'a-post', group: 'Actions', label: 'Plan a post', sub: 'Content calendar', icon: 'camera', modal: 'plan-post', haystack: 'plan a post content reel instagram' },
 ]
 
-const records: Item[] = [
-  ...leads.map((l): Item => ({ key: 'l-' + l.id, group: 'Leads', label: l.name, sub: `${l.ref} · ${l.kind}, ${l.seats} seats · ${l.stage}`, person: true, to: `/leads/${l.id}`, haystack: [l.name, l.ref, l.city, l.kind].join(' ') })),
-  ...squads.map((s): Item => ({ key: 's-' + s.id, group: 'Squads', label: s.name, sub: `${s.ref} · ${s.from} → ${s.to} · ${s.dates}`, icon: 'mountain', to: `/squads/${s.id}`, haystack: [s.name, s.ref, s.from, s.to, s.host].join(' ') })),
+/* Leads, squads and clients come from the saved store, so anything created since shows up. */
+const recordsFrom = (state: State): Item[] => [
+  ...state.leads.map((l): Item => ({ key: 'l-' + l.id, group: 'Leads', label: l.name, sub: `${l.ref} · ${l.kind}, ${l.seats} seats · ${l.lost ? 'Lost' : l.stage}`, person: true, to: `/leads/${l.id}`, haystack: [l.name, l.ref, l.city, l.kind, l.phone, l.destination, l.advisor].filter(Boolean).join(' ') })),
+  ...state.squads.map((s): Item => ({ key: 's-' + s.id, group: 'Squads', label: s.name, sub: `${s.ref} · ${s.from} → ${s.to} · ${s.dates}`, icon: 'mountain', to: `/squads/${s.id}`, haystack: [s.name, s.ref, s.from, s.to, s.host].join(' ') })),
   ...advisors.map((a): Item => ({ key: 'v-' + a.id, group: 'Advisors', label: a.name, sub: `${a.city} · ${a.niche} · ${a.tier}`, person: true, to: `/advisors/${a.id}`, haystack: [a.name, a.city, a.niche].join(' ') })),
-  ...clients.map((c): Item => ({ key: 'c-' + c.id, group: 'Clients', label: c.name, sub: `${c.role} · ${c.city} · ${c.lastTrip}`, person: true, to: '/clients', haystack: [c.name, c.city].join(' ') })),
+  ...state.clients.map((c): Item => ({ key: 'c-' + c.id, group: 'Clients', label: c.name, sub: `${c.role} · ${c.city} · ${c.lastTrip}`, person: true, to: '/clients', haystack: [c.name, c.city].join(' ') })),
 ]
 
 const groupOrder: Item['group'][] = ['Actions', 'Leads', 'Squads', 'Advisors', 'Clients']
@@ -36,6 +38,8 @@ const groupOrder: Item['group'][] = ['Actions', 'Leads', 'Squads', 'Advisors', '
 export default function Search({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
   const { open } = useOverlay()
+  const { state } = useStore()
+  const records = useMemo(() => recordsFrom(state), [state])
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
   const listRef = useRef<HTMLDivElement>(null)
@@ -46,7 +50,7 @@ export default function Search({ onClose }: { onClose: () => void }) {
     const words = term.split(/\s+/)
     const match = (i: Item) => words.every((w) => i.haystack.toLowerCase().includes(w) || i.label.toLowerCase().includes(w))
     return groupOrder.flatMap((g) => [...actions, ...records].filter((i) => i.group === g && match(i)).slice(0, 5))
-  }, [q])
+  }, [q, records])
 
   // Escape closes; lock page scroll while open.
   useEffect(() => {

@@ -33,4 +33,12 @@ app/src/
 design/figma/          screenshots of every Figma frame
 ```
 
+## Saving
+
+Everything you do in the app is saved in your browser (localStorage) and shows on every screen:
+new leads, stage moves, WhatsApp messages, quotes, squads, deposit links, review requests, clients,
+posts, campaigns, advisor invites and applications, notification read state and settings.
+Settings → Data → "Reset sample data" puts the sample data back. The store lives in `app/src/store.tsx`.
+There is no server yet, so data stays on the device it was entered on.
+
 All names and numbers are sample data. The ₹11,999–13,499 Shimla Squad price is a draft that still needs costing.

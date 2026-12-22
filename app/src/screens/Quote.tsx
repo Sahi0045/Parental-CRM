@@ -3,10 +3,11 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Avatar, CardHead, Chip, Field, PageHead, Stepper, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { leads, squads, inr, type Lead } from '../data'
+import { inr, stages, type Squad } from '../data'
+import { useStore, type StoredLead } from '../store'
 import './Quote.css'
 
-const trips = [
+const tripsFrom = (squads: Squad[]) => [
   ...squads.filter((s) => s.status !== 'Travelled' && s.status !== 'Travelling').map((s) => ({
     id: s.id, label: `${s.name} · ${s.dates}`, short: s.name, dates: s.dates, to: s.to,
   })),
@@ -27,7 +28,8 @@ const fmtDate = (iso: string) => {
 
 export default function Quote() {
   const { id = 'kavya-iyer' } = useParams()
-  const lead = leads.find((l) => l.id === id)
+  const { state } = useStore()
+  const lead = state.leads.find((l) => l.id === id)
   if (!lead) {
     return (
       <section className="card" style={{ maxWidth: 560 }}>
@@ -40,16 +42,18 @@ export default function Quote() {
   return <QuoteBuilder key={lead.id} lead={lead} />
 }
 
-function QuoteBuilder({ lead }: { lead: Lead }) {
+function QuoteBuilder({ lead }: { lead: StoredLead }) {
   const navigate = useNavigate()
   const toast = useToast()
+  const { state, actions } = useStore()
+  const trips = useMemo(() => tripsFrom(state.squads), [state.squads])
   const first = lead.name.split(' ')[0]
   const [tripId, setTripId] = useState('republic-day-squad')
   const trip = trips.find((t) => t.id === tripId) ?? trips[0]
   const [dates, setDates] = useState(trip.dates)
-  const [seats, setSeats] = useState(lead.seats)
+  const [seats, setSeats] = useState(lead.quote?.seats ?? lead.seats)
   const [orgFree, setOrgFree] = useState(true)
-  const [price, setPrice] = useState(12999)
+  const [price, setPrice] = useState(lead.quote?.pricePerPerson ?? 12999)
   const [extras, setExtras] = useState<Set<string>>(new Set(['bonfire']))
   const [deposit, setDeposit] = useState(9750)
   const [balanceDue, setBalanceDue] = useState('2027-01-10')
@@ -101,6 +105,13 @@ function QuoteBuilder({ lead }: { lead: Lead }) {
   }
 
   const sendQuote = () => {
+    const quoteAt = stages.indexOf('Quote sent')
+    actions.updateLead(lead.id, (l) => ({
+      quote: { pricePerPerson: price, seats, total, sentAt: new Date().toISOString() },
+      stage: stages.indexOf(l.stage) < quoteAt ? 'Quote sent' : l.stage,
+      value: total,
+      next: 'Follow up on quote',
+    }))
     toast(`Quote sent to ${lead.name} on WhatsApp`)
     navigate(`/leads/${lead.id}`)
   }

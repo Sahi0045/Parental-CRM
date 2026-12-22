@@ -1,24 +1,35 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Modal, useToast } from '../components/overlay'
 import { Avatar, Chip, Field, IconButton, cx } from '../components/ui'
 import { Icon } from '../components/Icon'
-import { inr, republicDayTravellers } from '../data'
+import { inr } from '../data'
+import { useStore } from '../store'
 
 const DEPOSIT = 9750
-const LINK = 'https://jetsetterss.com/pay/JS-SHM-0124'
+const RD = 'republic-day-squad'
+const RD_MESSAGE = 'Hi {name}, your seat on the Republic Day Squad (Shimla, 24–27 Jan) is held. Please pay the ₹9,750 deposit here to confirm it: {link}\n\nBalance is due by 10 Jan. Any questions, just reply here. – Meera'
 
 export default function CollectDeposits({ onClose }: { onClose: () => void }) {
   const toast = useToast()
-  const due = republicDayTravellers.filter((t) => !t.paid)
+  const { state, actions } = useStore()
+  const { pathname } = useLocation()
+  // The modal opens on /squads/:id?modal=collect-deposits; fall back to the Republic Day Squad.
+  const urlId = /^\/squads\/([^/]+)/.exec(pathname)?.[1]
+  const squad = state.squads.find((q) => q.id === urlId) ?? state.squads.find((q) => q.id === RD)
+  const squadId = squad?.id ?? RD
+  const LINK = `https://jetsetterss.com/pay/${squad?.ref ?? 'JS-SHM-0124'}`
+  const due = (squad?.roster ?? []).filter((t) => !t.paid)
   const [picked, setPicked] = useState<string[]>(due.map((t) => t.name))
   const [message, setMessage] = useState(
-    'Hi {name}, your seat on the Republic Day Squad (Shimla, 24–27 Jan) is held. Please pay the ₹9,750 deposit here to confirm it: {link}\n\nBalance is due by 10 Jan. Any questions, just reply here. – Meera',
+    squadId === RD || !squad ? RD_MESSAGE
+      : `Hi {name}, your seat on the ${squad.name} (${squad.to}, ${squad.dates}) is held. Please pay the ₹9,750 deposit here to confirm it: {link}\n\nAny questions, just reply here. – ${squad.host.split(' ')[0]}`,
   )
   const [copied, setCopied] = useState(false)
 
   const toggle = (n: string) => setPicked((p) => (p.includes(n) ? p.filter((x) => x !== n) : [...p, n]))
   const selected = due.filter((t) => picked.includes(t.name))
-  const preview = message.replaceAll('{name}', selected[0]?.short ?? due[0].short).replaceAll('{link}', LINK.replace('https://', ''))
+  const preview = message.replaceAll('{name}', selected[0]?.short ?? due[0]?.short ?? 'there').replaceAll('{link}', LINK.replace('https://', ''))
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(LINK) } catch { /* clipboard blocked: still confirm */ }
@@ -28,6 +39,7 @@ export default function CollectDeposits({ onClose }: { onClose: () => void }) {
   }
   const send = () => {
     if (!selected.length) return
+    actions.sendDepositLinks(squadId, selected.map((t) => t.name))
     const names = selected.map((t) => t.short)
     const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0]
     toast(`Deposit links sent to ${list} on WhatsApp`)
@@ -37,7 +49,7 @@ export default function CollectDeposits({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="Collect deposits"
-      sub={`Republic Day Squad · ${due.length} deposits due · ${inr(DEPOSIT)} each`}
+      sub={`${squad?.name ?? 'Republic Day Squad'} · ${due.length} deposits due · ${inr(DEPOSIT)} each`}
       onClose={onClose}
       footer={<>
         <Chip variant="soft" onClick={onClose}>Cancel</Chip>
@@ -48,6 +60,7 @@ export default function CollectDeposits({ onClose }: { onClose: () => void }) {
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
           <legend className="t-caption muted" style={{ marginBottom: 8 }}>Travellers with a deposit due</legend>
           <div className="stack sm">
+            {due.length === 0 && <p className="t-caption muted">No deposits due on this squad.</p>}
             {due.map((t) => {
               const on = picked.includes(t.name)
               return (
@@ -60,7 +73,7 @@ export default function CollectDeposits({ onClose }: { onClose: () => void }) {
                   <Avatar name={t.name} size={40} />
                   <span className="grow">
                     <span className="t-medium" style={{ display: 'block' }}>{t.name}</span>
-                    <span className="t-caption ember">Deposit due</span>
+                    <span className="t-caption ember">{t.linkSentAt ? 'Deposit due · link sent' : 'Deposit due'}</span>
                   </span>
                   <span className="t-medium num">{inr(DEPOSIT)}</span>
                 </label>
@@ -78,7 +91,7 @@ export default function CollectDeposits({ onClose }: { onClose: () => void }) {
         </Field>
 
         <div>
-          <div className="t-caption muted" style={{ marginBottom: 8 }}>Preview for {selected[0]?.short ?? due[0].short}</div>
+          <div className="t-caption muted" style={{ marginBottom: 8 }}>Preview for {selected[0]?.short ?? due[0]?.short ?? 'traveller'}</div>
           <div style={{ background: '#e7f2f5', borderRadius: '20px 20px 20px 6px', padding: '14px 18px', whiteSpace: 'pre-wrap', maxWidth: 520 }}>{preview}</div>
         </div>
 

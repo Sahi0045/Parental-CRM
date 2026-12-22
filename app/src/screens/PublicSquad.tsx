@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Avatar, Chip, Field, InfoRow, Stepper, Tag } from '../components/ui'
-import { advisors, inr, squads } from '../data'
+import { advisors, inr } from '../data'
+import { useStore } from '../store'
 import './PublicSquad.css'
 
 /* Shared links: the advisor's slug points at one squad. */
@@ -31,7 +32,8 @@ function PublicHeader() {
 
 export default function PublicSquad() {
   const { slug = '' } = useParams()
-  const squad = squads.find((s) => s.id === (slugs[slug] ?? slug))
+  const { state, actions } = useStore()
+  const squad = state.squads.find((s) => s.id === (slugs[slug] ?? slug))
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [people, setPeople] = useState(1)
@@ -53,7 +55,7 @@ export default function PublicSquad() {
 
   const host = advisors.find((a) => a.name === squad.host)
   const seatsLeft = Math.max(squad.seats - squad.travellers, 0)
-  const price = Math.round(squad.value / squad.travellers)
+  const price = squad.price ?? (squad.travellers ? Math.round(squad.value / squad.travellers) : 12999)
   const deposit = 9750
   const [start, end] = squad.dates.split(' – ')
   const shortDates = `${start}–${end}`
@@ -67,6 +69,18 @@ export default function PublicSquad() {
     if (phone.replace(/\D/g, '').length < 12) errs.phone = 'Add a 10-digit WhatsApp number'
     setErrors(errs)
     if (Object.keys(errs).length) return
+    actions.addLead({
+      name: name.trim(),
+      phone: phone.trim(),
+      kind: 'Squad seat',
+      seats: people,
+      value: people * 12999,
+      source: 'Squad page',
+      advisor: 'Meera Joshi',
+      next: 'Confirm seat hold',
+      destination: squad.to,
+      dates: squad.dates,
+    })
     setHeld({ name: name.trim().split(' ')[0], people })
   }
 

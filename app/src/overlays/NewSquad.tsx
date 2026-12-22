@@ -1,7 +1,9 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { Modal, useToast } from '../components/overlay'
 import { Chip, ChoiceGroup, Field, Stepper } from '../components/ui'
 import { advisors } from '../data'
+import { useStore } from '../store'
 
 const fromCities = ['Delhi', 'Chandigarh', 'Gurugram', 'Noida'] as const
 const destinations = ['Shimla', 'Manali', 'Kasauli', 'Haridwar', 'Vaishno Devi'] as const
@@ -9,6 +11,8 @@ const transports = ['Tempo traveller', 'Volvo bus', 'Train', 'Self-drive'] as co
 
 export default function NewSquad({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const navigate = useNavigate()
+  const { actions } = useStore()
   const [name, setName] = useState('')
   const [from, setFrom] = useState<(typeof fromCities)[number]>('Delhi')
   const [to, setTo] = useState<(typeof destinations)[number]>('Shimla')
@@ -22,8 +26,14 @@ export default function NewSquad({ onClose }: { onClose: () => void }) {
   const save = () => {
     if (!name.trim()) { setError('Give the squad a name'); return }
     const hostName = advisors.find((a) => a.id === host)?.name ?? ''
+    const perPerson = parseInt(price.replace(/\D/g, ''), 10) || 0
+    const sq = actions.addSquad({
+      name: name.trim(), from, to, dates: dates.trim() || 'Dates to be set', seats, transport,
+      host: hostName || 'Meera Joshi', price: perPerson, value: seats * perPerson, status: 'Filling', travellers: 0,
+    })
     toast(`${name.trim()} saved · ${from} → ${to}, ${seats} seats, host ${hostName.split(' ')[0]}`)
-    onClose()
+    // Navigating to the new squad's page also clears the ?modal param, which closes this overlay.
+    navigate(`/squads/${sq.id}`)
   }
 
   return (

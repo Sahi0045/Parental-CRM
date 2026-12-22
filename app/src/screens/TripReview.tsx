@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Avatar, CardHead, Chip, HatchBar, IconButton, PageHead, RefStrip, Ticks, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { republicDayTravellers, squads } from '../data'
+import { useStore, type Traveller } from '../store'
 import './TripReview.css'
 
 type Status = 'reviewed' | 'asked' | 'not-asked'
@@ -23,6 +23,22 @@ const rdReviews: Record<string, Omit<Review, 'name'>> = {
 }
 const pool = ['Aarav Singh', 'Ishita Rao', 'Kabir Malhotra', 'Pooja Nair', 'Rahul Bhatia', 'Sneha Kulkarni', 'Vivek Chauhan', 'Zoya Khan', 'Manav Arora', 'Diya Sethi', 'Arnav Gupta', 'Kritika Jain', 'Rohan Das', 'Tanya Bose']
 
+const askedLabel = (iso: string) => {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return 'Asked just now'
+  if (Date.now() - d.getTime() < 60 * 60 * 1000) return 'Asked just now'
+  return `Asked ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+}
+
+/* A roster traveller's review: sample stars/quotes stay local; "asked" comes from the store. */
+function fromRoster(t: Traveller, isRD: boolean): Review {
+  const sample = isRD ? rdReviews[t.name] : undefined
+  if (sample?.status === 'reviewed') return { name: t.name, ...sample }
+  if (t.reviewAskedAt) return { name: t.name, status: 'asked', when: askedLabel(t.reviewAskedAt) }
+  if (sample) return { name: t.name, ...sample }
+  return { name: t.name, status: 'not-asked' }
+}
+
 function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
     <span className="tr-stars" role="img" aria-label={`${value} out of 5 stars`}>
@@ -36,15 +52,17 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
 export default function TripReview() {
   const { id = 'republic-day-squad' } = useParams()
   const toast = useToast()
-  const squad = squads.find((s) => s.id === id)
+  const { state, actions } = useStore()
+  const squad = state.squads.find((s) => s.id === id)
   const isRD = id === 'republic-day-squad'
+  const roster = squad?.roster
 
-  const initial: Review[] = isRD
-    ? republicDayTravellers.map((t) => ({ name: t.name, ...rdReviews[t.name] }))
-    : pool.slice(0, squad?.travellers ?? 0).map((name, i) => (i < 3
+  // Squads without a stored roster keep sample travellers, held locally.
+  const [sampleReviews, setSampleReviews] = useState<Review[]>(() =>
+    pool.slice(0, squad?.travellers ?? 0).map((name, i) => (i < 3
       ? { name, status: 'reviewed' as const, stars: i === 1 ? 4 : 5, again: true, when: 'Last week', quote: 'Smooth trip, great host, would book again.' }
-      : { name, status: 'not-asked' as const }))
-  const [reviews, setReviews] = useState<Review[]>(initial)
+      : { name, status: 'not-asked' as const })))
+  const reviews: Review[] = roster ? roster.map((t) => fromRoster(t, isRD)) : sampleReviews
   const [copied, setCopied] = useState(false)
 
   if (!squad) {
@@ -69,7 +87,8 @@ export default function TripReview() {
 
   const ask = (names: string[]) => {
     if (!names.length) { toast('Everyone has been asked already'); return }
-    setReviews((rs) => rs.map((r) => (names.includes(r.name) && r.status === 'not-asked' ? { ...r, status: 'asked', when: 'Asked just now' } : r)))
+    if (roster) actions.askReviews(squad.id, names)
+    else setSampleReviews((rs) => rs.map((r) => (names.includes(r.name) && r.status === 'not-asked' ? { ...r, status: 'asked', when: 'Asked just now' } : r)))
     toast(names.length === 1 ? `Review request sent to ${first(names[0])} on WhatsApp` : `Review request sent to ${names.length} travellers on WhatsApp`)
   }
   const nudge = (name: string) => toast(`Reminder sent to ${first(name)} on WhatsApp`)

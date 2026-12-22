@@ -1,10 +1,19 @@
 import { useState, type CSSProperties } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
 import { CardHead, Chip, IconButton, Kpi, PageHead, Ticks, cx } from '../components/ui'
 import { useOverlay } from '../components/overlay'
+import { inr } from '../data'
+import { useStore, type Campaign } from '../store'
 import './Campaigns.css'
+
+const RD_ID = 'republic-day-push'
+const fmtDate = (iso: string) => {
+  const d = new Date(iso + 'T00:00:00')
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+const campaignDays = (c: Campaign) => Math.round((new Date(c.to).getTime() - new Date(c.from).getTime()) / 86400000) + 1
 
 type Channel = 'Phone' | 'WhatsApp' | 'Email' | 'Instagram'
 const channelFilters = ['All channels', 'Phone', 'WhatsApp', 'Email', 'Instagram'] as const
@@ -62,27 +71,51 @@ const span = (from: number, to: number): CSSProperties => ({ left: `${from}%`, w
 
 export default function Campaigns() {
   const { open } = useOverlay()
+  const { state } = useStore()
+  const [params, setParams] = useSearchParams()
   const [channel, setChannel] = useState<ChannelFilter>('All channels')
   const rows = plan.filter((r) => channel === 'All channels' || r.channels.includes(channel))
+
+  const campaigns = state.campaigns
+  const selected = campaigns.find((c) => c.id === params.get('c'))
+    ?? campaigns.find((c) => c.id === RD_ID) ?? campaigns[0]
+  const isRD = !selected || selected.id === RD_ID
+  const select = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('c', id); return n })
 
   return (
     <>
       <TopNav />
       <PageHead
-        title="Republic Day push"
-        sub="30-day plan · 8 Dec – 6 Jan · goal: 3 groups booked for Republic Day and later dates"
+        title={isRD ? 'Republic Day push' : selected.name}
+        sub={isRD
+          ? '30-day plan · 8 Dec – 6 Jan · goal: 3 groups booked for Republic Day and later dates'
+          : `${campaignDays(selected)}-day plan · ${fmtDate(selected.from)} – ${fmtDate(selected.to)}${selected.goal ? ` · goal: ${selected.goal}` : ''}`}
         actions={<>
-          <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="Channel">
-            {channelFilters.map((c) => (
-              <button key={c} type="button" role="radio" aria-checked={channel === c}
-                className={cx('chip', channel === c && 'active')} onClick={() => setChannel(c)}>{c}</button>
-            ))}
-          </div>
+          {isRD && (
+            <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="Channel">
+              {channelFilters.map((c) => (
+                <button key={c} type="button" role="radio" aria-checked={channel === c}
+                  className={cx('chip', channel === c && 'active')} onClick={() => setChannel(c)}>{c}</button>
+              ))}
+            </div>
+          )}
           <IconButton icon="calendar" label="Content calendar" to="/content" />
           <Chip variant="primary" icon="plus" onClick={() => open('new-campaign')}>New campaign</Chip>
         </>}
       />
 
+      {campaigns.length > 1 && (
+        <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="Campaign">
+          {campaigns.map((c) => (
+            <button key={c.id} type="button" role="radio" aria-checked={c.id === selected?.id}
+              className={cx('chip', c.id === selected?.id && 'active')} onClick={() => select(c.id)}>{c.name}</button>
+          ))}
+        </div>
+      )}
+
+      {!isRD && <CampaignSummary campaign={selected} />}
+
+      {isRD && <>
       <div className="camp-kpis">
         <Kpi label="Calls made" value="142" sub="goal 300 by 6 Jan" to="/leads" />
         <Kpi label="WhatsApp reply rate" value="38%" sub="of 210 messages sent" to="/leads" />
@@ -197,6 +230,42 @@ export default function Campaigns() {
           </section>
         </aside>
       </div>
+      </>}
     </>
+  )
+}
+
+/* Simple plan card for a campaign the user created: channels, weekly targets and the offer. */
+function CampaignSummary({ campaign }: { campaign: Campaign }) {
+  const { state } = useStore()
+  const squad = campaign.offer ? state.squads.find((s) => s.id === campaign.offer) : undefined
+  return (
+    <section className="card">
+      <CardHead title="Campaign plan" sub={`Created ${fmtDate(campaign.createdAt.slice(0, 10))}`} to="/content" />
+      <div className="stack md" style={{ marginTop: 18 }}>
+        <div>
+          <div className="t-caption muted">Channels</div>
+          <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
+            {campaign.channels.map((c) => <span key={c} className="tag">{c}</span>)}
+          </div>
+        </div>
+        <div>
+          <div className="t-caption muted">Weekly targets</div>
+          <div className="row wrap" style={{ gap: 24, marginTop: 8 }}>
+            <span><span className="num t-medium">{campaign.callsPerWeek ?? 0}</span> <span className="muted">calls a week</span></span>
+            <span><span className="num t-medium">{campaign.messagesPerWeek ?? 0}</span> <span className="muted">messages a week</span></span>
+          </div>
+        </div>
+        <div>
+          <div className="t-caption muted">The offer</div>
+          {squad ? (
+            <div style={{ marginTop: 8 }}>
+              <Link to={`/squads/${squad.id}`} className="t-medium">{squad.name}</Link>
+              <div className="t-caption muted">{squad.from} → {squad.to} · {squad.dates}{squad.seats ? ` · ${inr(Math.round(squad.value / squad.seats))} per person` : ''}</div>
+            </div>
+          ) : <div className="muted" style={{ marginTop: 8 }}>No offer linked</div>}
+        </div>
+      </div>
+    </section>
   )
 }

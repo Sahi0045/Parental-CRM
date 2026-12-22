@@ -81,6 +81,9 @@ What changes at tablet width:
 | Chip | State: Default, Active, Primary, Soft, Ghost · Size: Medium 46, Small 34, XSmall 26 · Label · Show icon · Icon |
 | Field | State: Default, Filled, Focused · Label · Value |
 | Rail | Includes Settings at the bottom; set the active page's button to ink |
+| Toggle | State: On, Off |
+| Tag | Tone: Teal, Soft, Ember, White, Ink · Label (24px status tag) |
+| Stepper | Value (quantity stepper, e.g. group size) |
 | IconButton, ArrowButton, Avatar, KpiCard, PostCard v2, LeadCard v2 | as designed |
 | Icons | 35: the original 22 plus star, settings, close, chevron-down, send, copy, minus, logout, mail, link, chevron, back, arrow-right |
 

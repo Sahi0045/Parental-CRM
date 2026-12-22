@@ -5,7 +5,47 @@ import { Icon } from '../components/Icon'
 import { ArrowButton, Avatar, CardHead, Chip, HatchBar, IconButton, PageHead, Ticks, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
 import { academyModules, advisors, inr, type Advisor } from '../data'
+import { useStore, type Invite } from '../store'
 import './Advisors.css'
+
+/* "now", "12 min", "3 h", "2 d", then a date. */
+function ago(iso: string) {
+  const ms = Date.now() - new Date(iso).getTime()
+  if (isNaN(ms)) return ''
+  const m = Math.floor(ms / 60000)
+  if (m < 1) return 'now'
+  if (m < 60) return `${m} min`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h} h`
+  const d = Math.floor(h / 24)
+  if (d < 7) return `${d} d`
+  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+function InvitesCard({ invites }: { invites: Invite[] }) {
+  const list = [...invites].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  return (
+    <section className="card" aria-labelledby="invites-h">
+      <h2 className="t-title" id="invites-h">Invites & applications</h2>
+      <div className="t-caption muted" style={{ marginTop: 4 }}>{list.length} so far, newest first</div>
+      <ul className="stack" style={{ gap: 12, marginTop: 18, padding: 0, listStyle: 'none' }}>
+        {list.slice(0, 6).map((v) => (
+          <li key={v.id} className="row" style={{ gap: 12 }}>
+            <Avatar name={v.name} size={32} />
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span className="t-medium ellipsis" style={{ display: 'block' }}>{v.name}</span>
+              <span className="t-caption muted ellipsis" style={{ display: 'block' }}>
+                {[v.city, v.source === 'application' ? 'Application' : 'Invite'].filter(Boolean).join(' · ')}
+              </span>
+            </span>
+            <span className="t-caption muted num">{ago(v.createdAt)}</span>
+          </li>
+        ))}
+      </ul>
+      {list.length > 6 && <div className="t-caption muted" style={{ marginTop: 12 }}>and {list.length - 6} more</div>}
+    </section>
+  )
+}
 
 const funnel = [
   { label: 'Applied', n: 120 },
@@ -71,6 +111,8 @@ function AdvisorRow({ a, i }: { a: Advisor; i: number }) {
 export default function Advisors() {
   const { open } = useOverlay()
   const toast = useToast()
+  const { state } = useStore()
+  const applications = state.invites.filter((v) => v.source === 'application').length
   const [tier, setTier] = useState<TierTab>('All tiers')
   const listRef = useRef<HTMLElement>(null)
 
@@ -138,7 +180,7 @@ export default function Advisors() {
         <div className="stack adv-mid">
           <div className="adv-kpis">
             <MiniKpi label="Active advisors" value="42" sub="in 9 cities" onArrow={showList} arrowLabel="Show advisors" />
-            <MiniKpi label="Joined this month" value="17" sub="goal 25 by 31 Jan" onArrow={() => open('invite-advisor')} arrowLabel="Invite advisor" />
+            <MiniKpi label="Joined this month" value={String(17 + applications)} sub="goal 25 by 31 Jan" onArrow={() => open('invite-advisor')} arrowLabel="Invite advisor" />
             <MiniKpi label="Bonus owed" value="₹31K" sub="31 Shimla seats" to="/settings" arrowLabel="Advisor programme settings" />
           </div>
 
@@ -181,6 +223,8 @@ export default function Advisors() {
               ))}
             </ul>
           </section>
+
+          {state.invites.length > 0 && <InvitesCard invites={state.invites} />}
 
           <section className="card grow adv-insight">
             <div className="adv-share-big ember num">32%</div>

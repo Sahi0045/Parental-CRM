@@ -3,7 +3,8 @@ import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
 import { Avatar, Chip, IconButton, PageHead, Thumb, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { clients, inr, lakh, type Client } from '../data'
+import { inr, lakh } from '../data'
+import { useStore, type StoredClient } from '../store'
 import './Clients.css'
 
 type Trip = { route: string; dates: string; value: number; upcoming: boolean }
@@ -35,17 +36,35 @@ const profiles: Record<string, Profile> = {
   },
 }
 
-function profileFor(c: Client): Profile {
-  if (profiles[c.id]) return profiles[c.id]
+const monthYear = (iso: string) => {
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? 'Dec 2026' : d.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
+}
+
+function profileFor(c: StoredClient): Profile {
+  const seeded = profiles[c.id]
+  if (seeded) return c.notes ? { ...seeded, note: c.notes } : seeded
+  const where = c.city ? ` from ${c.city}` : ''
+  // Added by the user: no trip history yet, only what they typed in.
+  if (c.trips === 0) {
+    return {
+      since: monthYear(c.createdAt),
+      brought: 0,
+      trips: [],
+      note: c.notes || (c.role === 'Organiser'
+        ? `Organiser${where}. Found us via ${c.source}. No notes yet.`
+        : `Traveller${where}. Found us via ${c.source}. No notes yet.`),
+    }
+  }
   const [place, when] = c.lastTrip.split(' · ')
   const from = c.city === 'Chandigarh' ? 'Chandigarh' : 'Delhi'
   return {
     since: when && /\d{4}/.test(when) ? when : 'Nov 2026',
     brought: c.role === 'Organiser' ? c.trips * 9 : 0,
     trips: [{ route: `${from} → ${place}`, dates: when ?? '', value: c.trips > 1 ? Math.round(c.lifetime / c.trips) : c.lifetime, upcoming: /2027|Mar/.test(when ?? '') }],
-    note: c.role === 'Organiser'
+    note: c.notes || (c.role === 'Organiser'
       ? `Organiser from ${c.city}. Found us via ${c.source}. Prefers WhatsApp.`
-      : `Travelled with a group from ${c.city}. Found us via ${c.source}.`,
+      : `Travelled with a group from ${c.city}. Found us via ${c.source}.`),
   }
 }
 
@@ -54,6 +73,8 @@ type RoleFilter = 'Organiser' | 'Traveller' | null
 export default function Clients() {
   const { open } = useOverlay()
   const toast = useToast()
+  const { state } = useStore()
+  const clients = state.clients
   const [role, setRole] = useState<RoleFilter>(null)
   const [repeat, setRepeat] = useState(false)
   const [query, setQuery] = useState('')
@@ -64,12 +85,20 @@ export default function Clients() {
 
   useEffect(() => { if (searching) searchRef.current?.focus() }, [searching])
 
+  // When a client is added (store puts it first), select it so its panel shows straight away.
+  const newestId = clients[0]?.id
+  const lastNewest = useRef(newestId)
+  useEffect(() => {
+    if (newestId && newestId !== lastNewest.current) setSelectedId(newestId)
+    lastNewest.current = newestId
+  }, [newestId])
+
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const r = clients.filter((c) =>
       (!role || c.role === role) && (!repeat || c.trips > 1) && (!q || c.name.toLowerCase().includes(q)))
     return sortByValue ? [...r].sort((a, b) => b.lifetime - a.lifetime) : r
-  }, [role, repeat, query, sortByValue])
+  }, [clients, role, repeat, query, sortByValue])
 
   const selected = rows.find((c) => c.id === selectedId) ?? rows[0]
   const p = selected ? profileFor(selected) : null
@@ -121,7 +150,7 @@ export default function Clients() {
                           <Avatar name={c.name} size={40} />
                           <div>
                             <div className="t-medium">{c.name}</div>
-                            <div className="t-caption muted">{c.role} · {c.city}</div>
+                            <div className="t-caption muted">{c.city ? `${c.role} · ${c.city}` : c.role}</div>
                           </div>
                         </div>
                       </td>
@@ -147,9 +176,9 @@ export default function Clients() {
                 <Avatar name={selected.name} size={64} />
                 <div className="grow">
                   <h2 className="t-title">{selected.name}</h2>
-                  <div className="t-caption muted" style={{ marginTop: 4 }}>{selected.role} · {selected.city} · client since {p.since}</div>
+                  <div className="t-caption muted" style={{ marginTop: 4 }}>{[selected.role, selected.city, `client since ${p.since}`, selected.phone].filter(Boolean).join(' · ')}</div>
                 </div>
-                <IconButton icon="phone" label={`Call ${selected.name}`} variant="soft" onClick={() => toast(`Calling ${selected.name}…`)} />
+                <IconButton icon="phone" label={`Call ${selected.name}`} variant="soft" onClick={() => toast(`Calling ${selected.name}${selected.phone ? ` on ${selected.phone}` : ''}…`)} />
                 <IconButton icon="message" label={`Message ${selected.name} on WhatsApp`} variant="soft" onClick={() => toast(`Opened WhatsApp chat with ${selected.name.split(' ')[0]}`)} />
               </div>
 
@@ -161,6 +190,14 @@ export default function Clients() {
 
               <h3 className="t-title" style={{ marginTop: 6 }}>Trips history</h3>
               <div className="stack" style={{ gap: 12 }}>
+                {p.trips.length === 0 && (
+                  <div className="inner trip-row">
+                    <div className="grow">
+                      <div className="t-medium">No trips yet</div>
+                      <div className="t-caption muted">Add them to a squad to start their history</div>
+                    </div>
+                  </div>
+                )}
                 {p.trips.map((t) => (
                   <div key={t.route + t.dates} className="inner trip-row">
                     <Thumb size={64} />

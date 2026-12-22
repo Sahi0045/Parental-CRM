@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
 import { CardHead, Chip, IconButton, InfoRow, RefStrip, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { leads, stages, inr, type Lead, type Stage } from '../data'
+import { leads as seedLeads, stages, inr, type Stage } from '../data'
+import { useStore, type StoredLead } from '../store'
 import './LeadDetail.css'
 
 type Msg = { from: 'them' | 'us'; text: string; time: string }
@@ -53,9 +54,50 @@ const kavya: Detail = {
   price: 12999,
 }
 
+const fmtDay = (iso: string) => {
+  const d = new Date(iso)
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+const fmtWhen = (iso: string) => {
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return 'Today'
+  const today = d.toDateString() === new Date().toDateString()
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return `${today ? 'Today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${time}`
+}
+
+/* Details for a lead added in the app: built from what was typed into the form, no sample chat. */
+function detailForNew(l: StoredLead): Detail {
+  const source = l.source.startsWith('Advisor') ? 'Advisor referral' : l.source
+  const where = l.destination && l.destination !== 'Not sure yet' ? l.destination : ''
+  const created = new Date(l.createdAt)
+  return {
+    source,
+    created: fmtDay(l.createdAt),
+    sub: [`${l.kind} group${l.city ? ` from ${l.city}` : ''}`, `${l.seats} seats`, l.dates && `wants ${l.dates}`].filter(Boolean).join(' · '),
+    info: [
+      { icon: 'users', label: 'Group size', sub: `${l.seats} ${l.seats === 1 ? 'person' : 'people'}${l.seats > 1 ? ' · organiser travels free' : ''}` },
+      { icon: 'calendar', label: 'Preferred dates', sub: l.dates || 'Not set yet' },
+      { icon: 'rupee', label: 'Budget', sub: `About ${inr(Math.round(l.value / Math.max(l.seats, 1) / 500) * 500)} per person` },
+      { icon: 'pin', label: 'Starting from', sub: l.city ?? 'Not set yet' },
+      { icon: 'mountain', label: 'Wants', sub: where || 'Not sure yet' },
+      { icon: 'user', label: 'Advisor', sub: l.advisor ?? 'Not assigned yet' },
+      { icon: 'phone', label: 'WhatsApp', sub: l.phone || 'No number yet' },
+    ],
+    lastReply: 'No reply yet',
+    day: isNaN(created.getTime()) ? 'Today' : created.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
+    chat: [],
+    activity: [{ when: fmtWhen(l.createdAt), what: `Enquiry via ${source}` }],
+    next: l.next,
+    squad: `${where ? where + ' trip' : 'Republic Day Squad'} · 4 days, 3 nights`,
+    price: 12999,
+  }
+}
+
 /* Details for leads that only have a row in data.ts. */
-function detailFor(l: Lead): Detail {
+function detailFor(l: StoredLead): Detail {
   if (l.id === 'kavya-iyer') return kavya
+  if (!seedLeads.some((x) => x.id === l.id)) return detailForNew(l)
   const first = l.name.split(' ')[0]
   const source = l.source.startsWith('Advisor') ? 'Advisor referral' : l.source
   return {
@@ -98,7 +140,8 @@ const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minu
 
 export default function LeadDetail() {
   const { id = 'kavya-iyer' } = useParams()
-  const lead = leads.find((l) => l.id === id)
+  const { state } = useStore()
+  const lead = state.leads.find((l) => l.id === id)
   if (!lead) return <LeadNotFound />
   return <LeadView key={lead.id} lead={lead} />
 }
@@ -113,36 +156,53 @@ function LeadNotFound() {
   )
 }
 
-function LeadView({ lead }: { lead: Lead }) {
+function LeadView({ lead }: { lead: StoredLead }) {
   const d = detailFor(lead)
   const toast = useToast()
   const navigate = useNavigate()
+  const { actions } = useStore()
   const first = lead.name.split(' ')[0]
-  const [stage, setStage] = useState<Stage>(lead.stage)
-  const [chat, setChat] = useState<Msg[]>(d.chat)
-  const [activity, setActivity] = useState<Activity[]>(d.activity)
+  const stage = lead.stage
+  const lost = !!lead.lost
+  // The sample conversation, then every message sent from the app (saved on the lead).
+  const chat: Msg[] = [
+    ...d.chat,
+    ...(lead.messages ?? []).map((m): Msg => ({ from: m.from === 'out' ? 'us' : 'them', text: m.text, time: m.time })),
+  ]
+  // Lines logged while this page is open (stage moves, reopen); the rest is derived from the saved lead.
+  const [session, setSession] = useState<Activity[]>([])
+  const activity: Activity[] = [
+    ...d.activity,
+    ...(lead.messages?.length ? [{ when: `Last at ${lead.messages[lead.messages.length - 1].time}`, what: `${lead.messages.length} WhatsApp ${lead.messages.length === 1 ? 'message' : 'messages'} sent` }] : []),
+    ...(lead.quote ? [{ when: fmtWhen(lead.quote.sentAt), what: `Quote sent on WhatsApp · ${inr(lead.quote.total)}` }] : []),
+    ...session,
+    ...(lost && !session.some((a) => a.what === 'Marked as lost') ? [{ when: 'Earlier', what: 'Marked as lost' }] : []),
+  ]
   const [draft, setDraft] = useState('')
   const [confirmLost, setConfirmLost] = useState(false)
-  const [lost, setLost] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = chatRef.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [chat])
+  }, [chat.length])
 
   const idx = stages.indexOf(stage)
   const nextStage = stages[idx + 1] as Stage | undefined
   const quoteUrl = `/leads/${lead.id}/quote`
-  const paid = Math.max(lead.seats - 1, 1)
-  const total = paid * d.price
+  const price = lead.quote?.pricePerPerson ?? d.price
+  const seats = lead.quote?.seats ?? lead.seats
+  const paid = Math.max(seats - 1, 1)
+  const total = lead.quote?.total ?? paid * price
+  const seed = seedLeads.find((l) => l.id === lead.id)
+  const nextStep = seed && lead.next === seed.next ? d.next : lead.next
 
-  const log = (what: string) => setActivity((a) => [...a, { when: `Today · ${now()}`, what }])
+  const log = (what: string) => setSession((a) => [...a, { when: `Today · ${now()}`, what }])
 
   const goTo = (s: Stage) => {
     if (s === stage || lost) return
-    setStage(s)
+    actions.moveLead(lead.id, s)
     log(`Moved to ${s}`)
     toast(`Moved ${lead.name} to ${s}`)
   }
@@ -151,7 +211,7 @@ function LeadView({ lead }: { lead: Lead }) {
     e?.preventDefault()
     const text = draft.trim()
     if (!text) { inputRef.current?.focus(); return }
-    setChat((c) => [...c, { from: 'us', text, time: now() }])
+    actions.sendMessage(lead.id, text)
     setDraft('')
     inputRef.current?.focus()
   }
@@ -163,7 +223,7 @@ function LeadView({ lead }: { lead: Lead }) {
 
   const markLost = () => {
     setConfirmLost(false)
-    setLost(true)
+    actions.updateLead(lead.id, { lost: true })
     log('Marked as lost')
     toast(`${lead.name} marked as lost`)
   }
@@ -186,7 +246,7 @@ function LeadView({ lead }: { lead: Lead }) {
         </div>
         <div className="actions">
           {lost ? (
-            <Chip onClick={() => { setLost(false); log('Reopened'); toast(`${lead.name} reopened`) }}>Reopen lead</Chip>
+            <Chip onClick={() => { actions.updateLead(lead.id, { lost: false }); log('Reopened'); toast(`${lead.name} reopened`) }}>Reopen lead</Chip>
           ) : (
             <Chip onClick={() => setConfirmLost(true)}>Mark as lost</Chip>
           )}
@@ -267,15 +327,15 @@ function LeadView({ lead }: { lead: Lead }) {
             <div className="stack md" style={{ marginTop: 18 }}>
               <div className="row between">
                 <div><div>Seats</div><div className="t-caption muted">Organiser travels free</div></div>
-                <span className="num">{lead.seats}</span>
+                <span className="num">{seats}</span>
               </div>
               <div className="row between">
                 <div><div>Price per person</div><div className="t-caption ember">Draft · cost it before quoting</div></div>
-                <span className="num">{inr(d.price)}</span>
+                <span className="num">{inr(price)}</span>
               </div>
               <div className="row between">
                 <div>Paid seats</div>
-                <span className="num">{paid} × {inr(d.price)}</span>
+                <span className="num">{paid} × {inr(price)}</span>
               </div>
               <hr className="divider" />
               <div className="row between" style={{ alignItems: 'flex-end' }}>
@@ -300,7 +360,7 @@ function LeadView({ lead }: { lead: Lead }) {
                 <li className="next">
                   <span className="tl-dot" />
                   <div className="t-caption muted">Today · 10:30</div>
-                  <Link to={quoteUrl} className="teal t-medium">{d.next}</Link>
+                  <Link to={quoteUrl} className="teal t-medium">{nextStep}</Link>
                 </li>
               )}
             </ol>

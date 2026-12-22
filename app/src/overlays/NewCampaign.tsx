@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Modal, useToast } from '../components/overlay'
 import { Icon, type IconName } from '../components/Icon'
 import { Chip, Field, cx } from '../components/ui'
-import { inr, squads } from '../data'
+import { useNavigate } from 'react-router-dom'
+import { inr } from '../data'
+import { useStore } from '../store'
 
 const channels: { name: string; icon: IconName }[] = [
   { name: 'Phone', icon: 'phone' },
@@ -15,12 +17,15 @@ const grid2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(2
 
 export default function NewCampaign({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const navigate = useNavigate()
+  const { state, actions } = useStore()
+  const squads = state.squads
   const [name, setName] = useState('')
   const [goal, setGoal] = useState('3 groups booked')
   const [from, setFrom] = useState('2026-12-28')
   const [to, setTo] = useState('2027-01-26')
   const [picked, setPicked] = useState<string[]>(['Phone', 'WhatsApp'])
-  const [offer, setOffer] = useState(squads[1].id)
+  const [offer, setOffer] = useState(squads[1]?.id ?? squads[0]?.id ?? '')
   const [calls, setCalls] = useState(75)
   const [messages, setMessages] = useState(60)
   const [error, setError] = useState('')
@@ -33,8 +38,13 @@ export default function NewCampaign({ onClose }: { onClose: () => void }) {
     if (!name.trim()) return setError('Name the campaign.')
     if (!from || !to || days < 1) return setError('The end date must be after the start date.')
     if (picked.length === 0) return setError('Pick at least one channel.')
+    const c = actions.addCampaign({
+      name: name.trim(), goal: goal.trim(), from, to, channels: picked,
+      offer: offer || undefined, callsPerWeek: calls, messagesPerWeek: messages,
+    })
     toast(`Campaign “${name.trim()}” created · ${days} days`)
-    onClose()
+    // Navigating replaces the URL (dropping ?modal=), which closes this overlay and selects the campaign.
+    navigate(`/campaigns?c=${encodeURIComponent(c.id)}`)
   }
 
   return (

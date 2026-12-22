@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { TopNav } from '../components/Shell'
 import { ArrowButton, CardHead, Chip, IconButton, PageHead, Ticks, cx } from '../components/ui'
 import { useOverlay } from '../components/overlay'
-import { posts, weekDays, type PostType } from '../data'
+import { weekDays, type PostType } from '../data'
+import { useStore } from '../store'
 import './Content.css'
 
 type Account = 'jetsetterss' | 'advisors'
@@ -24,15 +25,18 @@ const themes = ['Hills in winter', 'Meet the host', 'Price breakdowns', 'Advisor
 const TODAY = 25
 
 /* Post card: gradient teal thumbnail for Reel / Carousel, light hatch-blue for Story. Also used by the Plan a post preview. */
-export function PostCard({ type, title, onClick, label, className }: {
-  type: PostType; title: string; onClick?: () => void; label?: string; className?: string
+export function PostCard({ type, title, onClick, label, className, draft }: {
+  type: PostType; title: string; onClick?: () => void; label?: string; className?: string; draft?: boolean
 }) {
   const body = (
     <>
       <span className={cx('post-thumb', type === 'Story' && 'story')}>
         <span className="post-type">{type}</span>
       </span>
-      <span className="post-title">{title || 'Untitled post'}</span>
+      <span className="post-title">
+        {draft && <span className="muted" style={{ display: 'block', fontSize: 11, marginBottom: 2 }}>Draft</span>}
+        {title || 'Untitled post'}
+      </span>
     </>
   )
   if (!onClick) return <div className={cx('post-card', className)}>{body}</div>
@@ -45,13 +49,14 @@ export function PostCard({ type, title, onClick, label, className }: {
 
 export default function Content() {
   const { open } = useOverlay()
+  const { state } = useStore()
   const [filter, setFilter] = useState<Filter>('both')
   const rows = accounts.filter((a) => filter === 'both' || a.key === filter)
 
-  const visible = rows.flatMap((r) => posts[r.key])
+  const inWeek = state.posts.filter((p) => weekDays.some((w) => w.n === p.day))
+  const visible = inWeek.filter((p) => rows.some((r) => r.key === p.account))
   const reels = visible.filter((p) => p.type === 'Reel').length
-  // Figma copy for both accounts; counted from the plan for a single account.
-  const summary = filter === 'both' ? '14 posts planned · 9 Reels' : `${visible.length} posts planned · ${reels} Reels`
+  const summary = `${visible.length} posts planned · ${reels} Reels`
 
   return (
     <>
@@ -93,16 +98,23 @@ export default function Content() {
                     <div className="t-medium acct-handle">{r.handle}</div>
                     <div className="t-caption muted">{r.role}</div>
                   </div>
-                  {posts[r.key].map((p, i) => (
-                    <div key={i} role="cell">
-                      <PostCard
-                        type={p.type}
-                        title={p.title}
-                        label={`${weekDays[i].d} ${weekDays[i].n}, ${r.handle}: ${p.type}, ${p.title}. Edit post`}
-                        onClick={() => open('plan-post', { account: r.key, day: String(weekDays[i].n), type: p.type, title: p.title })}
-                      />
-                    </div>
-                  ))}
+                  {weekDays.map((w) => {
+                    const dayPosts = inWeek.filter((p) => p.account === r.key && p.day === w.n)
+                    return (
+                      <div key={w.n} role="cell" style={dayPosts.length > 1 ? { display: 'flex', flexDirection: 'column', gap: 8 } : undefined}>
+                        {dayPosts.map((p) => (
+                          <PostCard
+                            key={p.id}
+                            type={p.type}
+                            title={p.title}
+                            draft={p.status === 'draft'}
+                            label={`${w.d} ${w.n}, ${r.handle}: ${p.type}, ${p.title}${p.status === 'draft' ? ' (draft)' : ''}. Edit post`}
+                            onClick={() => open('plan-post', { postId: p.id, account: r.key, day: String(w.n), type: p.type, title: p.title })}
+                          />
+                        ))}
+                      </div>
+                    )
+                  })}
                 </div>
               ))}
             </div>

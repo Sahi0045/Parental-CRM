@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { leads as seedLeads, stages, stageColor, stageTotals, inr, type Lead, type Stage } from '../data'
+import { stages, stageColor, inr, type Stage } from '../data'
+import { useStore, stageTotal, type StoredLead } from '../store'
 import './Leads.css'
 
 /* Filter metadata that data.ts doesn't carry: trip destination and the month the enquiry came in. */
@@ -17,21 +18,25 @@ const thisMonth = new Set(['kavya-iyer', 'harsh-vardhan', 'simran-gill', 'ritesh
 
 const filters = ['Shimla', 'College', 'This month'] as const
 type Filter = (typeof filters)[number]
-const matches: Record<Filter, (l: Lead) => boolean> = {
-  Shimla: (l) => destination[l.id] === 'Shimla',
+const sameMonth = (iso: string) => {
+  const d = new Date(iso), n = new Date()
+  return !isNaN(d.getTime()) && d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth()
+}
+const matches: Record<Filter, (l: StoredLead) => boolean> = {
+  Shimla: (l) => /shimla/i.test(l.destination ?? destination[l.id] ?? ''),
   College: (l) => /college/i.test(l.kind),
-  'This month': (l) => thisMonth.has(l.id),
+  // Seed leads carry the Figma "this month" set; anything added since counts by its created date.
+  'This month': (l) => thisMonth.has(l.id) || (!(l.id in destination) && sameMonth(l.createdAt)),
 }
 
-// Base pipeline value per stage (in lakh), from the Figma totals.
-const baseLakh = (s: Stage) => parseFloat(stageTotals[s].value.replace(/[₹L]/g, ''))
 const fmtLakh = (n: number) => '₹' + n.toFixed(1).replace(/\.0$/, '') + 'L'
 
 export default function Leads() {
   const { open } = useOverlay()
   const toast = useToast()
   const navigate = useNavigate()
-  const [items, setItems] = useState<Lead[]>(seedLeads)
+  const { state, actions } = useStore()
+  const items = useMemo(() => state.leads.filter((l) => !l.lost), [state.leads])
   const [active, setActive] = useState<Set<Filter>>(new Set())
   const [showFilters, setShowFilters] = useState(true)
   const [selected, setSelected] = useState('kavya-iyer')
@@ -50,29 +55,20 @@ export default function Leads() {
   )
   const filtering = active.size > 0
 
-  // Column count and value: Figma totals, adjusted by cards moved in or out of the column.
+  // Column count and value come straight from the saved leads (or the filtered ones).
+  const columnTotals = (s: Stage) => stageTotal(filtering ? visible : items, s)
   const columnMeta = (s: Stage) => {
-    const now = items.filter((l) => l.stage === s)
-    if (filtering) {
-      const shown = visible.filter((l) => l.stage === s)
-      return { count: shown.length, value: fmtLakh(shown.reduce((a, l) => a + l.value, 0) / 1e5) }
-    }
-    const seed = seedLeads.filter((l) => l.stage === s)
-    const dCount = now.length - seed.length
-    const dValue = (now.reduce((a, l) => a + l.value, 0) - seed.reduce((a, l) => a + l.value, 0)) / 1e5
-    return { count: stageTotals[s].count + dCount, value: fmtLakh(Math.max(0, baseLakh(s) + dValue)) }
+    const t = columnTotals(s)
+    return { count: t.count, value: fmtLakh(t.value / 1e5) }
   }
 
-  const totalOpen = stages.reduce((a, s) => a + columnMeta(s).count, 0)
-  const totalValue = stages.reduce((a, s) => a + parseFloat(columnMeta(s).value.replace(/[₹L]/g, '')), 0)
+  const totalOpen = stages.reduce((a, s) => a + columnTotals(s).count, 0)
+  const totalValue = stages.reduce((a, s) => a + columnTotals(s).value, 0) / 1e5
 
   const move = (id: string, to: Stage) => {
     const lead = items.find((l) => l.id === id)
     if (!lead || lead.stage === to) return
-    setItems((prev) => {
-      const rest = prev.filter((l) => l.id !== id)
-      return [...rest, { ...lead, stage: to }]
-    })
+    actions.moveLead(id, to)
     setSelected(id)
     toast(`Moved ${lead.name} to ${to}`)
   }

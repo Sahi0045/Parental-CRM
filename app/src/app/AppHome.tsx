@@ -2,18 +2,23 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { ArrowButton, Avatar, Chip, IconButton } from '../components/ui'
 import { useToast } from '../components/overlay'
+import { useStore } from '../store'
 import { PhoneShell, Ruler } from './PhoneShell'
 
 /* Earnings ruler rhythm from the Figma frame: uneven tall/short ticks. */
 const earnHeights = [1, 0.62, 0.75, 1, 0.58, 0.82, 0.66, 1, 0.6, 0.78, 0.92, 0.64, 0.7, 1, 0.6]
 
-const calls = [
-  { name: 'Kavya Iyer', sub: 'College trip · 10 people · 10:30' },
-  { name: 'Tara Joshi', sub: 'Deposit due · Republic Day · 12:00' },
-]
-
 export default function AppHome() {
   const toast = useToast()
+  const { state } = useStore()
+  // Meera's open leads that still need a call: new, contacted, or waiting on a quote she sent.
+  const calls = state.leads
+    .filter((l) => l.advisor === 'Meera Joshi' && !l.lost && (l.stage === 'New enquiry' || l.stage === 'Contacted' || (l.quote && l.stage === 'Quote sent')))
+    .slice(0, 3)
+    .map((l) => ({
+      id: l.id, name: l.name, phone: l.phone,
+      sub: `${l.kind} · ${l.seats} ${l.seats === 1 ? 'person' : 'people'} · ${l.next.replace(/^Call\s+/i, '')}`,
+    }))
   return (
     <PhoneShell>
       <header className="app-head">
@@ -58,13 +63,13 @@ export default function AppHome() {
 
       <h2 className="app-section-title">Leads to call today</h2>
       {calls.map((c) => (
-        <div key={c.name} className="app-row-card">
+        <div key={c.id} className="app-row-card">
           <Avatar name={c.name} size={40} />
           <div className="grow">
             <div className="t-medium ellipsis">{c.name}</div>
             <div className="t-caption muted ellipsis">{c.sub}</div>
           </div>
-          <a className="round-link" href="tel:+910000000000" aria-label={`Call ${c.name}`} title={`Call ${c.name}`}>
+          <a className="round-link" href={`tel:${c.phone ? c.phone.replace(/[^\d+]/g, '') : '+910000000000'}`} aria-label={`Call ${c.name}`} title={`Call ${c.name}`}>
             <Icon name="phone" size={20} />
           </a>
         </div>

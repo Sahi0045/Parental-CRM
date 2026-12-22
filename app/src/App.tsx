@@ -1,6 +1,7 @@
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { ToastProvider } from './components/overlay'
+import { StoreProvider } from './store'
 import { OverlayHost } from './overlays/registry'
 import Today from './screens/Today'
 import Squads from './screens/Squads'
@@ -59,8 +60,10 @@ const router = createBrowserRouter([
 
 export default function App() {
   return (
-    <ToastProvider>
-      <RouterProvider router={router} />
-    </ToastProvider>
+    <StoreProvider>
+      <ToastProvider>
+        <RouterProvider router={router} />
+      </ToastProvider>
+    </StoreProvider>
   )
 }

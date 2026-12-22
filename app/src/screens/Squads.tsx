@@ -4,7 +4,8 @@ import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
 import { Avatar, Chip, IconButton, Kpi, PageHead, Thumb, cx } from '../components/ui'
 import { useOverlay } from '../components/overlay'
-import { inr, squads, type Squad, type SquadStatus } from '../data'
+import { inr, type Squad, type SquadStatus } from '../data'
+import { useStore } from '../store'
 import './Squads.css'
 
 /* Trip type, read from the squad's name (the Figma sub-line). */
@@ -17,14 +18,14 @@ function tripType(s: Squad) {
 }
 const tripTypes = ['Shimla Squad', 'Office offsite', 'Pilgrimage', 'College trip']
 const statuses: SquadStatus[] = ['Travelling', 'Confirmed', 'Quote sent', 'Filling', 'Enquiring', 'Travelled']
-const hosts = Array.from(new Set(squads.map((s) => s.host)))
 const months = ['Dec', 'Jan', 'Feb', 'Mar']
 /* "Shimla +1": Shimla and the one other hill stop we run, Kasauli */
 const shimlaPlusOne = ['Shimla', 'Kasauli']
 
 /* Season totals from the Figma file (the table lists the open groups only). */
-const kpis = [
-  { label: 'Total groups', value: '26', sub: 'this season', status: '' },
+const SEED_SQUADS = 7
+const kpiList = (created: number) => [
+  { label: 'Total groups', value: String(26 + created), sub: 'this season', status: '' },
   { label: 'Enquiring', value: '11', sub: '46% of groups', status: 'Enquiring' },
   { label: 'Confirmed', value: '9', sub: '38% of groups', status: 'Confirmed' },
   { label: 'Travelled', value: '4', sub: '17% of groups', status: 'Travelled' },
@@ -78,6 +79,10 @@ function FilterMenu({ label, value, options, onChange }: {
 
 export default function Squads() {
   const { open } = useOverlay()
+  const { state } = useStore()
+  const squads = state.squads
+  const hosts = useMemo(() => Array.from(new Set(squads.map((s) => s.host))), [squads])
+  const kpis = kpiList(Math.max(0, squads.length - SEED_SQUADS))
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [showSearch, setShowSearch] = useState(!!params.get('q'))
@@ -114,7 +119,7 @@ export default function Squads() {
     if (f.month && !s.dates.endsWith(f.month)) return false
     if (f.hills && !shimlaPlusOne.includes(s.to)) return false
     return true
-  }), [f.q, f.trip, f.host, f.status, f.month, f.hills])
+  }), [squads, f.q, f.trip, f.host, f.status, f.month, f.hills])
 
   const filtered = !!(f.q || f.trip || f.host || f.status || f.month || f.hills)
 

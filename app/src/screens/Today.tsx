@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { CardHead, Chip, HatchBar, IconButton, Kpi, PageHead, Ticks } from '../components/ui'
 import { useOverlay } from '../components/overlay'
 import { followUps } from '../data'
+import { useStore } from '../store'
 import './Today.css'
 
 /* Season seats gauge: a 270° arc with an outer tick ring, as in the Figma file. */
@@ -52,13 +53,21 @@ const days = [
 
 export default function Today() {
   const { open } = useOverlay()
+  const { state } = useStore()
+  // Leads added in the app (not in the sample data) count on top of the designed figures
+  const added = state.leads.filter((l) => !l.createdAt.startsWith('2026-12-20T09:00'))
+  const newLeads = 48 + added.length
+  const fresh = added.filter((l) => !l.lost && (l.stage === 'New enquiry' || l.stage === 'Contacted'))
+    .map((l) => ({ name: l.name, what: l.next || `${l.kind} · ${l.seats} seats`, time: 'New', icon: 'message' as const, lead: l.id }))
+  const dueToday = 11 + fresh.length
+  const follow = [...fresh, ...followUps].slice(0, 4)
   const peak = Math.max(...days.map((d) => d.v))
   return (
     <>
       <TopNav />
       <PageHead
         title="Good morning, Jetsetterss"
-        sub="Sunday, 20 December · 3 Shimla Squads open · 11 follow-ups due"
+        sub={`Sunday, 20 December · 3 Shimla Squads open · ${dueToday} follow-ups due`}
         actions={<>
           <IconButton icon="search" label="Search" onClick={() => open('search')} />
           <IconButton icon="sliders" label="Customise dashboard" to="/settings" />
@@ -99,7 +108,7 @@ export default function Today() {
         {/* Column B */}
         <div className="stack">
           <div className="today-kpis">
-            <Kpi big label="New leads" value="48" sub="this week · +12 vs last" to="/leads" />
+            <Kpi big label="New leads" value={String(newLeads)} sub={`this week · +${12 + added.length} vs last`} to="/leads" />
             <Kpi big label="Booked" value="₹14.2L" sub="1–20 Dec · ↑ 9% vs Nov" to="/squads" />
           </div>
           <section className="card grow" style={{ display: 'flex', flexDirection: 'column' }}>
@@ -126,9 +135,9 @@ export default function Today() {
         {/* Column C */}
         <div className="stack">
           <section className="card">
-            <CardHead title="Follow-ups" sub="11 due today" to="/leads" />
+            <CardHead title="Follow-ups" sub={`${dueToday} due today`} to="/leads" />
             <div className="stack" style={{ marginTop: 18, gap: 4 }}>
-              {followUps.map((f) => (
+              {follow.map((f) => (
                 <Link key={f.name} to={`/leads/${f.lead}`} className="follow">
                   <span className="icon-btn soft"><Icon name={f.icon} /></span>
                   <span className="grow">

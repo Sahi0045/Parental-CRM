@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
 import { team } from '../data'
+import { useStore } from '../store'
 import './Settings.css'
 
 /* ---------- local Toggle switch ---------- */
@@ -80,40 +81,58 @@ type NotifyKey = (typeof notifyRows)[number]['key']
 
 const ordinal = (n: number) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th')
 
+/* Read a saved setting, falling back to the default when it is missing or the wrong shape. */
+function saved<T>(settings: Record<string, unknown>, key: string, fallback: T): T {
+  const v = settings[key]
+  if (v === undefined || v === null) return fallback
+  if (Array.isArray(fallback)) return (Array.isArray(v) ? v : fallback) as T
+  if (typeof fallback === 'object') return (typeof v === 'object' && !Array.isArray(v) ? { ...fallback, ...(v as object) } : fallback) as T
+  return (typeof v === typeof fallback ? v : fallback) as T
+}
+
+/* Remounts the form after "Reset sample data" so every field re-reads the store. */
 export default function Settings() {
+  const [gen, setGen] = useState(0)
+  return <SettingsForm key={gen} onReset={() => setGen((g) => g + 1)} />
+}
+
+function SettingsForm({ onReset }: { onReset: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
+  const { state, actions } = useStore()
+  const st = state.settings
   const [dirty, setDirty] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setDirty(true) }
 
   // business
-  const [biz, setBiz] = useState('Jetsetterss')
-  const [waNumber, setWaNumber] = useState('+91 98100 42424')
-  const [igMain, setIgMain] = useState('@jetsetterss')
-  const [igAdv, setIgAdv] = useState('@jetsetterss.advisors')
+  const [biz, setBiz] = useState(() => saved(st, 'biz', 'Jetsetterss'))
+  const [waNumber, setWaNumber] = useState(() => saved(st, 'waNumber', '+91 98100 42424'))
+  const [igMain, setIgMain] = useState(() => saved(st, 'igMain', '@jetsetterss'))
+  const [igAdv, setIgAdv] = useState(() => saved(st, 'igAdv', '@jetsetterss.advisors'))
 
   // team
-  const [members, setMembers] = useState<Member[]>(initialTeam)
+  const [members, setMembers] = useState<Member[]>(() => saved(st, 'members', initialTeam))
   const [inviting, setInviting] = useState(false)
   const [newName, setNewName] = useState('')
   const [newEmail, setNewEmail] = useState('')
   const [newRole, setNewRole] = useState<Role>('Sales')
 
   // programme
-  const [shareMin, setShareMin] = useState('70')
-  const [shareMax, setShareMax] = useState('80')
-  const [seatBonus, setSeatBonus] = useState('1,000')
-  const [payoutDay, setPayoutDay] = useState(5)
+  const [shareMin, setShareMin] = useState(() => saved(st, 'shareMin', '70'))
+  const [shareMax, setShareMax] = useState(() => saved(st, 'shareMax', '80'))
+  const [seatBonus, setSeatBonus] = useState(() => saved(st, 'seatBonus', '1,000'))
+  const [payoutDay, setPayoutDay] = useState(() => saved(st, 'payoutDay', 5))
 
   // squads
-  const [deposit, setDeposit] = useState('9,750')
-  const [balanceDays, setBalanceDays] = useState('14')
+  const [deposit, setDeposit] = useState(() => saved(st, 'deposit', '9,750'))
+  const [balanceDays, setBalanceDays] = useState(() => saved(st, 'balanceDays', '14'))
 
   // notifications
-  const [notify, setNotify] = useState<Record<NotifyKey, boolean>>({ leads: true, payments: true, advisors: true, content: false })
+  const [notify, setNotify] = useState<Record<NotifyKey, boolean>>(() => saved(st, 'notify', { leads: true, payments: true, advisors: true, content: false }))
 
   // channels
-  const [channels, setChannels] = useState<Channel[]>(initialChannels)
+  const [channels, setChannels] = useState<Channel[]>(() => saved(st, 'channels', initialChannels))
 
   const shareErr = (() => {
     const a = Number(shareMin), b = Number(shareMax)
@@ -124,6 +143,7 @@ export default function Settings() {
 
   const save = () => {
     if (shareErr) { toast('Check the advisor share before saving'); return }
+    actions.saveSettings({ biz, waNumber, igMain, igAdv, members, shareMin, shareMax, seatBonus, payoutDay, deposit, balanceDays, notify, channels })
     setDirty(false)
     toast('Settings saved')
   }
@@ -152,6 +172,7 @@ export default function Settings() {
     if (!c) return
     const next: Channel['state'] = c.state === 'off' ? (c.key === 'email' ? 'warming' : 'connected') : 'off'
     setChannels((cs) => cs.map((x) => (x.key === key ? { ...x, state: next } : x)))
+    setDirty(true)
     toast(next === 'off' ? `${c.name} disconnected` : `${c.name} connected`)
   }
 
@@ -276,6 +297,23 @@ export default function Settings() {
               </li>
             ))}
           </ul>
+        </Section>
+
+        <Section title="Data" sub="Saved in this browser">
+          {confirmReset ? (
+            <div className="stack sm" role="alert">
+              <p style={{ margin: 0 }}>Replace everything you’ve added or changed (leads, squads, posts, campaigns, invites, notifications and settings) with the sample data? This can’t be undone.</p>
+              <div className="row wrap" style={{ gap: 8 }}>
+                <Chip size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>Cancel</Chip>
+                <Chip size="sm" variant="primary" onClick={() => { actions.reset(); toast('Sample data restored'); onReset() }}>Yes, reset</Chip>
+              </div>
+            </div>
+          ) : (
+            <div className="row between wrap" style={{ gap: 12 }}>
+              <span className="t-caption muted">Start again from the sample leads, squads and posts.</span>
+              <Chip size="sm" variant="soft" onClick={() => setConfirmReset(true)}>Reset sample data</Chip>
+            </div>
+          )}
         </Section>
       </div>
 

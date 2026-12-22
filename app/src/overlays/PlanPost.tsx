@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Modal, useToast } from '../components/overlay'
 import { Chip, ChoiceGroup, Field, cx } from '../components/ui'
-import { squads, weekDays, type PostType } from '../data'
+import { weekDays, type PostType } from '../data'
+import { useStore } from '../store'
 import { PostCard } from '../screens/Content'
 import './PlanPost.css'
 
@@ -13,25 +14,32 @@ const themes = ['Hills in winter', 'Meet the host', 'Price breakdowns', 'Advisor
 const MAX_CAPTION = 2200
 
 // Content screen passes these to prefill the form; they are removed again on close.
-const PREFILL_KEYS = ['account', 'day', 'type', 'title', 'theme']
+const PREFILL_KEYS = ['account', 'day', 'type', 'title', 'theme', 'postId']
 
 // Closes itself (rather than via onClose) so the prefill params leave the URL too.
 export default function PlanPost(_props: { onClose: () => void }) {
   const [params, setParams] = useSearchParams()
   const toast = useToast()
+  const { state, actions } = useStore()
+  const squads = state.squads
 
-  const initDay = Number(params.get('day'))
-  const initType = params.get('type') as PostType | null
-  const initTheme = params.get('theme')
+  // Editing an existing post: its saved values win over the URL prefill.
+  const postId = params.get('postId')
+  const existing = postId ? state.posts.find((p) => p.id === postId) : undefined
 
-  const [account, setAccount] = useState<AccountLabel>(params.get('account') === 'advisors' ? '@jetsetterss.advisors' : '@jetsetterss')
+  const initDay = existing?.day ?? Number(params.get('day'))
+  const initType = (existing?.type ?? params.get('type')) as PostType | null
+  const initTheme = existing?.theme ?? params.get('theme')
+  const initAccount = existing?.account ?? params.get('account')
+
+  const [account, setAccount] = useState<AccountLabel>(initAccount === 'advisors' ? '@jetsetterss.advisors' : '@jetsetterss')
   const [format, setFormat] = useState<PostType>(initType && (formats as readonly string[]).includes(initType) ? initType : 'Reel')
-  const [title, setTitle] = useState(params.get('title') ?? '')
+  const [title, setTitle] = useState(existing?.title ?? params.get('title') ?? '')
   const [day, setDay] = useState<number>(weekDays.some((w) => w.n === initDay) ? initDay : 25)
-  const [time, setTime] = useState('18:30')
+  const [time, setTime] = useState(existing?.time ?? '18:30')
   const [theme, setTheme] = useState<string | null>(initTheme && (themes as readonly string[]).includes(initTheme) ? initTheme : null)
-  const [caption, setCaption] = useState('')
-  const [squad, setSquad] = useState('')
+  const [caption, setCaption] = useState(existing?.caption ?? '')
+  const [squad, setSquad] = useState(existing?.squadId ?? '')
   const [error, setError] = useState('')
 
   const close = () => {
@@ -47,6 +55,14 @@ export default function PlanPost(_props: { onClose: () => void }) {
 
   const submit = (draft: boolean) => {
     if (!title.trim()) { setError('Give the post a title.'); return }
+    const post = {
+      account: account === '@jetsetterss.advisors' ? 'advisors' as const : 'jetsetterss' as const,
+      day, type: format, title: title.trim(), time,
+      theme: theme ?? undefined, caption: caption || undefined, squadId: squad || undefined,
+      status: draft ? 'draft' as const : 'scheduled' as const,
+    }
+    if (existing) actions.updatePost(existing.id, post)
+    else actions.addPost(post)
     toast(draft
       ? `Draft saved: “${title.trim()}”`
       : `${format} scheduled for ${dayLabel}, ${time} on ${account}`)

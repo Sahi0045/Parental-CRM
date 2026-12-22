@@ -3,7 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Avatar, CardHead, Chip, IconButton, Kpi, Thumb, Ticks, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { academyModules, advisors, inr, squads } from '../data'
+import { academyModules, advisors, inr } from '../data'
+import { useStore } from '../store'
 import './AdvisorProfile.css'
 
 const k = (n: number) => '₹' + (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K'
@@ -41,6 +42,7 @@ export default function AdvisorProfile() {
   const a = advisors.find((x) => x.id === id)
   const { open } = useOverlay()
   const toast = useToast()
+  const { state } = useStore()
   const [sel, setSel] = useState(meeraMonths.length - 1)
   const [nudged, setNudged] = useState<string[]>([])
 
@@ -64,7 +66,7 @@ export default function AdvisorProfile() {
   const paid = a.earned - payout
   const progress = academyProgress[a.id] ?? [0, 0, 0, 0]
   const done = progress.filter((p) => p >= 100).length
-  const hosted = squads.filter((s) => s.host === a.name)
+  const hosted = state.squads.filter((s) => s.host === a.name)
   const extras = extraTrips[a.id] ?? []
   const ltb = leadToBooking[a.id] ?? 0
 

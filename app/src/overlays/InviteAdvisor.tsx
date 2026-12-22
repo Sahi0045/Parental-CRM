@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Modal, useToast } from '../components/overlay'
 import { ChoiceGroup, Chip, Field, IconButton } from '../components/ui'
+import { useStore } from '../store'
 
 const niches = ['College groups', 'Office offsites', 'Family trips', 'Pilgrimage', 'Friends trips', 'Honeymoon'] as const
 type Niche = (typeof niches)[number]
@@ -10,6 +11,7 @@ const digits = (s: string) => s.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
 
 export default function InviteAdvisor({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const { actions } = useStore()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [city, setCity] = useState('')
@@ -26,6 +28,7 @@ export default function InviteAdvisor({ onClose }: { onClose: () => void }) {
     e?.preventDefault()
     setTried(true)
     if (nameErr || phoneErr) return
+    actions.addInvite({ source: 'invite', name: name.trim(), phone: phone.trim(), city: city.trim(), niche })
     toast(`Invite sent to ${name.trim()} on WhatsApp`)
     onClose()
   }

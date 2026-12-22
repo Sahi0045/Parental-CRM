@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Modal, useToast } from '../components/overlay'
 import { ChoiceGroup, Chip, Field, Stepper } from '../components/ui'
 import { advisors } from '../data'
+import { useStore } from '../store'
 
 const groupTypes = ['College', 'Friends', 'Office', 'Family', 'Pilgrimage'] as const
 const destinations = ['Shimla', 'Manali', 'Kasauli', 'Haridwar', 'Not sure yet'] as const
@@ -11,6 +12,7 @@ const digits = (s: string) => s.replace(/\D/g, '')
 
 export default function NewLead({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const { actions } = useStore()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [type, setType] = useState<(typeof groupTypes)[number]>('College')
@@ -29,6 +31,26 @@ export default function NewLead({ onClose }: { onClose: () => void }) {
     setTried(true)
     if (nameErr || phoneErr) return
     const first = name.trim().split(/\s+/)[0]
+    const adv = advisors.find((a) => a.id === advisor)
+    const newLead = actions.addLead({
+      name: name.trim(),
+      phone: phone.trim(),
+      groupType: type,
+      kind: type,
+      seats: size,
+      dates: dates.trim() || undefined,
+      destination: dest,
+      source,
+      advisor: adv?.name,
+      city: adv?.city,
+      value: size * 12999,
+      next: hello ? 'Wait for their reply' : 'Say hello on WhatsApp',
+      stage: 'New enquiry',
+    })
+    if (hello) {
+      const where = dest === 'Not sure yet' ? 'your group trip' : `your ${dest} trip`
+      actions.sendMessage(newLead.id, `Hi ${first}! Thanks for reaching out to Jetsetterss. I’d love to help plan ${where} for your group of ${size}. When’s a good time for a quick call?`)
+    }
     toast(hello ? `Lead saved · WhatsApp hello sent to ${first}` : `${name.trim()} added to New enquiry`)
     onClose()
   }

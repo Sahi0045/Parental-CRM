@@ -4,6 +4,7 @@ import { Avatar, Chip, cx } from './ui'
 import { useOverlay } from './overlay'
 import { OverlayHost } from '../overlays/registry'
 import { team } from '../data'
+import { useStore, unreadCount } from '../store'
 
 const rail: { to: string; icon: IconName; label: string; match: string[] }[] = [
   { to: '/', icon: 'grid', label: 'Dashboard', match: ['/'] },
@@ -30,6 +31,8 @@ function isActive(path: string, match: string[]) {
 export function Rail() {
   const { pathname } = useLocation()
   const { open, current } = useOverlay()
+  const { state } = useStore()
+  const unread = unreadCount(state)
   return (
     <nav className="rail" aria-label="Main">
       <NavLink to="/" className="logo" aria-label="Jetsetterss home">
@@ -42,9 +45,9 @@ export function Rail() {
         </NavLink>
       ))}
       <span className="spacer-sm" />
-      <button className={cx('icon-btn', current === 'notifications' && 'active')} aria-label="Notifications" title="Notifications"
+      <button className={cx('icon-btn', current === 'notifications' && 'active')} aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'} title="Notifications"
         onClick={() => open('notifications')} style={{ position: 'relative' }}>
-        <Icon name="bell" /><span className="dot" />
+        <Icon name="bell" />{unread > 0 && <span className="dot" />}
       </button>
       <NavLink to="/settings" aria-label="Settings" title="Settings"
         className={({ isActive: a }) => cx('icon-btn', a && 'active')} style={{ marginTop: 'auto' }}>

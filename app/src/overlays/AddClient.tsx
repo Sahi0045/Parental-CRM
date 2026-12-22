@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Modal, useToast } from '../components/overlay'
 import { ChoiceGroup, Chip, Field } from '../components/ui'
+import { useStore } from '../store'
 
 const roles = ['Organiser', 'Traveller'] as const
 const sources = ['WhatsApp', 'Instagram', 'Phone', 'Referral', 'Advisor', 'Squad'] as const
 
 export default function AddClient({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const { actions } = useStore()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [city, setCity] = useState('')
@@ -22,6 +24,7 @@ export default function AddClient({ onClose }: { onClose: () => void }) {
     e?.preventDefault()
     setTried(true)
     if (nameErr || phoneErr) return
+    actions.addClient({ name: name.trim(), phone: phone.trim(), city: city.trim(), role, source, notes: notes.trim() || undefined })
     toast(`${name.trim()} added to clients`)
     onClose()
   }

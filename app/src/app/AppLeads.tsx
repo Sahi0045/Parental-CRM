@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
 import { Avatar, Chip, Field, IconButton, Stepper, Tag } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { inr, leads as allLeads, stages, type Stage } from '../data'
+import { inr, leads as seedLeads, stages, type Stage } from '../data'
+import { useStore, type StoredLead } from '../store'
 import { PhoneShell } from './PhoneShell'
 
 type Msg = { from: 'in' | 'out'; text: string; time: string }
@@ -16,9 +17,12 @@ type AppLead = {
   stage: Stage
   today: boolean
   thread: Msg[]
+  local?: boolean
 }
 
+const ME = 'Meera Joshi'
 const first = (name: string) => name.split(' ')[0]
+const seedIds = new Set(seedLeads.map((l) => l.id))
 
 function starterThread(name: string, kind: string): Msg[] {
   return [
@@ -27,24 +31,33 @@ function starterThread(name: string, kind: string): Msg[] {
   ]
 }
 
-const meeraLeads = allLeads.filter((l) => l.advisor === 'Meera Joshi')
-const seed: AppLead[] = [
-  ...meeraLeads.map((l) => ({
+const isToday = (iso: string) => {
+  const d = new Date(iso), n = new Date()
+  return !isNaN(d.getTime()) && d.toDateString() === n.toDateString()
+}
+
+/* A saved lead as the phone app shows it: the sample chat for seed leads, then everything sent since. */
+function fromStore(l: StoredLead): AppLead {
+  const seeded = seedIds.has(l.id)
+  return {
     id: l.id, name: l.name, kind: l.kind, people: l.seats, next: l.next, value: l.value, stage: l.stage,
-    today: /10:30|today/i.test(l.next), thread: starterThread(l.name, l.kind),
-  })),
-  {
-    id: 'tara-joshi', name: 'Tara Joshi', kind: 'Republic Day Squad', people: 1, next: 'Deposit due · 12:00', value: 12999,
-    stage: 'Quote sent', today: true,
-    thread: [
-      { from: 'out', text: 'Hi Tara, your seat on the Republic Day Squad is held till today.', time: 'Yesterday' },
-      { from: 'in', text: 'Thanks! Will pay the deposit by noon.', time: '8:45' },
-    ],
-  },
-]
-// Today first: Kavya, Tara, Simran, then the rest.
+    today: /10:30|today/i.test(l.next) || (!seeded && isToday(l.createdAt)),
+    thread: [...(seeded ? starterThread(l.name, l.kind) : []), ...(l.messages ?? [])],
+  }
+}
+
+/* Placeholder that isn't a pipeline lead: a single Squad seat held from the share link. */
+const tara: AppLead = {
+  id: 'tara-joshi', name: 'Tara Joshi', kind: 'Republic Day Squad', people: 1, next: 'Deposit due · 12:00', value: 12999,
+  stage: 'Quote sent', today: true, local: true,
+  thread: [
+    { from: 'out', text: 'Hi Tara, your seat on the Republic Day Squad is held till today.', time: 'Yesterday' },
+    { from: 'in', text: 'Thanks! Will pay the deposit by noon.', time: '8:45' },
+  ],
+}
+// Today first: Kavya, Tara, Simran, then the rest. Leads added since the sample data sit on top, newest first.
 const order = ['kavya-iyer', 'tara-joshi', 'simran-gill']
-seed.sort((a, b) => (order.indexOf(a.id) + 1 || 99) - (order.indexOf(b.id) + 1 || 99))
+const rank = (l: AppLead) => (seedIds.has(l.id) || l.local ? order.indexOf(l.id) + 1 || 99 : 0)
 
 const segments = ['Today', 'All', 'Quoted'] as const
 type Segment = (typeof segments)[number]
@@ -56,30 +69,38 @@ function nextStage(s: Stage): Stage | null {
 
 export default function AppLeads() {
   const toast = useToast()
-  const [list, setList] = useState<AppLead[]>(seed)
+  const { state, actions } = useStore()
+  const [extra, setExtra] = useState<AppLead>(tara)
   const [seg, setSeg] = useState<Segment>('Today')
   const [openId, setOpenId] = useState<string | null>('kavya-iyer')
   const [adding, setAdding] = useState(false)
 
+  const list = useMemo(() => {
+    const mine = state.leads.filter((l) => l.advisor === ME && !l.lost).map(fromStore)
+    return [...mine, extra].sort((a, b) => rank(a) - rank(b))
+  }, [state.leads, extra])
+
   const shown = list.filter((l) => (seg === 'Today' ? l.today : seg === 'Quoted' ? l.stage === 'Quote sent' : true))
 
-  const update = (id: string, fn: (l: AppLead) => AppLead) => setList((ls) => ls.map((l) => (l.id === id ? fn(l) : l)))
-
   const reply = (l: AppLead, text: string, note: string) => {
-    update(l.id, (x) => ({ ...x, thread: [...x.thread, { from: 'out', text, time: 'Now' }] }))
+    if (l.local) setExtra((x) => ({ ...x, thread: [...x.thread, { from: 'out', text, time: 'Now' }] }))
+    else actions.sendMessage(l.id, text)
     toast(note)
   }
   const advance = (l: AppLead) => {
     const n = nextStage(l.stage)
     if (!n) return
-    update(l.id, (x) => ({ ...x, stage: n }))
+    if (l.local) setExtra((x) => ({ ...x, stage: n }))
+    else actions.moveLead(l.id, n)
     toast(`${first(l.name)} moved to ${n}`)
   }
-  const add = (name: string, people: number) => {
-    const id = 'new-' + Date.now()
-    setList((ls) => [{ id, name, kind: 'New enquiry', people, next: 'Call today', value: 0, stage: 'New enquiry', today: true, thread: [] }, ...ls])
+  const add = (name: string, people: number, phone: string) => {
+    const lead = actions.addLead({
+      name, seats: people, phone: phone.trim() || undefined, advisor: ME, city: 'Chandigarh',
+      value: people * 12999, next: 'Call today',
+    })
     setSeg((s) => (s === 'Quoted' ? 'Today' : s))
-    setOpenId(id)
+    setOpenId(lead.id)
     setAdding(false)
     toast(`${first(name)} added to your leads`)
   }
@@ -154,7 +175,7 @@ export default function AppLeads() {
   )
 }
 
-function AddLeadSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, people: number) => void }) {
+function AddLeadSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (name: string, people: number, phone: string) => void }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [people, setPeople] = useState(2)
@@ -172,7 +193,7 @@ function AddLeadSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (name: s
     e.preventDefault()
     setTried(true)
     if (!name.trim()) { nameRef.current?.focus(); return }
-    onAdd(name.trim(), people)
+    onAdd(name.trim(), people, phone)
   }
 
   return (
