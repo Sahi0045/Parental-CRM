@@ -48,7 +48,6 @@ export function Welcome() {
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {session ? <Link className="btn block" to={session.mode === 'live' ? '/start' : '/hq'}>Continue as {session.name}</Link> : <Link className="btn block" to="/sign-in">Sign in</Link>}
           <Link className="btn secondary block" to="/invite/demo-invite">I have an invite</Link>
-          {session?.mode !== 'live' && <span className="t-cap muted" style={{ textAlign: 'center' }}>Or explore the demo from the sign-in page — sample data only.</span>}
         </div>
       </section>
     </div>
@@ -159,9 +158,6 @@ export function SignIn() {
         )}
         {(mode === 'in' || mode === 'code') && <button className="t-strong" onClick={() => { setMode(m => (m === 'code' ? 'in' : 'code')); setErr(''); setSent(false) }}>{mode === 'code' ? 'Use my password instead' : 'Email me a sign-in code instead'}</button>}
         {open && (mode === 'in' || mode === 'up') && <button className="t-strong" onClick={() => { setMode(m => (m === 'in' ? 'up' : 'in')); setErr('') }}>{mode === 'in' ? 'First time? Create the first account' : 'I already have an account'}</button>}
-        <div className="auth-or"><hr />or<hr /></div>
-        <button className="btn secondary block" onClick={() => { signIn({ name: profile.name, phone: 'demo', device: deviceName() }); nav('/choose-workspace') }}><Icon name="sparkle" size={18} />Explore the demo</button>
-        <span className="t-cap muted">The demo runs on sample data on this device only.</span>
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <Link to="/recover" className="t-strong">Forgot password?</Link>
           <Link to="/welcome" className="muted">Back</Link>
@@ -190,7 +186,7 @@ export function Start() {
     const { error } = await supabase.rpc('claim_founder_oneos')
     setBusy(false)
     if (error) { setErr(errText(error)); return }
-    await refreshAccess(); tap('success'); setStep('sample')
+    await refreshAccess(); tap('success'); nav('/choose-workspace', { replace: true })
   }
   const sample = async (load: boolean) => {
     setBusy(true)

@@ -59,7 +59,7 @@ const Ctx = createContext<Store>(null!)
 export const useStore = () => useContext(Ctx)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(() => { const s = read<Session | null>('one.session', null); return s && s.mode === 'demo' ? s : s && !s.mode ? { ...s, mode: 'demo' } : null })
+  const [session, setSession] = useState<Session | null>(() => { write('one.session', null); return null }) // demo mode removed: real accounts only
   const [members, setMembers] = useState<Member[]>([])
   const [accessLoaded, setAccessLoaded] = useState(false)
   const [theme, setThemeState] = useState<Theme>(() => read('one.theme', 'system'))

@@ -365,12 +365,10 @@ export function Settings() {
       { key: 'connected apps', el: <SRow icon="link" tone="info" label="Connected apps" to="/profile/connections" /> },
       { key: 'admin roles audit', el: <SRow icon="lock" tone="nivixpe" label="Roles and audit log" sub="Founder only" to="/admin/security" /> },
     ] },
-    ...(live ? [{ id: 'data', title: 'Data and access', icon: 'folder', tone: 'vimex' as Tone, foot: 'Sample rows are marked and only the founder can add or remove them.', items: [
+    ...(live ? [{ id: 'data', title: 'Data and access', icon: 'folder', tone: 'vimex' as Tone, items: [
       { key: 'account signed in live', el: <SRow icon="user" tone="good" label="Signed in" sub={session?.email} value={<span className="mode-pill" style={toneVars('good')}><i />Live</span>} /> },
       ...(isFounder ? [
         { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="People and access" sub="Who can open which business" to="/settings/people" /> },
-        { key: 'load sample data', el: <SRow icon="folder" tone="info" label="Load sample data" sub="Fill every screen with illustrative rows" onClick={() => setSampleAct('load')} /> },
-        { key: 'remove sample data', el: <SRow icon="trash" tone="warning" label="Remove sample data" sub="Keeps everything you added yourself" onClick={() => setSampleAct('clear')} /> },
         { key: 'email resend status', el: <SRow icon="msg" tone={mailStatus === 'Working' ? 'good' : mailStatus === 'Not used yet' ? 'info' : 'warning'} label="Email (Resend)" sub={lastMail?.status !== 'sent' && lastMail?.detail ? lastMail.detail : 'Replies, access and approval emails'} value={mailStatus} /> },
         { key: 'send test email', el: <SRow icon="send" tone="info" label={testing ? 'Sending…' : 'Send a test email'} sub="To your own address" onClick={() => { if (!testing) void testMail() }} /> },
       ] : []),
