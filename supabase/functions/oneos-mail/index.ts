@@ -244,6 +244,7 @@ async function appUpdate(id: string) {
   const { data: mem } = await admin.from('members_oneos').select('user_id')
   const list = await people((mem ?? []).map((m) => m.user_id as string))
   const notes = String(r.notes ?? '').split('\n').map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean)
+  if (!String(r.apk_url).startsWith(`${APP}/`)) return json({ skipped: 'download link is not on the ONE OS site' })
   const apk = `${r.apk_url}?v=${r.version}`
   const size = r.size_bytes ? `${(Number(r.size_bytes) / 1048576).toFixed(1)} MB` : ''
   let sent = 0
@@ -275,6 +276,9 @@ async function signinCode(emailRaw: string) {
   if ((recent ?? 0) > 0) return json({ ok: false, error: 'Please wait a minute before asking for another code.' })
   const { count: hour } = await admin.from('email_log_oneos').select('id', { count: 'exact', head: true }).eq('kind', 'signin_code').eq('recipient', email).gte('created_at', since(3600e3))
   if ((hour ?? 0) >= 5) return json({ ok: false, error: 'Too many codes requested. Try again in an hour.' })
+  // Signed-out requests across all addresses: stops a script from mailing every account or filling the log.
+  const { count: all } = await admin.from('email_log_oneos').select('id', { count: 'exact', head: true }).eq('kind', 'signin_code').gte('created_at', since(600e3))
+  if ((all ?? 0) >= 40) return json({ ok: false, error: 'Lots of sign-in codes are being requested right now. Please try again in a few minutes.' })
   const { data: uid } = await admin.rpc('account_id_oneos', { p_email: email })
   if (!uid) { await log('signin_code', null, email, null, 'skipped', 'No account'); return generic }
   const { data, error } = await admin.auth.admin.generateLink({ type: 'magiclink', email })
