@@ -23,8 +23,8 @@ const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { d
 export function People() {
   const { live, isFounder, toast } = useStore()
   const nav = useNavigate()
-  const team = useLive('team', () => supabase.rpc('team_tracker_oneos') as unknown as PromiseLike<{ data: Mem[] | null; error: unknown }>, { tables: ['members_oneos', 'tasks_oneos'], enabled: live && isFounder, realtime: true })
-  const inv = useLive('invites', () => supabase.from('invites_oneos').select('*').eq('status', 'pending').order('created_at', { ascending: false }), { tables: ['invites_oneos'], enabled: live && isFounder })
+  const team = useLive('team', () => supabase.rpc('team_tracker_oneos') as unknown as PromiseLike<{ data: Mem[] | null; error: unknown }>, { tables: ['members_oneos', 'tasks_oneos', 'invites_oneos', 'profiles_oneos'], enabled: live && isFounder, realtime: true })
+  const inv = useLive('invites', () => supabase.from('invites_oneos').select('*').eq('status', 'pending').order('created_at', { ascending: false }), { tables: ['invites_oneos', 'members_oneos'], enabled: live && isFounder, realtime: true })
   const [adding, setAdding] = useState(false)
   const [removing, setRemoving] = useState<Mem | null>(null)
   if (!isFounder) return <Empty icon="lock" title="Founder only" body="Only the ONE OS founder can manage the team." />

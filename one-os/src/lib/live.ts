@@ -5,7 +5,7 @@ import { supabase, errText } from './supabase'
 
 type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 type Fetcher = () => PromiseLike<{ data: Row[] | null; error: unknown }>
-interface Entry { rows: Row[]; loading: boolean; error: string | null; loaded: boolean; fetcher: Fetcher; listeners: Set<() => void>; refs: number; channel?: RealtimeChannel; tables: string[]; snap: Snap }
+interface Entry { rows: Row[]; loading: boolean; error: string | null; loaded: boolean; at?: number; fetcher: Fetcher; listeners: Set<() => void>; refs: number; channel?: RealtimeChannel; tables: string[]; snap: Snap }
 interface Snap { rows: Row[]; loading: boolean; error: string | null; loaded: boolean }
 
 const cache = new Map<string, Entry>()
@@ -20,7 +20,16 @@ async function run(e: Entry) {
     if (error) throw error
     e.rows = data ?? []; e.error = null
   } catch (err) { e.error = errText(err) }
-  e.loading = false; e.loaded = true; emit(e)
+  e.loading = false; e.loaded = true; e.at = Date.now(); emit(e)
+}
+
+const STALE = 20_000
+/** Refresh what's on screen when the app or tab comes back to the front (other people may have changed things). */
+function refreshVisible() { cache.forEach(e => { if (e.refs > 0 && !e.loading && Date.now() - (e.at ?? 0) > 5_000) void run(e) }) }
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshVisible() })
+  window.addEventListener('focus', refreshVisible)
+  window.addEventListener('online', refreshVisible)
 }
 
 /** Re-run every cached query that reads one of these tables (after a write). */
@@ -48,7 +57,11 @@ export function useLive(key: string, fetcher: Fetcher, opts: { tables: string[];
     if (!e) {
       e = { rows: [], loading: false, error: null, loaded: false, fetcher, listeners: new Set(), refs: 0, tables, snap: EMPTY }
       cache.set(k, e); void run(e)
-    } else { e.fetcher = fetcher }
+    } else {
+      e.fetcher = fetcher
+      // Coming back to a page: show the cached rows at once, then refresh them if they're old.
+      if (!e.loading && Date.now() - (e.at ?? 0) > STALE) void run(e)
+    }
     e.refs++
     if (realtime && !e.channel) {
       const ch = supabase.channel(`live:${k}`)

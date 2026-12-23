@@ -28,6 +28,8 @@ export function setupNative(navigate: (to: number) => void) {
     if (back && back.offsetParent !== null) { back.click(); return }
     if (!canGoBack || ROOTS.includes(location.pathname)) App.exitApp(); else navigate(-1)
   })
+  // App brought back from the background: refresh what's on screen.
+  App.addListener('resume', () => window.dispatchEvent(new Event('focus')))
   syncBars()
   window.addEventListener('one-theme', () => setTimeout(syncBars, 30))
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTimeout(syncBars, 30))
