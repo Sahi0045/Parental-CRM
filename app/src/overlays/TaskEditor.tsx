@@ -8,8 +8,11 @@ import { useAuth } from '../auth'
 const localInput = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16) }
 const at = (days: number, h: number) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d }
 const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(10, 0, 0, 0); return d }
-const quick: [string, () => Date][] = [
-  ['Today 18:00', () => at(0, 18)], ['Tomorrow 10:00', () => at(1, 10)], ['In 3 days', () => at(3, 10)], ['Next Monday', nextMonday],
+// "Today 18:00" turns into "In 2 hours" once it's too late in the day, so a quick pick is never already overdue.
+const inHours = (h: number) => { const d = new Date(); d.setHours(d.getHours() + h, 0, 0, 0); return d }
+const quickPicks = (): [string, () => Date][] => [
+  new Date().getHours() < 17 ? ['Today 18:00', () => at(0, 18)] : ['In 2 hours', () => inHours(2)],
+  ['Tomorrow 10:00', () => at(1, 10)], ['In 3 days', () => at(3, 10)], ['Next Monday', nextMonday],
 ]
 
 /* New task or edit one. ?modal=task (&t=<id> to edit, &lead= / &squad= / &assignee= to prefill). */
@@ -71,7 +74,7 @@ export default function TaskEditor({ onClose }: { onClose: () => void }) {
         <Field label="Due" hint="They get a reminder email at this time">
           <div className="stack" style={{ gap: 8 }}>
             <div className="row wrap" style={{ gap: 8 }}>
-              {quick.map(([label, d]) => <button key={label} type="button" className="chip sm soft" onClick={() => setDue(localInput(d()))}>{label}</button>)}
+              {quickPicks().map(([label, d]) => <button key={label} type="button" className="chip sm soft" onClick={() => setDue(localInput(d()))}>{label}</button>)}
               {due && <button type="button" className="chip sm soft" onClick={() => setDue('')}>No due date</button>}
             </div>
             <input className="input" type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date and time" />
