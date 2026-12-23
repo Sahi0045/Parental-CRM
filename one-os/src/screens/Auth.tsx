@@ -11,7 +11,7 @@ const DEMO_NOTE = 'Demo build: illustrative data, no real accounts are contacted
 
 function Brand() { return <div className="brand"><span className="dot">1</span>ONE OS</div> }
 
-function HeroSide({ title, body, children }: { title: ReactNode; body: string; children?: ReactNode }) {
+export function HeroSide({ title, body, children }: { title: ReactNode; body: string; children?: ReactNode }) {
   return (
     <section className="hero-card">
       <Brand />
@@ -24,7 +24,7 @@ function HeroSide({ title, body, children }: { title: ReactNode; body: string; c
   )
 }
 
-function BizPills() {
+export function BizPills() {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
       {BUSINESSES.map(b => <span key={b.id} className="pill-out"><Tile tone={b.id} size={30} round>{b.short}</Tile>{b.name} · {b.role}</span>)}

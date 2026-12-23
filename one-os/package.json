@@ -1,7 +1,7 @@
 {
   "name": "one-os",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "android:sync": "npm run build && node -e \"require('fs').rmSync('dist/downloads',{recursive:true,force:true})\" && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
-    "release:apk": "npm run android:apk && cp android/app/build/outputs/apk/debug/app-debug.apk public/downloads/ONE-OS.apk && cp public/downloads/ONE-OS.apk ../ONE-OS.apk"
+    "release:apk": "npm run android:apk && cp android/app/build/outputs/apk/debug/app-debug.apk public/downloads/ONE-OS.apk && cp public/downloads/ONE-OS.apk ../ONE-OS.apk",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

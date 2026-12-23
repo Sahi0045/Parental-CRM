@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// App version comes from one-os/package.json (1.2.3 -> versionName 1.2.3, versionCode 10203).
+def oneosVersion = new groovy.json.JsonSlurper().parse(file('../../package.json')).version
+def oneosParts = oneosVersion.tokenize('.').collect { it as int }
+
 android {
     namespace = "com.oneos.executive"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +11,8 @@ android {
         applicationId "com.oneos.executive"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode oneosParts[0] * 10000 + oneosParts[1] * 100 + oneosParts[2]
+        versionName oneosVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -7,6 +7,7 @@ import { lazy, Suspense } from 'react'
 import { wsFromPath } from './data/workspaces'
 import { Empty } from './components/ui'
 import { Link } from 'react-router-dom'
+import { Download } from './screens/Download'
 
 // Screens load on first visit (smaller first download); the rest prefetch when the browser is idle.
 const load = {
@@ -78,6 +79,7 @@ export default function App() {
       <Route path="/setup" element={<Setup />} />
       <Route path="/start" element={<Start />} />
       <Route path="/join/:token" element={<Join />} />
+      <Route path="/download" element={<Download />} />
       {APP.map(([p, el]) => <Route key={p} path={p} element={<Guard>{el}</Guard>} />)}
       <Route path="*" element={<Guard><SpecScreen /></Guard>} />
     </Routes>

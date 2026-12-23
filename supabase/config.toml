@@ -458,3 +458,6 @@ verify_jwt = false
 
 [functions.reminders]
 verify_jwt = false
+
+[functions.app-update]
+verify_jwt = false

@@ -5,7 +5,7 @@ import {
   ChatCircleText, Check, CheckSquare, Clock, CurrencyInr, Export, FileText, Fingerprint, Folder, ForkKnife, GraduationCap, House,
   Lightning, LinkSimple, LockSimple, MagnifyingGlass, MapPin, Megaphone, Microphone, PaperPlaneRight, Phone, Plus, Scan,
   ShieldCheck, SignOut, SlidersHorizontal, Sparkle, SquaresFour, SunDim, Target, Tray, TrendUp, Truck, User, UsersThree,
-  Wallet, WarningCircle, X, Globe, Question, Info, QrCode, PencilSimple, DeviceMobile, Watch, Moon, Trash, Key, Eye, Laptop, Palette, ShareNetwork, ClockCounterClockwise, type Icon as PhIcon, type IconWeight,
+  Wallet, WarningCircle, X, Globe, Question, Info, QrCode, PencilSimple, DeviceMobile, Watch, Moon, Trash, Key, Eye, Laptop, Palette, ShareNetwork, ClockCounterClockwise, DownloadSimple, type Icon as PhIcon, type IconWeight,
 } from '@phosphor-icons/react'
 
 const MAP: Record<string, PhIcon> = {
@@ -17,7 +17,7 @@ const MAP: Record<string, PhIcon> = {
   inbox: Tray, target: Target, folder: Folder, bank: Bank, clock: Clock, trend: TrendUp, alert: WarningCircle, book: BookOpenText,
   checksq: CheckSquare, pin: MapPin, x: X, send: PaperPlaneRight, logout: SignOut, sun: SunDim,
   globe: Globe, help: Question, info: Info, qr: QrCode, edit: PencilSimple, device: DeviceMobile, watch: Watch, moon: Moon,
-  trash: Trash, key: Key, eye: Eye, laptop: Laptop, palette: Palette, sharenet: ShareNetwork, history: ClockCounterClockwise,
+  trash: Trash, key: Key, eye: Eye, laptop: Laptop, palette: Palette, sharenet: ShareNetwork, history: ClockCounterClockwise, download: DownloadSimple,
 }
 
 export type IconName = string

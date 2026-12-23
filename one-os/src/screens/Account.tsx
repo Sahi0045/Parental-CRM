@@ -317,10 +317,10 @@ export function Settings() {
   const [testing, setTesting] = useState(false)
   const prefsQ = useLive('myprefs', () => supabase.from('profiles_oneos').select('prefs').eq('id', session?.userId ?? ''), { tables: ['profiles_oneos'], enabled: live && !!session?.userId })
   const logQ = useLive('maillog', () => supabase.from('email_log_oneos').select('status, kind, detail, created_at').order('created_at', { ascending: false }).limit(1), { tables: ['email_log_oneos'], enabled: live && isFounder })
-  const prefs = (prefsQ.rows[0]?.prefs ?? {}) as { email_alerts?: boolean; signin_alerts?: boolean; reminders?: boolean }
+  const prefs = (prefsQ.rows[0]?.prefs ?? {}) as { email_alerts?: boolean; signin_alerts?: boolean; reminders?: boolean; app_updates?: boolean }
   const lastMail = logQ.rows[0] as { status: string; detail: string | null; created_at: string } | undefined
   const mailStatus = !lastMail ? 'Not used yet' : lastMail.status === 'sent' ? 'Working' : lastMail.status === 'skipped' ? 'Not set up' : 'Last email failed'
-  const setPref = (k: 'email_alerts' | 'signin_alerts' | 'reminders') => (v: boolean) => { if (session?.userId) { const next = { ...prefs, [k]: v }; fire(supabase.from('profiles_oneos').update({ prefs: next }).eq('id', session.userId)); prefsQ.reload() } }
+  const setPref = (k: 'email_alerts' | 'signin_alerts' | 'reminders' | 'app_updates') => (v: boolean) => { if (session?.userId) { const next = { ...prefs, [k]: v }; fire(supabase.from('profiles_oneos').update({ prefs: next }).eq('id', session.userId)); prefsQ.reload() } }
   const setEmailPref = setPref('email_alerts')
   const testMail = async () => {
     setTesting(true)
@@ -344,6 +344,7 @@ export function Settings() {
       ...(live && prefsQ.loaded ? [
         { key: 'email me approvals access tasks', el: <SToggle icon="msg" tone="jetsetterss" label="Email me" sub="Tasks assigned to me, approvals, access" init={prefs.email_alerts !== false} onChange={setEmailPref} /> },
         { key: 'reminders email due meeting', el: <SToggle icon="clock" tone="vimex" label="Reminder emails" sub="Tasks due in a day, meetings in 30 min, waiting approvals" init={prefs.reminders !== false} onChange={setPref('reminders')} /> },
+        { key: 'app update android version email', el: <SToggle icon="download" tone="nivixpe" label="App update emails" sub="Email me when a new Android version is out" init={prefs.app_updates !== false} onChange={setPref('app_updates')} /> },
         { key: 'sign-in alerts security email', el: <SToggle icon="shield" tone="good" label="Sign-in alerts" sub="Email me when my account signs in" init={prefs.signin_alerts !== false} onChange={setPref('signin_alerts')} /> },
       ] : []),
     ] },
@@ -368,6 +369,7 @@ export function Settings() {
     ...(live ? [{ id: 'data', title: 'Data and access', icon: 'folder', tone: 'vimex' as Tone, items: [
       { key: 'account signed in live', el: <SRow icon="user" tone="good" label="Signed in" sub={session?.email} value={<span className="mode-pill" style={toneVars('good')}><i />Live</span>} /> },
       ...(isFounder ? [
+        { key: 'android app download update apk version', el: <SRow icon="download" tone="jetsetterss" label="Android app" sub="Download or update ONE OS for Android" to="/download" /> },
         { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="Team" sub="Invite people, roles, workload" to="/settings/people" /> },
         { key: 'email resend status', el: <SRow icon="msg" tone={mailStatus === 'Working' ? 'good' : mailStatus === 'Not used yet' ? 'info' : 'warning'} label="Email (Resend)" sub={lastMail?.status !== 'sent' && lastMail?.detail ? lastMail.detail : 'Replies, access and approval emails'} value={mailStatus} /> },
         { key: 'send test email', el: <SRow icon="send" tone="info" label={testing ? 'Sending…' : 'Send a test email'} sub="To your own address" onClick={() => { if (!testing) void testMail() }} /> },

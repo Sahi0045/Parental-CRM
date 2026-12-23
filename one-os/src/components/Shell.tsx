@@ -1,3 +1,4 @@
+import { UpdateBar } from '../screens/Download'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Icon } from './Icon'
@@ -184,6 +185,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <Rail current={current} />
       <main className="main" id="main">
         <TopBar current={current} />
+        <UpdateBar />
         {!online && <div className="offline" role="status">You’re offline. Showing the last synced data; approvals will queue until you reconnect.</div>}
         <div className="page" key={pathname}>{children}</div>
       </main>

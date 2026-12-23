@@ -874,3 +874,9 @@ a.sg-row:active, button.sg-row:active { transform: scale(.985); }
 .tm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .tm-btns { display: inline-flex; gap: 6px; flex: none; }
 @media (max-width: 767px) { .tm-stats b { font-size: 22px; } .tm-btns { flex-direction: column; } .tm-btns .sg-btn { height: 32px; padding: 0 10px; } }
+
+/* App updates */
+.update-bar { display: flex; align-items: center; gap: 10px; background: var(--one-text); color: var(--one-on-primary); border-radius: 16px; padding: 12px 16px; font: var(--one-type-caption); text-decoration: none; }
+.update-bar b { font-weight: 600; }
+.dl-notes { background: var(--one-ink-soft); border-radius: 18px; padding: 14px 18px; display: flex; flex-direction: column; gap: 6px; }
+.dl-notes ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; font: var(--one-type-body); }
