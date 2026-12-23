@@ -3,8 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useOverlay } from '../components/overlay'
 import { Icon, type IconName } from '../components/Icon'
 import { Avatar, cx } from '../components/ui'
-import { advisors } from '../data'
-import { useStore, type State } from '../store'
+import { useStore, advisorsOf, type State } from '../store'
 import './Search.css'
 
 type Item = {
@@ -25,12 +24,12 @@ const actions: Item[] = [
   { key: 'a-post', group: 'Actions', label: 'Plan a post', sub: 'Content calendar', icon: 'camera', modal: 'plan-post', haystack: 'plan a post content reel instagram' },
 ]
 
-/* Leads, squads and clients come from the saved store, so anything created since shows up. */
+/* Leads, squads, advisors and clients all come from the saved store. */
 const recordsFrom = (state: State): Item[] => [
-  ...state.leads.map((l): Item => ({ key: 'l-' + l.id, group: 'Leads', label: l.name, sub: `${l.ref} · ${l.kind}, ${l.seats} seats · ${l.lost ? 'Lost' : l.stage}`, person: true, to: `/leads/${l.id}`, haystack: [l.name, l.ref, l.city, l.kind, l.phone, l.destination, l.advisor].filter(Boolean).join(' ') })),
-  ...state.squads.map((s): Item => ({ key: 's-' + s.id, group: 'Squads', label: s.name, sub: `${s.ref} · ${s.from} → ${s.to} · ${s.dates}`, icon: 'mountain', to: `/squads/${s.id}`, haystack: [s.name, s.ref, s.from, s.to, s.host].join(' ') })),
-  ...advisors.map((a): Item => ({ key: 'v-' + a.id, group: 'Advisors', label: a.name, sub: `${a.city} · ${a.niche} · ${a.tier}`, person: true, to: `/advisors/${a.id}`, haystack: [a.name, a.city, a.niche].join(' ') })),
-  ...state.clients.map((c): Item => ({ key: 'c-' + c.id, group: 'Clients', label: c.name, sub: `${c.role} · ${c.city} · ${c.lastTrip}`, person: true, to: '/clients', haystack: [c.name, c.city].join(' ') })),
+  ...state.leads.map((l): Item => ({ key: 'l-' + l.id, group: 'Leads', label: l.name, sub: `${l.ref ? l.ref + ' · ' : ''}${l.kind}, ${l.seats} seats · ${l.lost ? 'Lost' : l.stage}`, person: true, to: `/leads/${l.id}`, haystack: [l.name, l.ref, l.city, l.kind, l.phone, l.destination, l.advisor].filter(Boolean).join(' ') })),
+  ...state.squads.map((s): Item => ({ key: 's-' + s.id, group: 'Squads', label: s.name, sub: `${s.ref ? s.ref + ' · ' : ''}${s.from} → ${s.to} · ${s.dates}`, icon: 'mountain', to: `/squads/${s.id}`, haystack: [s.name, s.ref, s.from, s.to, s.host].join(' ') })),
+  ...advisorsOf(state).map((a): Item => ({ key: 'v-' + a.id, group: 'Advisors', label: a.name, sub: [a.city, a.niche, 'Advisor'].filter(Boolean).join(' · '), person: true, to: `/advisors/${a.id}`, haystack: [a.name, a.city, a.niche, a.phone, a.email].filter(Boolean).join(' ') })),
+  ...state.clients.map((c): Item => ({ key: 'c-' + c.id, group: 'Clients', label: c.name, sub: [c.role, c.city, c.lastTrip].filter(Boolean).join(' · '), person: true, to: '/clients', haystack: [c.name, c.city, c.phone].filter(Boolean).join(' ') })),
 ]
 
 const groupOrder: Item['group'][] = ['Actions', 'Leads', 'Squads', 'Advisors', 'Clients']
@@ -106,7 +105,7 @@ export default function Search({ onClose }: { onClose: () => void }) {
             <div className="search-empty">
               <Icon name="search" size={28} className="muted" />
               <div className="t-medium" style={{ marginTop: 10 }}>Nothing matches “{q.trim()}”</div>
-              <div className="t-caption muted">Try a name, a reference like JS-LD-0412, or a city.</div>
+              <div className="t-caption muted">Try a name, a phone number, a lead reference or a city.</div>
             </div>
           )}
           {groups.map(({ g, items }) => (

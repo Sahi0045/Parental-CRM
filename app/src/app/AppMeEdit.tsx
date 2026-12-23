@@ -2,11 +2,10 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Avatar, Chip, IconButton, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { useAuth, formatPhone } from '../auth'
+import { useAuth, formatPhone, onlyDigits } from '../auth'
 import { PhoneShell } from './PhoneShell'
 
 const niches = ['College groups', 'Office offsites', 'Family trips', 'Pilgrimage', 'Friends and couples'] as const
-const emailOk = (e: string) => !e || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)
 const upiOk = (u: string) => !u || /^[\w.-]{2,}@[a-z]{2,}$/i.test(u)
 
 /* Advisor app: edit my profile (shown on my booking page and payout statements). */
@@ -16,7 +15,7 @@ export default function AppMeEdit() {
   const { user, updateProfile, deleteAccount } = useAuth()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [name, setName] = useState(user?.name ?? '')
-  const [email, setEmail] = useState(user?.email ?? '')
+  const [phone, setPhone] = useState(user?.phone ? formatPhone(user.phone) : '+91 ')
   const [city, setCity] = useState(user?.city ?? '')
   const [niche, setNiche] = useState(user?.niche ?? niches[0])
   const [instagram, setInstagram] = useState(user?.instagram ?? '')
@@ -27,19 +26,20 @@ export default function AppMeEdit() {
 
   const errs = {
     name: name.trim().length < 2 ? 'Add your full name' : '',
-    email: emailOk(email.trim()) ? '' : 'That email doesn’t look right',
+    phone: onlyDigits(phone).length === 10 || onlyDigits(phone).length === 0 ? '' : 'Enter a 10-digit WhatsApp number',
     upi: upiOk(upi.trim()) ? '' : 'UPI IDs look like name@bank',
   }
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault()
     setTried(true)
     if (Object.values(errs).some(Boolean)) return
     const ig = instagram.trim()
-    updateProfile({
-      name: name.trim(), email: email.trim(), city: city.trim(), bio: bio.trim(), upi: upi.trim(),
+    const saveErr = await updateProfile({
+      name: name.trim(), phone: onlyDigits(phone), city: city.trim(), bio: bio.trim(), upi: upi.trim(),
       instagram: ig && !ig.startsWith('@') ? '@' + ig : ig,
       ...(user.role === 'advisor' ? { niche } : {}),
     })
+    if (saveErr) { toast(saveErr); return }
     toast('Profile saved')
     navigate('/app/me')
   }
@@ -58,7 +58,7 @@ export default function AppMeEdit() {
             <Avatar name={name.trim() || user.name} size={56} />
             <div className="grow" style={{ minWidth: 0 }}>
               <div className="t-medium ellipsis">{name.trim() || user.name}</div>
-              <div className="t-caption muted">{formatPhone(user.phone)} · sign-in number</div>
+              <div className="t-caption muted ellipsis">{user.email} · signs in with this email</div>
             </div>
           </div>
           <div className="field">
@@ -91,10 +91,10 @@ export default function AppMeEdit() {
         <section className="app-card stack md">
           <span className="t-medium">Contact and payouts</span>
           <div className="field">
-            <label htmlFor="me-email">Email</label>
-            <input id="me-email" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
-              placeholder="For payout statements" aria-invalid={!!(tried && errs.email)} />
-            {err('email')}
+            <label htmlFor="me-phone">WhatsApp number</label>
+            <input id="me-phone" className="input" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel"
+              aria-invalid={!!(tried && errs.phone)} />
+            {err('phone')}
           </div>
           <div className="field">
             <label htmlFor="me-ig">Instagram</label>
@@ -117,7 +117,7 @@ export default function AppMeEdit() {
             <span className="t-caption muted">Your profile is removed and you’re signed out. Leads you added stay with the Jetsetterss team.</span>
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className="chip sm" style={{ background: 'var(--ember)', color: '#fff' }}
-                onClick={() => { deleteAccount(); toast('Your account was deleted'); navigate('/sign-in', { replace: true }) }}>Delete my account</button>
+                onClick={async () => { const e = await deleteAccount(); if (e) { toast(e); return } toast('Your account was deleted'); navigate('/sign-in', { replace: true }) }}>Delete my account</button>
               <button type="button" className="chip sm soft" onClick={() => setConfirmDelete(false)}>Keep it</button>
             </div>
           </>

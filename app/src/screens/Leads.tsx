@@ -3,18 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { stages, stageColor, inr, stageTotals as designed, leads as seedLeads, type Stage } from '../data'
+import { stages, stageColor, inr, type Stage } from '../data'
 import { useStore, stageTotal, type StoredLead } from '../store'
 import './Leads.css'
-
-/* Filter metadata that data.ts doesn't carry: trip destination and the month the enquiry came in. */
-const destination: Record<string, string> = {
-  'kavya-iyer': 'Shimla', 'harsh-vardhan': 'Haridwar', 'simran-gill': 'Shimla',
-  'ritesh-malhotra': 'Manali', 'aditi-rao': 'Shimla', 'farhan-ali': 'Kasauli',
-  'sameer-bhat': 'Manali', 'neha-kapoor': 'Shimla', 'ananya-sharma': 'Shimla',
-  'vikram-sethi': 'Vaishno Devi', 'rohit-verma': 'Shimla',
-}
-const thisMonth = new Set(['kavya-iyer', 'harsh-vardhan', 'simran-gill', 'ritesh-malhotra', 'aditi-rao', 'farhan-ali', 'sameer-bhat', 'neha-kapoor'])
 
 const filters = ['Shimla', 'College', 'This month'] as const
 type Filter = (typeof filters)[number]
@@ -23,10 +14,9 @@ const sameMonth = (iso: string) => {
   return !isNaN(d.getTime()) && d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth()
 }
 const matches: Record<Filter, (l: StoredLead) => boolean> = {
-  Shimla: (l) => /shimla/i.test(l.destination ?? destination[l.id] ?? ''),
+  Shimla: (l) => /shimla/i.test(l.destination ?? ''),
   College: (l) => /college/i.test(l.kind),
-  // Seed leads carry the Figma "this month" set; anything added since counts by its created date.
-  'This month': (l) => thisMonth.has(l.id) || (!(l.id in destination) && sameMonth(l.createdAt)),
+  'This month': (l) => sameMonth(l.createdAt),
 }
 
 const fmtLakh = (n: number) => '₹' + n.toFixed(1).replace(/\.0$/, '') + 'L'
@@ -39,7 +29,7 @@ export default function Leads() {
   const items = useMemo(() => state.leads.filter((l) => !l.lost), [state.leads])
   const [active, setActive] = useState<Set<Filter>>(new Set())
   const [showFilters, setShowFilters] = useState(true)
-  const [selected, setSelected] = useState('kavya-iyer')
+  const [selected, setSelected] = useState<string | null>(null)
   const [dragId, setDragId] = useState<string | null>(null)
   const [overStage, setOverStage] = useState<Stage | null>(null)
 
@@ -55,22 +45,14 @@ export default function Leads() {
   )
   const filtering = active.size > 0
 
-  // The Figma board shows the full pipeline (more groups than the cards on screen), so the
-  // unfiltered totals are the designed figures plus whatever has changed since the sample data:
-  // new leads, moves between columns, leads marked lost. With a filter on, totals are the visible cards.
-  const seedTotals = useMemo(() => Object.fromEntries(stages.map((s) => [s, stageTotal(seedLeads.map((l) => ({ ...l, createdAt: '' })), s)])) as Record<Stage, { count: number; value: number }>, [])
-  const lakh = (v: string) => parseFloat(v.replace(/[^\d.]/g, '')) * 1e5
-  const columnTotals = (s: Stage) => {
-    const now = stageTotal(filtering ? visible : items, s)
-    if (filtering) return now
-    return { count: Math.max(0, designed[s].count + now.count - seedTotals[s].count), value: Math.max(0, lakh(designed[s].value) + now.value - seedTotals[s].value) }
-  }
+  // Column totals are the leads in each stage (the visible cards when a filter is on)
+  const columnTotals = (s: Stage) => stageTotal(filtering ? visible : items, s)
   const columnMeta = (s: Stage) => {
     const t = columnTotals(s)
     return { count: t.count, value: fmtLakh(t.value / 1e5) }
   }
 
-  // Headline totals every column: 26 open groups · ₹28.6L in the Figma
+  // Headline: every column added up
   const totalOpen = stages.reduce((a, s) => a + columnTotals(s).count, 0)
   const totalValue = stages.reduce((a, s) => a + columnTotals(s).value, 0) / 1e5
 
@@ -105,7 +87,7 @@ export default function Leads() {
       <TopNav />
       <PageHead
         title="Leads"
-        sub={`${totalOpen} open groups · ${fmtLakh(totalValue)} in the pipeline · drag a card to move it`}
+        sub={!state.loaded ? 'Loading your pipeline' : totalOpen ? `${totalOpen} open ${totalOpen === 1 ? 'group' : 'groups'} · ${fmtLakh(totalValue)} in the pipeline · drag a card to move it` : 'No open leads yet · add your first lead to start the pipeline'}
         actions={<>
           <IconButton icon="search" label="Search leads" onClick={() => open('search')} />
           <IconButton icon="sliders" label={showFilters ? 'Hide filters' : 'Show filters'} variant={showFilters ? 'active' : 'default'} onClick={() => setShowFilters((v) => !v)} />
@@ -169,7 +151,7 @@ export default function Leads() {
                 )
               })}
 
-              {filtering && cards.length === 0 && <p className="t-caption muted col-empty">No leads match these filters</p>}
+              {cards.length === 0 && state.loaded && <p className="t-caption muted col-empty">{filtering ? 'No leads match these filters' : 'No leads at this stage yet'}</p>}
 
               <button type="button" className="add-lead" onClick={() => open('new-lead')}>+ Add lead</button>
             </section>

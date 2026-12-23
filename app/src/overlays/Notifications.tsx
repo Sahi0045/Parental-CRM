@@ -2,12 +2,20 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Drawer } from '../components/overlay'
 import { Icon } from '../components/Icon'
-import { Chip, ChoiceGroup, cx } from '../components/ui'
-import { useStore, unreadCount } from '../store'
+import { Chip, ChoiceGroup, EmptyState, cx } from '../components/ui'
+import { useStore, unreadCount, type Note } from '../store'
 import './Notifications.css'
 
 const filters = ['All', 'Leads', 'Advisors', 'Payments'] as const
 type Filter = (typeof filters)[number]
+
+/** Today, Yesterday or Earlier, worked out now so a drawer left open past midnight stays right. */
+const dayOf = (n: Note): Note['day'] => {
+  const d = new Date(n.at)
+  if (isNaN(d.getTime())) return n.day
+  const now = new Date(), y = new Date(now); y.setDate(now.getDate() - 1)
+  return d.toDateString() === now.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : 'Earlier'
+}
 
 export default function Notifications({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
@@ -16,9 +24,10 @@ export default function Notifications({ onClose }: { onClose: () => void }) {
 
   // Newest notifications are stored first, so new ones land at the top of Today.
   const items = state.notifications.filter((n) => filter === 'All' || n.kind === filter)
+    .slice().sort((a, b) => b.at.localeCompare(a.at))
   const newCount = unreadCount(state)
   const groups = (['Today', 'Yesterday', 'Earlier'] as const)
-    .map((day) => ({ day, list: items.filter((n) => n.day === day) }))
+    .map((day) => ({ day, list: items.filter((n) => dayOf(n) === day) }))
     .filter((g) => g.list.length > 0)
 
   const go = (id: string, to: string) => {
@@ -30,7 +39,7 @@ export default function Notifications({ onClose }: { onClose: () => void }) {
   return (
     <Drawer
       title="Notifications"
-      sub={newCount > 0 ? `${newCount} new today` : 'All caught up'}
+      sub={newCount > 0 ? `${newCount} unread` : 'All caught up'}
       onClose={onClose}
       footer={
         <Chip variant="soft" block onClick={() => actions.markAllRead()} disabled={newCount === 0}>Mark all as read</Chip>
@@ -39,7 +48,8 @@ export default function Notifications({ onClose }: { onClose: () => void }) {
       <ChoiceGroup options={filters} value={filter} onChange={setFilter} label="Filter notifications" />
 
       {groups.length === 0 && (
-        <div className="notes-empty muted">Nothing here yet.</div>
+        <EmptyState icon="bell" title={filter === 'All' ? 'No notifications yet' : `No ${filter.toLowerCase()} notifications`}
+          sub="New leads, advisor sign-ups and payments will show here as they happen." />
       )}
 
       {groups.map((g) => (

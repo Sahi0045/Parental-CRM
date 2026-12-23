@@ -1,16 +1,12 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Modal, useToast } from '../components/overlay'
 import { Avatar, Chip, Field } from '../components/ui'
-import { team } from '../data'
+import { useStore, teamOf } from '../store'
+import { useAuth, type TeamRole } from '../auth'
 
-type Member = { name: string; email: string; role: 'Owner' | 'Can edit' | 'Can view'; pending?: boolean }
-
-const initial: Member[] = [
-  { name: 'Jetsetterss', email: 'you · hello@jetsetterss.com', role: 'Owner' },
-  { name: team[0], email: 'meera@jetsetterss.com', role: 'Can edit' },
-  { name: team[1], email: 'arjun@jetsetterss.com', role: 'Can view' },
-  { name: team[2], email: 'priya@jetsetterss.com', role: 'Can view' },
-]
+type InviteRole = Exclude<TeamRole, 'Owner'>
+const inviteRoles: InviteRole[] = ['Sales', 'Operations', 'Admin']
 
 // The link to this view, without the ?modal=share that opened this dialog.
 function viewLink() {
@@ -36,24 +32,34 @@ async function copyText(text: string) {
 
 export default function Share({ onClose }: { onClose: () => void }) {
   const toast = useToast()
+  const { state, actions } = useStore()
+  const { user } = useAuth()
+  const { pathname } = useLocation()
   const [link] = useState(viewLink)
   const [email, setEmail] = useState('')
+  const [role, setRole] = useState<InviteRole>('Sales')
   const [error, setError] = useState('')
-  const [members, setMembers] = useState<Member[]>(initial)
 
-  const copy = async () => toast((await copyText(link)) ? 'Link copied' : 'Could not copy, select the link instead')
+  // On a squad's page, also offer its public page (the one travellers open), by its real slug.
+  const squadId = /^\/squads\/([^/]+)/.exec(pathname)?.[1]
+  const squad = state.squads.find((q) => q.id === squadId)
+  const publicLink = squad?.isPublic ? `${window.location.origin}/s/${squad.slug}` : ''
 
-  const invite = () => {
+  const members = [
+    ...teamOf(state).map((p) => ({ key: p.id, name: p.name || p.email, email: p.id === user?.id ? `you · ${p.email}` : p.email, role: p.teamRole ?? 'Team', pending: false })),
+    ...state.teamInvites.map((t) => ({ key: t.email, name: t.name || t.email, email: t.email, role: t.teamRole as string, pending: true })),
+  ]
+
+  const copy = async (text: string) => toast((await copyText(text)) ? 'Link copied' : 'Could not copy, select the link instead')
+
+  const invite = async () => {
     const e = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return setError('Enter a valid email address.')
-    if (members.some((m) => m.email.endsWith(e))) return setError('They already have access.')
+    if (state.people.some((p) => p.email.toLowerCase() === e && p.role === 'team') || state.teamInvites.some((t) => t.email === e)) return setError('They already have access.')
     const name = e.split('@')[0].split(/[._-]/).filter(Boolean).map((p) => p[0].toUpperCase() + p.slice(1)).join(' ')
-    setMembers((m) => [...m, { name, email: e, role: 'Can view', pending: true }])
     setEmail('')
-    toast(`Invite sent to ${e}`)
+    if (await actions.inviteTeammate(e, name, role)) toast(`Invite saved for ${e}`)
   }
-
-  const setRole = (i: number, role: Member['role']) => setMembers((m) => m.map((x, j) => (j === i ? { ...x, role } : x)))
 
   return (
     <Modal title="Share this view" sub="Anyone on the team with the link can open it" onClose={onClose}>
@@ -61,14 +67,27 @@ export default function Share({ onClose }: { onClose: () => void }) {
         <Field label="Link">
           <div className="row" style={{ gap: 8 }}>
             <input className="input" readOnly value={link} aria-label="Link to this view" onFocus={(e) => e.currentTarget.select()} />
-            <Chip variant="active" icon="copy" onClick={copy}>Copy</Chip>
+            <Chip variant="active" icon="copy" onClick={() => copy(link)}>Copy</Chip>
           </div>
         </Field>
 
+        {publicLink && (
+          <Field label="Public squad page" hint="Travellers can open this without signing in and hold a seat">
+            <div className="row" style={{ gap: 8 }}>
+              <input className="input" readOnly value={publicLink} aria-label="Public squad page link" onFocus={(e) => e.currentTarget.select()} />
+              <Chip variant="active" icon="copy" onClick={() => copy(publicLink)}>Copy</Chip>
+            </div>
+          </Field>
+        )}
+
         <Field label="Invite a teammate">
-          <form className="row" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); invite() }}>
-            <input className="input" type="email" value={email} placeholder="name@jetsetterss.com" aria-invalid={!!error}
-              onChange={(e) => { setEmail(e.target.value); setError('') }} />
+          <form className="row wrap" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); invite() }}>
+            <input className="input grow" type="email" value={email} placeholder="name@jetsetterss.com" aria-invalid={!!error}
+              style={{ minWidth: 0, flex: '1 1 200px' }} onChange={(e) => { setEmail(e.target.value); setError('') }} />
+            <select className="input" style={{ width: 140 }} value={role} aria-label="Role for the new teammate"
+              onChange={(e) => setRole(e.target.value as InviteRole)}>
+              {inviteRoles.map((r) => <option key={r}>{r}</option>)}
+            </select>
             <Chip variant="primary" type="submit" icon="send">Invite</Chip>
           </form>
         </Field>
@@ -76,23 +95,16 @@ export default function Share({ onClose }: { onClose: () => void }) {
 
         <div>
           <div className="t-caption muted" style={{ marginBottom: 10 }}>Who has access</div>
+          {members.length === 0 && <p className="t-caption muted" style={{ margin: 0 }}>{state.loaded ? 'Only you so far. Invite a teammate above.' : 'Loading the team…'}</p>}
           <ul className="stack sm" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-            {members.map((m, i) => (
-              <li key={m.email} className="row" style={{ gap: 12 }}>
-                <Avatar name={m.role === 'Owner' ? 'j' : m.name} size={40} ink={m.role === 'Owner'} />
-                <div className="grow">
+            {members.map((m) => (
+              <li key={m.key} className="row" style={{ gap: 12 }}>
+                <Avatar name={m.name} size={40} ink={m.role === 'Owner'} />
+                <div className="grow" style={{ minWidth: 0 }}>
                   <div className="t-medium ellipsis">{m.name}{m.pending && <span className="tag" style={{ marginLeft: 8 }}>Invited</span>}</div>
                   <div className="t-caption muted ellipsis">{m.email}</div>
                 </div>
-                {m.role === 'Owner'
-                  ? <span className="t-caption muted" style={{ paddingRight: 12 }}>Owner</span>
-                  : (
-                    <select className="input" style={{ width: 132, height: 38, fontSize: 13, backgroundPosition: 'calc(100% - 22px) 16px, calc(100% - 16px) 16px', paddingLeft: 16 }}
-                      value={m.role} aria-label={`Access for ${m.name}`} onChange={(e) => setRole(i, e.target.value as Member['role'])}>
-                      <option>Can edit</option>
-                      <option>Can view</option>
-                    </select>
-                  )}
+                <span className="t-caption muted" style={{ paddingRight: 12 }}>{m.role}</span>
               </li>
             ))}
           </ul>

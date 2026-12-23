@@ -1,106 +1,47 @@
+import { useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
-import { ArrowButton, Avatar, CardHead, Chip, IconButton, InfoRow, PageHead, RefStrip, cx } from '../components/ui'
+import { ArrowButton, Avatar, CardHead, Chip, EmptyState, IconButton, InfoRow, PageHead, RefStrip, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { advisors, inr } from '../data'
-import { useStore, isSeed, depositOf, parseDates, type StoredSquad, type Traveller } from '../store'
+import { inr } from '../data'
+import { useStore, balanceDaysOf, depositOf, parseDates, type Person, type StoredSquad } from '../store'
 import './SquadDetail.css'
 
-/* ---------- Per-squad details that data.ts doesn't carry ---------- */
-const organisers: Record<string, string> = {
-  'new-year-squad': 'Rohit Verma',
-  'republic-day-squad': 'Ananya Sharma',
-  'manali-offsite': 'Ritesh Malhotra',
-  'valentines-weekend': 'Simran Gill',
-  'haridwar-family': 'Farhan Ali',
-  'kasauli-college': 'Kavya Iyer',
-  'vaishno-devi': 'Vikram Sethi',
-}
-const created: Record<string, string> = {
-  'new-year-squad': '18 Nov 2026',
-  'republic-day-squad': '2 Dec 2026',
-  'manali-offsite': '9 Dec 2026',
-  'valentines-weekend': '11 Dec 2026',
-  'haridwar-family': '14 Dec 2026',
-  'kasauli-college': '16 Dec 2026',
-  'vaishno-devi': '5 Dec 2026',
-}
-const balanceDue: Record<string, string> = {
-  'new-year-squad': '14 Dec 2026',
-  'republic-day-squad': '10 Jan 2027',
-  'manali-offsite': '23 Jan 2027',
-  'valentines-weekend': '30 Jan 2027',
-  'haridwar-family': '7 Feb 2027',
-  'kasauli-college': '15 Feb 2027',
-  'vaishno-devi': '28 Feb 2027',
-}
-const stays: Record<string, string> = {
-  Shimla: 'Hotel Rahat Regency',
-  Manali: 'Snow Valley Resorts',
-  Haridwar: 'Ganga Lahari',
-  Kasauli: 'Kasauli Regency',
-  'Vaishno Devi': 'Hotel Asia Vaishno Devi',
-}
 type Stop = { name: string; time: string }
-const routes: Record<string, Stop[]> = {
-  'Delhi-Shimla': [
-    { name: 'Delhi', time: '24 Jan · 22:00' },
-    { name: 'Chandigarh', time: '25 Jan · 03:00' },
-    { name: 'Dharampur', time: '25 Jan · 05:30' },
-    { name: 'Shimla', time: '25 Jan · 07:00' },
-  ],
-}
-const namePool = ['Aarav Singh', 'Ishita Rao', 'Kabir Malhotra', 'Pooja Nair', 'Rahul Bhatia', 'Sneha Kulkarni', 'Vivek Chauhan', 'Zoya Khan', 'Manav Arora', 'Diya Sethi', 'Arnav Gupta', 'Kritika Jain', 'Rohan Das', 'Tanya Bose']
-
 
 const shortDate = (iso: string) => {
   const d = new Date(iso)
   return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+const digits = (phone?: string) => (phone ?? '').replace(/\D/g, '')
 
-function detailsFor(s: StoredSquad, DEPOSIT: number) {
-  const isRD = s.id === 'republic-day-squad'
-  // Squads with a stored roster (Republic Day, and every squad the user creates) derive from it;
-  // the other sample squads keep generated travellers.
-  const hasRoster = Array.isArray(s.roster)
-  const paidCount = s.status === 'Quote sent' || s.status === 'Enquiring' ? 0
-    : s.status === 'Filling' ? Math.round(s.travellers * 0.6) : s.travellers
-  const travellers: Traveller[] = hasRoster
-    ? s.roster!
-    : namePool.slice(0, s.travellers).map((name, i) => ({ name, short: name.split(' ')[0], paid: i < paidCount }))
-  const headcount = hasRoster ? travellers.length : s.travellers
-  const price = s.price ?? (s.travellers ? Math.round(s.value / s.travellers) : 0)
+function detailsFor(s: StoredSquad, people: Person[], DEPOSIT: number, balanceDays: number) {
+  const travellers = s.roster
   const paid = travellers.filter((t) => t.paid).length
   const when = parseDates(s.dates)
-  const year = !when ? '' : when.month === 'Dec' ? '2026' : '2027'
-  // The fixed hill-road timetable belongs to the sample squads; new squads get their own two stops.
-  const fixedRoute = isSeed(s) ? routes[`${s.from}-${s.to}`] : undefined
-  const stops = fixedRoute ?? [
-    { name: s.from, time: when ? `${when.start} ${when.month} · 06:00` : 'Time to be set' },
-    { name: s.to, time: when ? `${when.start} ${when.month} · 14:00` : 'Time to be set' },
+  // No stored route yet: just where the squad leaves from and where it goes.
+  const stops: Stop[] = [
+    { name: s.from, time: when ? `${when.start} ${when.month}` : s.dates },
+    { name: s.to, time: when ? `${when.start} ${when.month}` : '' },
   ]
-  const host = advisors.find((a) => a.name === s.host)
-  const transport = s.transport ? (s.transport === 'Tempo traveller' ? 'Private tempo traveller' : s.transport) : 'Private tempo traveller'
+  const host = (s.hostId ? people.find((p) => p.id === s.hostId) : undefined) ?? people.find((p) => p.name === s.host)
+  // The first person on the roster is who booked the group.
+  const contact = travellers[0]
+  const nights = when && when.end > when.start ? when.end - when.start : null
   return {
-    isRD,
-    isNew: hasRoster && travellers.length === 0,
-    price,
     travellers,
-    headcount,
     paid,
     deposits: paid * DEPOSIT,
-    balance: s.value - paid * DEPOSIT,
-    organiser: organisers[s.id] ?? (hasRoster && !isRD ? 'Organiser to add' : 'Organiser'),
-    created: created[s.id] ?? shortDate(s.createdAt),
-    // Sample squads have a hotel; squads created in the app haven't booked one yet
-    stay: !isSeed(s) ? 'Hotel to confirm' : s.name.includes('Golden Oak') ? 'Golden Oak Resort' : (stays[s.to] ?? 'Hotel to confirm'),
+    balance: Math.max(0, s.value - paid * DEPOSIT),
+    contact,
+    created: shortDate(s.createdAt),
     stops,
-    year,
-    nights: when ? (when.end > when.start ? when.end - when.start : 3) : null,
-    transport,
-    hostSub: host ? `Advisor · ${host.city}` : 'Jetsetterss host',
-    hostRole: host ? 'advisor' : 'host',
-    balanceDue: balanceDue[s.id] ?? (when ? `2 weeks before ${when.start} ${when.month}` : 'Set the dates first'),
+    nights,
+    host,
+    hostName: host?.name ?? s.host,
+    hostSub: host ? `${host.role === 'advisor' ? 'Advisor' : 'Jetsetterss team'}${host.city ? ` · ${host.city}` : ''}` : 'Jetsetterss host',
+    hostRole: host?.role === 'advisor' ? 'advisor' : 'host',
+    balanceDue: when ? `${balanceDays} days before ${when.start} ${when.month}` : 'Set the dates first',
   }
 }
 
@@ -131,7 +72,7 @@ function RouteMap({ stops }: { stops: Stop[] }) {
         const anchor = i === 0 ? 'start' : last ? 'end' : 'middle'
         const tx = i === 0 ? p.x - 16 : last ? p.x + 16 : p.x
         return (
-          <g key={p.name}>
+          <g key={`${i}-${p.name}`}>
             <circle cx={p.x} cy={p.y} r="6.5" fill="#fff" stroke="var(--teal)" strokeWidth="2.4" />
             <text x={tx} y={p.y + 30} textAnchor={anchor} fontSize="14" fontWeight="500" fill="#333">{p.name}</text>
             <text x={tx} y={p.y + 48} textAnchor={anchor} fontSize="12" fill="#8a8a8a">{p.time}</text>
@@ -183,51 +124,76 @@ function ContactCard({ label, name, sub, onCall, onMessage }: { label: string; n
 }
 
 export default function SquadDetail() {
-  const { id = 'republic-day-squad' } = useParams()
+  const { id = '' } = useParams()
   const { open } = useOverlay()
   const toast = useToast()
-  const { state } = useStore()
+  const { state, actions } = useStore()
   const squad = state.squads.find((s) => s.id === id)
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
 
   if (!squad) {
+    if (!state.loaded) return <section className="card sd-missing" aria-busy="true"><p className="muted">Loading the squad…</p></section>
     return (
       <section className="card sd-missing">
         <span className="icon-btn soft" style={{ pointerEvents: 'none' }}><Icon name="mountain" /></span>
         <h1 className="t-heading">Squad not found</h1>
-        <p className="muted">There's no squad with the reference “{id}”. It may have been renamed or removed.</p>
+        <p className="muted">This squad may have been removed, or the link is wrong.</p>
         <Chip variant="primary" icon="back" to="/squads">Back to squads</Chip>
       </section>
     )
   }
 
   const DEPOSIT = depositOf(state)
-  const d = detailsFor(squad, DEPOSIT)
-  const filled = d.headcount
+  const d = detailsFor(squad, state.people, DEPOSIT, balanceDaysOf(state))
+  const filled = squad.travellers
   const seatsLeft = Math.max(0, squad.seats - filled)
   const due = d.travellers.filter((t) => !t.paid)
   const nights = d.nights
   const firstName = (n: string) => n.split(' ')[0]
-  const call = (n: string) => toast(`Calling ${n}…`)
-  const message = (n: string) => toast(`Opening WhatsApp chat with ${firstName(n)}`)
+  const call = (n: string, ph?: string) => {
+    if (digits(ph)) window.location.href = `tel:${digits(ph)}`
+    else toast(`No phone number saved for ${firstName(n)}`)
+  }
+  const message = (n: string, ph?: string) => {
+    const num = digits(ph)
+    if (num) window.open(`https://wa.me/${num.length === 10 ? '91' + num : num}`, '_blank', 'noopener')
+    else toast(`No WhatsApp number saved for ${firstName(n)}`)
+  }
   const mapsUrl = `https://www.google.com/maps/dir/${d.stops.map((s) => encodeURIComponent(s.name)).join('/')}`
+  const publicLink = `/s/${squad.slug}`
+
+  const addTraveller = (e: FormEvent) => {
+    e.preventDefault()
+    const n = name.trim()
+    if (n.length < 2) { toast('Add the traveller’s name'); return }
+    actions.addTraveller(squad.id, n, phone.trim() || undefined)
+    toast(`${firstName(n)} added to the squad`)
+    setName(''); setPhone('')
+  }
+  const removeTraveller = (tid: string, tname: string) => {
+    actions.removeTraveller(squad.id, tid)
+    toast(`${firstName(tname)} removed from the squad`)
+  }
 
   return (
     <>
       <RefStrip
         items={[
-          { label: 'Squad reference', value: squad.ref },
-          { label: 'Stay', value: d.stay },
+          { label: 'Squad reference', value: squad.ref || '—' },
+          { label: 'Stay', value: squad.stay || 'Hotel to confirm' },
           { label: 'Created on', value: d.created },
         ]}
-        person={{ name: d.organiser, sub: 'Organiser · travels free' }}
+        person={d.contact ? { name: d.contact.name, sub: 'Booking contact' } : undefined}
       />
 
       <PageHead
         title={squad.name}
-        sub={`${squad.from} → ${squad.to}${nights != null ? ` · ${nights + 1} days, ${nights} nights` : ''} · ${d.transport.toLowerCase()}, named host`}
+        sub={`${squad.from} → ${squad.to}${nights != null ? ` · ${nights + 1} days, ${nights} nights` : ''}${squad.transport ? ` · ${squad.transport.toLowerCase()}` : ''}${d.hostName ? ', named host' : ''}`}
         actions={<>
           <Chip size="sm" variant="ghost" icon="star" to={`/squads/${squad.id}/review`}>Ask for reviews</Chip>
-          <Chip onClick={() => toast(d.travellers.length ? `Itinerary sent to ${d.travellers.length} travellers on WhatsApp` : 'No travellers yet: share the squad link first')}>Send itinerary</Chip>
+          <Chip onClick={() => toast(d.travellers.length ? `Itinerary sent to ${d.travellers.length} traveller${d.travellers.length > 1 ? 's' : ''} on WhatsApp` : 'No travellers yet: share the squad link first')}>Send itinerary</Chip>
           <Chip variant="primary" icon="plus" onClick={() => open('collect-deposits')}>Collect deposits</Chip>
         </>}
       />
@@ -235,14 +201,14 @@ export default function SquadDetail() {
       <div className="sd-grid">
         {/* Left: facts */}
         <section className="card sd-facts">
-          <InfoRow icon="calendar" label="Travel dates" sub={d.year ? `${squad.dates} ${d.year}` : squad.dates} />
-          <InfoRow icon="bus" label="Transport" sub={squad.transport ? `${d.transport} · ${squad.seats} seats` : `Private tempo traveller · ${Math.max(12, squad.seats + 2)} seats`} />
-          <InfoRow icon="pin" label="Departure" sub={`${squad.from}${squad.from === 'Delhi' ? ', Kashmere Gate' : ''} · ${d.stops[0].time.replace(' · ', ', ')}`} />
-          <InfoRow icon="mountain" label="Arrival" sub={`${squad.to} · ${d.stops[d.stops.length - 1].time.replace(' · ', ', ')}`} />
-          <InfoRow icon="bed" label="Stay" sub={nights != null ? `${d.stay} · ${nights} nights` : d.stay} />
-          <InfoRow icon="user" label="Host" sub={`${squad.host} · ${d.hostRole}`} />
+          <InfoRow icon="calendar" label="Travel dates" sub={squad.dates} />
+          <InfoRow icon="bus" label="Transport" sub={squad.transport ? `${squad.transport} · ${squad.seats} seats` : 'Transport to be set'} />
+          <InfoRow icon="pin" label="Departure" sub={d.stops[0].time ? `${squad.from} · ${d.stops[0].time}` : squad.from} />
+          <InfoRow icon="mountain" label="Arrival" sub={squad.to} />
+          <InfoRow icon="bed" label="Stay" sub={squad.stay ? (nights != null ? `${squad.stay} · ${nights} nights` : squad.stay) : 'Hotel to confirm'} />
+          <InfoRow icon="user" label="Host" sub={d.hostName ? `${d.hostName} · ${d.hostRole}` : 'No host yet'} />
           <InfoRow icon="users" label="Travellers" sub={`${filled} of ${squad.seats} seats filled`} />
-          <InfoRow icon="file" label="Notes" sub={d.isRD ? 'Pinjore Gardens stop on the way back' : 'No notes yet'} />
+          <InfoRow icon="file" label="Notes" sub={squad.notes || 'No notes yet'} />
         </section>
 
         {/* Middle: route + travellers */}
@@ -256,19 +222,24 @@ export default function SquadDetail() {
             <div className="row between top" style={{ gap: 16 }}>
               <div className="grow">
                 <h2 className="t-title" style={{ fontSize: 26 }}>Travellers · {filled} of {squad.seats} seats</h2>
-                <div className="t-caption muted" style={{ marginTop: 4 }}>{d.paid} of {d.travellers.length} deposits paid</div>
+                <div className="t-caption muted" style={{ marginTop: 4 }}>
+                  {d.travellers.length ? `${d.paid} of ${d.travellers.length} deposits paid` : 'No travellers yet'}
+                </div>
               </div>
+              <Chip size="sm" variant={editing ? 'primary' : 'soft'} onClick={() => setEditing((e) => !e)}>{editing ? 'Done' : 'Edit roster'}</Chip>
               <ArrowButton to="/clients" label="Open travellers in Clients" />
             </div>
             <div style={{ margin: '22px 0 20px' }}>
               <Ruler total={100} filled={Math.round((filled / Math.max(squad.seats, 1)) * 100)} />
             </div>
-            {d.isNew && (
-              <p className="muted" style={{ margin: '0 0 14px' }}>No travellers yet: share the squad link</p>
+            {d.travellers.length === 0 && !editing && (
+              <EmptyState compact icon="users" title="No travellers yet"
+                sub="Share the squad page so people can hold a seat, or add them yourself."
+                action={<Chip size="sm" variant="primary" icon="plus" onClick={() => setEditing(true)}>Add traveller</Chip>} />
             )}
             <ul className="sd-pills">
               {d.travellers.map((t) => (
-                <li key={t.name}>
+                <li key={t.id} className="sd-pill-item">
                   <button type="button" className={cx('sd-pill', !t.paid && 'due')}
                     onClick={() => t.paid ? toast(`${t.name} paid the ${inr(DEPOSIT)} deposit`) : open('collect-deposits')}
                     aria-label={`${t.name}, ${t.paid ? 'deposit paid' : t.linkSentAt ? 'deposit link sent' : 'deposit due'}`}>
@@ -278,16 +249,29 @@ export default function SquadDetail() {
                       : t.linkSentAt ? <span className="tag" style={{ height: 22, fontSize: 11, padding: '0 8px' }}>link sent</span>
                       : <span className="t-caption ember">due</span>}
                   </button>
+                  {editing && (
+                    <IconButton icon="close" size="xs" variant="soft" className="sd-remove" label={`Remove ${t.name}`}
+                      onClick={() => removeTraveller(t.id, t.name)} />
+                  )}
                 </li>
               ))}
-              {seatsLeft > 0 && d.isRD && (
+              {seatsLeft > 0 && squad.isPublic && d.travellers.length > 0 && (
                 <li>
-                  <Link to="/s/meera-rd" className="sd-pill open-seat" aria-label={`${seatsLeft} open seat, view the public squad page`}>
+                  <Link to={publicLink} className="sd-pill open-seat" aria-label={`${seatsLeft} open seat${seatsLeft > 1 ? 's' : ''}, view the public squad page`}>
                     <Icon name="plus" size={16} /> {seatsLeft} seat{seatsLeft > 1 ? 's' : ''} open
                   </Link>
                 </li>
               )}
             </ul>
+            {editing && (
+              <form className="sd-add" onSubmit={addTraveller}>
+                <input className="input" placeholder="Traveller name" aria-label="Traveller name" value={name}
+                  onChange={(e) => setName(e.target.value)} autoFocus />
+                <input className="input" type="tel" inputMode="tel" placeholder="WhatsApp number (optional)" aria-label="WhatsApp number"
+                  value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <Chip type="submit" variant="primary" icon="plus">Add</Chip>
+              </form>
+            )}
           </section>
         </div>
 
@@ -296,7 +280,8 @@ export default function SquadDetail() {
           <section className="card sd-money-card">
             <div className="muted">Squad money</div>
             <div className="stack sm" style={{ marginTop: 14 }}>
-              <MoneyTile icon="rupee" label="Price per person" value={inr(d.price)} sub="Draft · cost it before quoting" tone="ember" />
+              <MoneyTile icon="rupee" label="Price per person" value={squad.price ? inr(squad.price) : 'Not set'}
+                sub={squad.price ? `${inr(squad.value)} for ${filled} traveller${filled === 1 ? '' : 's'}` : 'Cost it before quoting'} tone={squad.price ? undefined : 'ember'} />
               <MoneyTile icon="users" label="Seats" value={`${filled} / ${squad.seats}`} sub={seatsLeft > 0 ? `${seatsLeft} seat${seatsLeft > 1 ? 's' : ''} left` : 'Full'} />
               <MoneyTile icon="check" label="Deposits in" value={inr(d.deposits)} sub={`${d.paid} × ${inr(DEPOSIT)}`} />
               <MoneyTile icon="calendar" label="Balance due" value={d.balanceDue} sub={`${inr(d.balance)} to collect`} />
@@ -308,10 +293,14 @@ export default function SquadDetail() {
             )}
           </section>
 
-          <ContactCard label="Booking contact" name={d.organiser} sub="Organiser · WhatsApp preferred"
-            onCall={() => call(d.organiser)} onMessage={() => message(d.organiser)} />
-          <ContactCard label="Squad host" name={squad.host} sub={d.hostSub}
-            onCall={() => call(squad.host)} onMessage={() => message(squad.host)} />
+          {d.contact && (
+            <ContactCard label="Booking contact" name={d.contact.name} sub={d.contact.phone ? 'First on the roster · WhatsApp preferred' : 'First on the roster · no number saved'}
+              onCall={() => call(d.contact!.name, d.contact!.phone)} onMessage={() => message(d.contact!.name, d.contact!.phone)} />
+          )}
+          {d.hostName && (
+            <ContactCard label="Squad host" name={d.hostName} sub={d.hostSub}
+              onCall={() => call(d.hostName, d.host?.phone)} onMessage={() => message(d.hostName, d.host?.phone)} />
+          )}
         </div>
       </div>
     </>

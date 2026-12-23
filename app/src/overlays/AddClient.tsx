@@ -44,7 +44,7 @@ export default function AddClient({ onClose }: { onClose: () => void }) {
           <div className="field">
             <label htmlFor="ac-name">Name</label>
             <input id="ac-name" className="input" value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="Ananya Sharma" autoComplete="off" aria-invalid={tried && !!nameErr} aria-describedby="ac-name-err" />
+              placeholder="Full name" autoComplete="off" aria-invalid={tried && !!nameErr} aria-describedby="ac-name-err" />
             {tried && nameErr && <span id="ac-name-err" className="t-caption ember">{nameErr}</span>}
           </div>
           <div className="field">

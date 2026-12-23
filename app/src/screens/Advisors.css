@@ -72,3 +72,9 @@
 .adv-kpi { position: relative; }
 .adv-kpi .row > .t-caption { white-space: nowrap; padding-right: 52px; min-height: 44px; }
 .adv-kpi-arrow { position: absolute; top: 20px; right: 20px; }
+.funnel.funnel-3 { grid-template-columns: repeat(3, 1fr); }
+.academy-outline li { align-items: baseline; }
+.inv-status {
+  flex: none; height: 32px; padding: 0 10px; border-radius: 999px; border: 0;
+  background: var(--chip); font: inherit; font-size: 13px; color: inherit; cursor: pointer;
+}

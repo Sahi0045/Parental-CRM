@@ -1,58 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
-import { CardHead, Chip, IconButton, InfoRow, RefStrip, cx } from '../components/ui'
+import { CardHead, Chip, EmptyState, IconButton, InfoRow, RefStrip, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { leads as seedLeads, stages, inr, type Stage } from '../data'
-import { useStore, type StoredLead } from '../store'
+import { stages, inr, type Stage } from '../data'
+import { useStore, depositOf, type State, type StoredLead, type StoredSquad } from '../store'
 import './LeadDetail.css'
 
 type Msg = { from: 'them' | 'us'; text: string; time: string }
-type Activity = { when: string; what: string }
-type Detail = {
-  source: string
-  created: string
-  sub: string
-  info: { icon: IconName; label: string; sub: string }[]
-  lastReply: string
-  day: string
-  chat: Msg[]
-  activity: Activity[]
-  next: string
-  squad: string
-  price: number
-}
-
-const kavya: Detail = {
-  source: 'Instagram DM',
-  created: '18 Dec 2026',
-  sub: 'Final-year friends from Chandigarh · 10 seats · wants late January',
-  info: [
-    { icon: 'users', label: 'Group size', sub: '10 people · organiser travels free' },
-    { icon: 'calendar', label: 'Preferred dates', sub: '23–26 Jan or 30 Jan–2 Feb' },
-    { icon: 'rupee', label: 'Budget', sub: 'About ₹12,000 per person' },
-    { icon: 'pin', label: 'Starting from', sub: 'Chandigarh' },
-    { icon: 'mountain', label: 'Wants', sub: 'Snow, Mall Road, a bonfire night' },
-    { icon: 'user', label: 'Advisor', sub: 'Meera Joshi · Chandigarh' },
-    { icon: 'phone', label: 'Best time to call', sub: 'After 6 pm' },
-  ],
-  lastReply: 'Last reply 2 hours ago · replies in about 8 minutes',
-  day: '18 December',
-  chat: [
-    { from: 'them', text: 'Hi! Saw your Shimla Squad reel. We’re 10 friends from Chandigarh, final year. Any trips in late Jan?', time: '19:42' },
-    { from: 'us', text: 'Hi Kavya! Yes, our Republic Day Squad runs 24–27 Jan, with a private tempo traveller and a host. We can pick you up in Chandigarh on the way.', time: '19:50' },
-    { from: 'them', text: 'Nice. What’s the price per person? Our budget is around 12K.', time: 'Yesterday 10:05' },
-    { from: 'us', text: 'I’ll send the full itinerary and quote today. The organiser travels free when the group fills 10 seats.', time: '09:15' },
-  ],
-  activity: [
-    { when: '18 Dec · 19:42', what: 'Enquiry from an Instagram DM' },
-    { when: '18 Dec · 19:50', what: 'Replied on WhatsApp in 8 min' },
-    { when: '19 Dec · 10:05', what: 'Asked about the price' },
-  ],
-  next: 'Call Kavya, then send the quote',
-  squad: 'Republic Day Squad · 4 days, 3 nights',
-  price: 12999,
-}
+type Activity = { at: string; when: string; what: string }
 
 const fmtDay = (iso: string) => {
   const d = new Date(iso)
@@ -60,89 +16,25 @@ const fmtDay = (iso: string) => {
 }
 const fmtWhen = (iso: string) => {
   const d = new Date(iso)
-  if (isNaN(d.getTime())) return 'Today'
+  if (isNaN(d.getTime())) return ''
   const today = d.toDateString() === new Date().toDateString()
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   return `${today ? 'Today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${time}`
 }
+const digits = (phone?: string) => (phone ?? '').replace(/\D/g, '')
 
-/* Details for a lead added in the app: built from what was typed into the form, no sample chat. */
-function detailForNew(l: StoredLead): Detail {
-  const source = l.source.startsWith('Advisor') ? 'Advisor referral' : l.source
-  const where = l.destination && l.destination !== 'Not sure yet' ? l.destination : ''
-  const created = new Date(l.createdAt)
-  return {
-    source,
-    created: fmtDay(l.createdAt),
-    sub: [`${l.kind} group${l.city ? ` from ${l.city}` : ''}`, `${l.seats} seats`, l.dates && `wants ${l.dates}`].filter(Boolean).join(' · '),
-    info: [
-      { icon: 'users', label: 'Group size', sub: `${l.seats} ${l.seats === 1 ? 'person' : 'people'}${l.seats > 1 ? ' · organiser travels free' : ''}` },
-      { icon: 'calendar', label: 'Preferred dates', sub: l.dates || 'Not set yet' },
-      { icon: 'rupee', label: 'Budget', sub: `About ${inr(Math.round(l.value / Math.max(l.seats, 1) / 500) * 500)} per person` },
-      { icon: 'pin', label: 'Starting from', sub: l.city ?? 'Not set yet' },
-      { icon: 'mountain', label: 'Wants', sub: where || 'Not sure yet' },
-      { icon: 'user', label: 'Advisor', sub: l.advisor ?? 'Not assigned yet' },
-      { icon: 'phone', label: 'WhatsApp', sub: l.phone || 'No number yet' },
-    ],
-    lastReply: 'No reply yet',
-    day: isNaN(created.getTime()) ? 'Today' : created.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }),
-    chat: [],
-    activity: [{ when: fmtWhen(l.createdAt), what: `Enquiry via ${source}` }],
-    next: l.next,
-    squad: `${where ? where + ' trip' : 'Republic Day Squad'} · 4 days, 3 nights`,
-    price: 12999,
-  }
+/** The squad a lead would most likely join: an open squad to the lead's destination, else the first open squad. */
+function defaultSquadFor(state: State, lead: StoredLead): StoredSquad | undefined {
+  const open = state.squads.filter((q) => q.status !== 'Travelled' && q.status !== 'Travelling')
+  const want = (lead.destination ?? '').toLowerCase()
+  return (want && open.find((q) => q.to.toLowerCase() === want)) || open.find((q) => q.price) || open[0]
 }
-
-/* Details for leads that only have a row in data.ts. */
-function detailFor(l: StoredLead): Detail {
-  if (l.id === 'kavya-iyer') return kavya
-  if (!seedLeads.some((x) => x.id === l.id)) return detailForNew(l)
-  const first = l.name.split(' ')[0]
-  const source = l.source.startsWith('Advisor') ? 'Advisor referral' : l.source
-  return {
-    source,
-    created: '16 Dec 2026',
-    sub: `${l.kind} group${l.city ? ` from ${l.city}` : ''} · ${l.seats} seats`,
-    info: [
-      { icon: 'users', label: 'Group size', sub: `${l.seats} people · organiser travels free` },
-      { icon: 'calendar', label: 'Preferred dates', sub: 'Flexible, January–February' },
-      { icon: 'rupee', label: 'Budget', sub: `About ${inr(Math.round(l.value / l.seats / 500) * 500)} per person` },
-      { icon: 'pin', label: 'Starting from', sub: l.city ?? 'Delhi' },
-      { icon: 'mountain', label: 'Wants', sub: 'Snow and a relaxed itinerary' },
-      { icon: 'user', label: 'Advisor', sub: l.advisor ?? 'Not assigned yet' },
-      { icon: 'phone', label: 'Best time to call', sub: 'After 6 pm' },
-    ],
-    lastReply: 'Last reply yesterday · replies in about 1 hour',
-    day: '16 December',
-    chat: [
-      { from: 'them', text: `Hi, we’re a group of ${l.seats} looking at a hill trip. Can you share options?`, time: '18:20' },
-      { from: 'us', text: `Hi ${first}! Happy to help. Our Shimla Squads include a private tempo traveller, stays and a host. Sharing details shortly.`, time: '18:34' },
-    ],
-    activity: [
-      { when: '16 Dec · 18:20', what: `Enquiry via ${source}` },
-      { when: '16 Dec · 18:34', what: 'Replied on WhatsApp in 14 min' },
-    ],
-    next: l.next,
-    squad: 'Republic Day Squad · 4 days, 3 nights',
-    price: 12999,
-  }
-}
-
-const quick = [
-  { label: 'Send itinerary', text: 'Here’s the full Republic Day Squad itinerary: Day 1 Delhi → Shimla, Day 2 Kufri snow point, Day 3 Mall Road and a bonfire night, Day 4 back home.' },
-  { label: 'Ask for dates', text: 'Which dates work best for your group: 23–26 Jan or 30 Jan–2 Feb?' },
-  { label: 'Deposit link', text: 'You can lock your seats with a ₹9,750 deposit per person here: pay.jetsetterss.in/JS-LD-0412' },
-  { label: 'Share reel', text: 'Here’s a short reel from our last Shimla Squad: instagram.com/reel/jetsetterss-shimla' },
-]
-
-const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
 export default function LeadDetail() {
-  const { id = 'kavya-iyer' } = useParams()
+  const { id = '' } = useParams()
   const { state } = useStore()
   const lead = state.leads.find((l) => l.id === id)
-  if (!lead) return <LeadNotFound />
+  if (!lead) return state.loaded ? <LeadNotFound /> : null
   return <LeadView key={lead.id} lead={lead} />
 }
 
@@ -150,36 +42,59 @@ function LeadNotFound() {
   return (
     <section className="card" style={{ maxWidth: 560 }}>
       <h1 className="t-heading">Lead not found</h1>
-      <p className="muted">This lead may have been merged or removed. Check the pipeline for the latest groups.</p>
+      <p className="muted">This lead may have been removed. Check the pipeline for the latest groups.</p>
       <Chip variant="primary" icon="back" to="/leads">Back to leads</Chip>
     </section>
   )
 }
 
 function LeadView({ lead }: { lead: StoredLead }) {
-  const d = detailFor(lead)
   const toast = useToast()
   const navigate = useNavigate()
-  const { actions } = useStore()
+  const { state, actions } = useStore()
   const first = lead.name.split(' ')[0]
   const stage = lead.stage
   const lost = !!lead.lost
-  // The sample conversation, then every message sent from the app (saved on the lead).
-  const chat: Msg[] = [
-    ...d.chat,
-    ...(lead.messages ?? []).map((m): Msg => ({ from: m.from === 'out' ? 'us' : 'them', text: m.text, time: m.time })),
+  const squad = defaultSquadFor(state, lead)
+  const advisor = state.people.find((p) => p.id === lead.advisorId) ?? state.people.find((p) => p.name === lead.advisor)
+  const source = lead.source.startsWith('Advisor') ? 'Advisor referral' : lead.source
+  const where = lead.destination && lead.destination !== 'Not sure yet' ? lead.destination : ''
+
+  const sub = [
+    `${lead.groupType || lead.kind} group${lead.city ? ` from ${lead.city}` : ''}`,
+    `${lead.seats} seats`,
+    where && `to ${where}`,
+    lead.dates && `wants ${lead.dates}`,
+  ].filter(Boolean).join(' · ')
+
+  const info: { icon: IconName; label: string; sub: string }[] = [
+    { icon: 'users', label: 'Group size', sub: `${lead.seats} ${lead.seats === 1 ? 'person' : 'people'}` },
+    { icon: 'user', label: 'Group type', sub: lead.groupType || lead.kind },
+    { icon: 'calendar', label: 'Preferred dates', sub: lead.dates || 'Not set yet' },
+    { icon: 'pin', label: 'Starting from', sub: lead.city || 'Not set yet' },
+    { icon: 'mountain', label: 'Destination', sub: lead.destination || 'Not set yet' },
+    { icon: 'star', label: 'Wants', sub: lead.wants || 'Nothing noted yet' },
+    { icon: 'user', label: 'Advisor', sub: advisor ? `${advisor.name}${advisor.city ? ` · ${advisor.city}` : ''}` : lead.advisor || 'Not assigned yet' },
+    { icon: 'phone', label: 'WhatsApp', sub: lead.phone || 'No number yet' },
+    { icon: 'rupee', label: 'Lead value', sub: lead.value ? inr(lead.value) : 'No value yet' },
+    { icon: 'message', label: 'Source', sub: `${source} · added ${fmtDay(lead.createdAt)}` },
   ]
-  // Lines logged while this page is open (stage moves, reopen); the rest is derived from the saved lead.
+
+  const messages = lead.messages ?? []
+  const chat: Msg[] = messages.map((m) => ({ from: m.from === 'out' ? 'us' : 'them', text: m.text, time: m.time }))
+  const lastIn = [...messages].reverse().find((m) => m.from === 'in')
+  const lastReply = lastIn ? `Last reply ${lastIn.time}` : messages.length ? 'No reply yet' : 'No messages yet'
+  const chatDay = messages[0]?.at ? new Date(messages[0].at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : ''
+
+  // Stage moves made on this page (they are not stored as history); everything else comes from the saved lead.
   const [session, setSession] = useState<Activity[]>([])
   const activity: Activity[] = [
-    ...d.activity,
-    ...(lead.messages?.length ? [{ when: `Last at ${lead.messages[lead.messages.length - 1].time}`, what: `${lead.messages.length} WhatsApp ${lead.messages.length === 1 ? 'message' : 'messages'} sent` }] : []),
-    ...(lead.quote ? [{ when: fmtWhen(lead.quote.sentAt), what: `Quote sent on WhatsApp · ${inr(lead.quote.total)}` }] : []),
+    { at: lead.createdAt, when: fmtWhen(lead.createdAt), what: `Enquiry via ${source}` },
+    ...messages.slice(-5).map((m) => ({ at: m.at ?? '', when: m.at ? fmtWhen(m.at) : m.time, what: m.from === 'out' ? 'Message sent on WhatsApp' : `${first} replied on WhatsApp` })),
+    ...(lead.quote ? [{ at: lead.quote.sentAt, when: fmtWhen(lead.quote.sentAt), what: `Quote sent on WhatsApp · ${inr(lead.quote.total)}` }] : []),
     ...session,
-    ...(lost && !session.some((a) => a.what === 'Marked as lost') ? [{ when: 'Earlier', what: 'Marked as lost' }] : []),
-  ]
-  // A new lead, or a stage changed elsewhere (another tab, a reset), makes this page's log stale.
-  useEffect(() => { setSession([]) }, [lead.id])
+  ].sort((a, b) => a.at.localeCompare(b.at))
+  if (lost && !session.some((a) => a.what === 'Marked as lost')) activity.push({ at: '', when: 'Earlier', what: 'Marked as lost' })
   useEffect(() => {
     setSession((a) => {
       const lastMove = [...a].reverse().find((x) => x.what.startsWith('Moved to '))
@@ -187,7 +102,7 @@ function LeadView({ lead }: { lead: StoredLead }) {
     })
   }, [stage])
   const [draft, setDraft] = useState('')
-  const [confirmLost, setConfirmLost] = useState(false)
+  const [confirm, setConfirm] = useState<'lost' | 'delete' | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
 
@@ -199,14 +114,20 @@ function LeadView({ lead }: { lead: StoredLead }) {
   const idx = stages.indexOf(stage)
   const nextStage = stages[idx + 1] as Stage | undefined
   const quoteUrl = `/leads/${lead.id}/quote`
-  const price = lead.quote?.pricePerPerson ?? d.price
+  const price = lead.quote?.pricePerPerson ?? squad?.price ?? 0
   const seats = lead.quote?.seats ?? lead.seats
   const paid = Math.max(seats - 1, 1)
   const total = lead.quote?.total ?? paid * price
-  const seed = seedLeads.find((l) => l.id === lead.id)
-  const nextStep = seed && lead.next === seed.next ? d.next : lead.next
+  const deposit = depositOf(state)
 
-  const log = (what: string) => setSession((a) => [...a, { when: `Today · ${now()}`, what }])
+  const quick = [
+    squad && { label: 'Send itinerary', text: `Here are the details for the ${squad.name}: ${squad.from} to ${squad.to}, ${squad.dates}${squad.transport ? `, ${squad.transport}` : ''}${squad.stay ? `, staying at ${squad.stay}` : ''}.` },
+    { label: 'Ask for dates', text: squad && squad.dates ? `Do the ${squad.dates} dates work for your group?` : 'Which dates work best for your group?' },
+    { label: 'Deposit', text: `You can lock your seats with a ${inr(deposit)} deposit per person. Your reference is ${lead.ref || 'on its way'}.` },
+    squad?.isPublic && { label: 'Share squad page', text: `Here is the squad page with everything in one place: ${window.location.origin}/s/${squad.slug}` },
+  ].filter(Boolean) as { label: string; text: string }[]
+
+  const log = (what: string) => { const at = new Date().toISOString(); setSession((a) => [...a, { at, when: fmtWhen(at), what }]) }
 
   const goTo = (s: Stage) => {
     if (s === stage || lost) return
@@ -230,47 +151,72 @@ function LeadView({ lead }: { lead: StoredLead }) {
   }
 
   const markLost = () => {
-    setConfirmLost(false)
+    setConfirm(null)
     actions.updateLead(lead.id, { lost: true })
     log('Marked as lost')
     toast(`${lead.name} marked as lost`)
+  }
+
+  const remove = () => {
+    setConfirm(null)
+    actions.deleteLead(lead.id)
+    toast(`${lead.name} deleted`)
+    navigate('/leads')
+  }
+
+  const call = () => { if (lead.phone) window.location.href = `tel:${lead.phone}`; else toast('Add a phone number to call this lead') }
+  const openWhatsApp = () => {
+    const n = digits(lead.phone)
+    if (n) window.open(`https://wa.me/${n.length === 10 ? '91' + n : n}`, '_blank', 'noopener')
+    else toast('Add a phone number to open WhatsApp')
   }
 
   return (
     <>
       <RefStrip
         items={[
-          { label: 'Lead reference', value: lead.ref },
-          { label: 'Source', value: d.source },
-          { label: 'Created on', value: d.created },
+          { label: 'Lead reference', value: lead.ref || '…' },
+          { label: 'Source', value: source },
+          { label: 'Created on', value: fmtDay(lead.createdAt) },
         ]}
-        person={{ name: lead.advisor ?? 'Unassigned', sub: 'Assigned advisor' }}
+        person={{ name: advisor?.name ?? lead.advisor ?? 'Unassigned', sub: 'Assigned advisor' }}
       />
 
       <div className="page-head on-canvas">
         <div>
           <h1 className="t-heading">{lead.name} · {lead.kind}{lost && <span className="tag ember" style={{ marginLeft: 12, verticalAlign: 'middle' }}>Lost</span>}</h1>
-          <p className="muted">{d.sub}</p>
+          <p className="muted">{sub}</p>
         </div>
         <div className="actions">
+          <Chip onClick={() => setConfirm('delete')}>Delete</Chip>
           {lost ? (
             <Chip onClick={() => { actions.updateLead(lead.id, { lost: false }); log('Reopened'); toast(`${lead.name} reopened`) }}>Reopen lead</Chip>
           ) : (
-            <Chip onClick={() => setConfirmLost(true)}>Mark as lost</Chip>
+            <Chip onClick={() => setConfirm('lost')}>Mark as lost</Chip>
           )}
           {nextStage && !lost && <Chip variant="active" onClick={() => goTo(nextStage)}>Move to {nextStage}</Chip>}
           <Chip variant="primary" icon="plus" to={quoteUrl}>Send quote</Chip>
         </div>
       </div>
 
-      {confirmLost && (
+      {confirm === 'lost' && (
         <div className="card lost-confirm" role="alertdialog" aria-labelledby="lost-title">
           <div className="grow">
             <div id="lost-title" className="t-medium">Mark {lead.name} as lost?</div>
             <div className="t-caption muted">The lead leaves the pipeline. You can reopen it later from here.</div>
           </div>
-          <Chip variant="soft" onClick={() => setConfirmLost(false)}>Keep lead</Chip>
+          <Chip variant="soft" onClick={() => setConfirm(null)}>Keep lead</Chip>
           <button type="button" className="chip lost-btn" onClick={markLost}>Yes, mark as lost</button>
+        </div>
+      )}
+      {confirm === 'delete' && (
+        <div className="card lost-confirm" role="alertdialog" aria-labelledby="delete-title">
+          <div className="grow">
+            <div id="delete-title" className="t-medium">Delete {lead.name}?</div>
+            <div className="t-caption muted">The lead and its messages are removed for everyone. This cannot be undone.</div>
+          </div>
+          <Chip variant="soft" onClick={() => setConfirm(null)}>Keep lead</Chip>
+          <button type="button" className="chip lost-btn" onClick={remove}>Yes, delete lead</button>
         </div>
       )}
 
@@ -289,29 +235,35 @@ function LeadView({ lead }: { lead: StoredLead }) {
       <div className="lead-grid">
         <section className="card info-card" aria-label="Lead details">
           <div className="stack" style={{ gap: 18 }}>
-            {d.info.map((r) => <InfoRow key={r.label} icon={r.icon} label={r.label} sub={r.sub} />)}
+            {info.map((r) => <InfoRow key={r.label} icon={r.icon} label={r.label} sub={r.sub} />)}
           </div>
         </section>
 
         <section className="card chat-card" aria-label="WhatsApp conversation">
           <CardHead
             title="WhatsApp"
-            sub={d.lastReply}
-            right={<IconButton icon="phone" label={`Call ${first}`} variant="soft" onClick={() => toast(`Calling ${lead.name}…`)} />}
-            onArrow={() => toast('Opened the chat in WhatsApp')}
+            sub={lastReply}
+            right={<IconButton icon="phone" label={`Call ${first}`} variant="soft" onClick={call} />}
+            onArrow={openWhatsApp}
           />
           <div className="chat-scroll" ref={chatRef} aria-live="polite">
-            <div className="t-caption muted chat-day">{d.day}</div>
-            {chat.map((m, i) => (
-              <div key={i} className={cx('bubble', m.from === 'us' ? 'out' : 'in')}>
-                <p>{m.text}</p>
-                <span className="t-tiny bubble-time">{m.time}</span>
-              </div>
-            ))}
+            {chat.length ? (
+              <>
+                {chatDay && <div className="t-caption muted chat-day">{chatDay}</div>}
+                {chat.map((m, i) => (
+                  <div key={i} className={cx('bubble', m.from === 'us' ? 'out' : 'in')}>
+                    <p>{m.text}</p>
+                    <span className="t-tiny bubble-time">{m.time}</span>
+                  </div>
+                ))}
+              </>
+            ) : (
+              <EmptyState compact icon="message" title="No messages yet" sub={`Messages you send ${first} from here will show in this chat.`} />
+            )}
           </div>
           <div className="row wrap" style={{ gap: 8, marginTop: 16 }}>
             {quick.map((q) => (
-              <Chip key={q.label} variant="soft" onClick={() => insert(q.text.replace('JS-LD-0412', lead.ref))}>{q.label}</Chip>
+              <Chip key={q.label} variant="soft" onClick={() => insert(q.text)}>{q.label}</Chip>
             ))}
           </div>
           <form className="chat-input" onSubmit={send}>
@@ -331,26 +283,31 @@ function LeadView({ lead }: { lead: StoredLead }) {
 
         <div className="stack">
           <section className="card">
-            <CardHead title="Quote draft" sub={d.squad} to={quoteUrl} />
+            <CardHead title={lead.quote ? 'Quote sent' : 'Quote draft'} sub={squad ? `${squad.name} · ${squad.dates}` : 'No open squad yet'} to={quoteUrl} />
             <div className="stack md" style={{ marginTop: 18 }}>
               <div className="row between">
                 <div><div>Seats</div><div className="t-caption muted">Organiser travels free</div></div>
                 <span className="num">{seats}</span>
               </div>
               <div className="row between">
-                <div><div>Price per person</div><div className="t-caption ember">Draft · cost it before quoting</div></div>
-                <span className="num">{inr(price)}</span>
+                <div>
+                  <div>Price per person</div>
+                  <div className={cx('t-caption', lead.quote ? 'muted' : 'ember')}>
+                    {lead.quote ? `Sent ${fmtDay(lead.quote.sentAt)}` : squad?.price ? 'Squad price · check it before quoting' : 'Set a price in the quote'}
+                  </div>
+                </div>
+                <span className="num">{price ? inr(price) : '–'}</span>
               </div>
               <div className="row between">
                 <div>Paid seats</div>
-                <span className="num">{paid} × {inr(price)}</span>
+                <span className="num">{paid} × {price ? inr(price) : '–'}</span>
               </div>
               <hr className="divider" />
               <div className="row between" style={{ alignItems: 'flex-end' }}>
                 <span className="muted">Group total</span>
-                <span className="t-heading num">{inr(total)}</span>
+                <span className="t-heading num">{total ? inr(total) : '–'}</span>
               </div>
-              <Chip variant="primary" icon="plus" block onClick={() => navigate(quoteUrl)}>Send quote on WhatsApp</Chip>
+              <Chip variant="primary" icon="plus" block onClick={() => navigate(quoteUrl)}>{lead.quote ? 'Send a new quote' : 'Send quote on WhatsApp'}</Chip>
             </div>
           </section>
 
@@ -364,11 +321,11 @@ function LeadView({ lead }: { lead: StoredLead }) {
                   <div>{a.what}</div>
                 </li>
               ))}
-              {!lost && (
+              {!lost && lead.next && (
                 <li className="next">
                   <span className="tl-dot" />
-                  <div className="t-caption muted">Today · 10:30</div>
-                  <Link to={quoteUrl} className="teal t-medium">{nextStep}</Link>
+                  <div className="t-caption muted">Next step</div>
+                  <Link to={quoteUrl} className="teal t-medium">{lead.next}</Link>
                 </li>
               )}
             </ol>

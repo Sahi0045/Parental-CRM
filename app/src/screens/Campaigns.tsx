@@ -1,101 +1,146 @@
-import { useState, type CSSProperties } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
-import { CardHead, Chip, IconButton, Kpi, PageHead, Ticks, cx } from '../components/ui'
+import { CardHead, Chip, EmptyState, IconButton, Kpi, PageHead, Ticks, cx } from '../components/ui'
 import { useOverlay } from '../components/overlay'
 import { inr } from '../data'
-import { useStore, type Campaign } from '../store'
+import { parseDates, useStore, type Campaign, type StoredLead, type StoredSquad } from '../store'
 import './Campaigns.css'
 
-const RD_ID = 'republic-day-push'
+const DAY = 86400000
+/* yyyy-mm-dd → local midnight. */
+const day0 = (s: string) => { const [y, m, d] = s.slice(0, 10).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1) }
 const fmtDate = (iso: string) => {
-  const d = new Date(iso + 'T00:00:00')
+  const d = day0(iso)
   return isNaN(d.getTime()) ? iso : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
-const campaignDays = (c: Campaign) => Math.round((new Date(c.to).getTime() - new Date(c.from).getTime()) / 86400000) + 1
+const short = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+const campaignDays = (c: Campaign) => Math.max(1, Math.round((day0(c.to).getTime() - day0(c.from).getTime()) / DAY) + 1)
+const span = (from: number, to: number): CSSProperties => ({ left: `${from}%`, width: `${Math.max(0, to - from)}%` })
+const clamp = (n: number) => Math.min(100, Math.max(0, n))
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
-type Channel = 'Phone' | 'WhatsApp' | 'Email' | 'Instagram'
-const channelFilters = ['All channels', 'Phone', 'WhatsApp', 'Email', 'Instagram'] as const
-type ChannelFilter = (typeof channelFilters)[number]
+/* A lead counts for a channel when its source names that channel (e.g. "WhatsApp", "Advisor · Instagram"). */
+const fromChannel = (l: StoredLead, ch: string) => l.source.toLowerCase().includes(ch.toLowerCase())
+const isBooked = (l: StoredLead) => !l.lost && (l.stage === 'Deposit paid' || l.stage === 'Travelled')
 
-/* The plan runs 8 Dec – 4 Jan: 28 days, so 1 day = 1/28 of the track. Positions are % of the track width. */
-const TODAY_PCT = (12.5 / 28) * 100 // 20 Dec, midday
-
-const weeks = [
-  { name: 'Week 1', dates: '8–14 Dec' },
-  { name: 'Week 2', dates: '15–21 Dec', current: true },
-  { name: 'Week 3', dates: '22–28 Dec' },
-  { name: 'Week 4', dates: '29 Dec–4 Jan' },
-]
-
-type Seg = { from: number; to: number; label: string; kind: 'solid' | 'hatch' | 'dashed'; title?: string }
-type PlanRow = { name: string; sub: string; channels: Channel[]; segs: Seg[] }
-
-const plan: PlanRow[] = [
-  { name: 'Phone calls', sub: 'Weeks 1–4', channels: ['Phone'], segs: [
-    { from: 0, to: 69, label: '142 calls', kind: 'solid', title: '142 calls made so far' },
-    { from: 70.5, to: 100, label: '158 to go', kind: 'hatch', title: '158 calls to go, goal 300 by 6 Jan' },
-  ] },
-  { name: 'WhatsApp', sub: 'Weeks 1–4', channels: ['WhatsApp'], segs: [
-    { from: 0, to: 69, label: '210 sent · 38% replied', kind: 'solid' },
-    { from: 70.5, to: 100, label: 'Follow-ups', kind: 'hatch' },
-  ] },
-  { name: 'Instagram Reels', sub: 'Daily', channels: ['Instagram'], segs: [
-    { from: 0, to: 69, label: '19 Reels', kind: 'solid' },
-    { from: 70.5, to: 100, label: '12 to go', kind: 'hatch' },
-  ] },
-  { name: 'Cold email', sub: 'From week 3', channels: ['Email'], segs: [
-    { from: 0, to: 49.5, label: 'Inbox warming', kind: 'dashed', title: 'New mailbox warming until 22 Dec' },
-    { from: 50.5, to: 100, label: 'Email to colleges & offices', kind: 'hatch' },
-  ] },
-  { name: 'Advisor recruiting', sub: 'Weeks 2–4', channels: ['WhatsApp', 'Instagram'], segs: [
-    { from: 25.5, to: 69, label: '17 joined', kind: 'solid' },
-    { from: 70.5, to: 100, label: 'Goal 25', kind: 'hatch' },
-  ] },
-]
-
-const deadlines = [
-  { from: 55.5, to: 77, label: '28 Dec · New Year Squad', to_: '/squads/new-year-squad' },
-  { from: 79.5, to: 100, label: 'Fill Republic Day', to_: '/squads/republic-day-squad' },
-]
-
-const prices = [
-  { name: 'Overnight Volvo trips', range: '₹5–10K', from: 5, to: 10, tone: 'grey' },
-  { name: 'Shimla Squad (ours)', range: '₹12–13.5K', from: 12, to: 13.5, tone: 'teal' },
-  { name: 'SOTC, Thrillophilia, Thomas Cook', range: '₹15–22K', from: 15, to: 22, tone: 'ink' },
-] as const
-const SCALE = 25
-
-const span = (from: number, to: number): CSSProperties => ({ left: `${from}%`, width: `${to - from}%` })
+/* Place a squad's trip dates ("24 – 27 Jan") inside the campaign window, trying the window's years. */
+function squadWindow(q: StoredSquad, start: Date, end: Date) {
+  const p = parseDates(q.dates)
+  if (!p) return null
+  const years = [...new Set([start.getFullYear(), end.getFullYear()])]
+  for (const y of years) {
+    const a = new Date(`${p.start} ${p.month} ${y}`), b = new Date(`${p.end} ${p.month} ${y}`)
+    if (isNaN(a.getTime()) || isNaN(b.getTime())) continue
+    if (b >= start && a <= end) return { a, b }
+  }
+  return null
+}
 
 export default function Campaigns() {
   const { open } = useOverlay()
   const { state } = useStore()
   const [params, setParams] = useSearchParams()
-  const [channel, setChannel] = useState<ChannelFilter>('All channels')
-  const rows = plan.filter((r) => channel === 'All channels' || r.channels.includes(channel))
+  const [channel, setChannel] = useState('All channels')
 
   const campaigns = state.campaigns
-  const selected = campaigns.find((c) => c.id === params.get('c'))
-    ?? campaigns.find((c) => c.id === RD_ID) ?? campaigns[0]
-  const isRD = !selected || selected.id === RD_ID
-  const select = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('c', id); return n })
+  const selected = campaigns.find((c) => c.id === params.get('c')) ?? campaigns[0]
+  const select = (id: string) => { setChannel('All channels'); setParams((p) => { const n = new URLSearchParams(p); n.set('c', id); return n }) }
+
+  if (!selected) {
+    return (
+      <>
+        <TopNav />
+        <PageHead title="Campaigns" sub="Short pushes with one goal, a few channels and weekly targets"
+          actions={<>
+            <IconButton icon="calendar" label="Content calendar" to="/content" />
+            <Chip variant="primary" icon="plus" onClick={() => open('new-campaign')}>New campaign</Chip>
+          </>} />
+        {state.loaded && (
+          <section className="card">
+            <EmptyState icon="megaphone" title="No campaigns yet"
+              sub="Create a campaign to see its plan by week, the leads it brings in and the groups it books."
+              action={<Chip variant="primary" icon="plus" onClick={() => open('new-campaign')}>New campaign</Chip>} />
+          </section>
+        )}
+      </>
+    )
+  }
 
   return (
     <>
       <TopNav />
+      <CampaignView key={selected.id} campaign={selected} channel={channel} setChannel={setChannel}
+        picker={campaigns.length > 1 && (
+          <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="Campaign">
+            {campaigns.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={c.id === selected.id}
+                className={cx('chip', c.id === selected.id && 'active')} onClick={() => select(c.id)}>{c.name}</button>
+            ))}
+          </div>
+        )} />
+    </>
+  )
+}
+
+function CampaignView({ campaign: c, channel, setChannel, picker }: { campaign: Campaign; channel: string; setChannel: (c: string) => void; picker?: ReactNode }) {
+  const { open } = useOverlay()
+  const { state } = useStore()
+
+  const start = day0(c.from), days = campaignDays(c)
+  const end = new Date(start.getTime() + days * DAY) // exclusive
+  const pct = (d: Date) => clamp(((d.getTime() - start.getTime()) / (days * DAY)) * 100)
+  const now = new Date()
+  const todayPct = now >= start && now < end ? pct(now) : null
+  const daysLeft = Math.max(0, Math.ceil((end.getTime() - Math.max(now.getTime(), start.getTime())) / DAY))
+  const nowPct = now < start ? 0 : now >= end ? 100 : pct(now)
+
+  const channels = c.channels.length ? c.channels : []
+  const filters = ['All channels', ...channels]
+  const shownChannels = channel === 'All channels' ? channels : channels.filter((x) => x === channel)
+
+  // Leads created during the campaign window (and from the chosen channel).
+  const inWindow = state.leads.filter((l) => { const t = new Date(l.createdAt); return t >= start && t < end })
+  const leads = channel === 'All channels' ? inWindow : inWindow.filter((l) => fromChannel(l, channel))
+  const booked = leads.filter(isBooked).length
+  const sent = leads.reduce((a, l) => a + l.messages.filter((m) => m.from === 'out' && m.at && new Date(m.at) >= start && new Date(m.at) < end).length, 0)
+  const messaged = leads.filter((l) => l.messages.some((m) => m.from === 'out'))
+  const replied = messaged.filter((l) => l.messages.some((m) => m.from === 'in')).length
+  const goalN = Number(/\d+/.exec(c.goal)?.[0] ?? 0)
+
+  // Weeks across the real date range.
+  const weeks = Array.from({ length: Math.ceil(days / 7) }, (_, i) => {
+    const a = new Date(start.getTime() + i * 7 * DAY)
+    const n = Math.min(7, days - i * 7)
+    const b = new Date(a.getTime() + (n - 1) * DAY)
+    return { name: `Week ${i + 1}`, dates: a.getMonth() === b.getMonth() ? `${a.getDate()}–${short(b)}` : `${short(a)}–${short(b)}`, n, current: now >= a && now < new Date(b.getTime() + DAY) }
+  })
+  const currentWeek = weeks.findIndex((w) => w.current)
+
+  const targetFor = (ch: string) =>
+    ch === 'Phone' && c.callsPerWeek ? `${c.callsPerWeek} calls a week`
+      : ch !== 'Phone' && ch !== 'Instagram' && c.messagesPerWeek ? `${c.messagesPerWeek} messages a week`
+      : plural(daysLeft, 'day') + ' to go'
+  const reelsIn = state.posts.filter((p) => p.type === 'Reel' && p.date >= c.from && p.date <= c.to).length
+
+  const squads = state.squads
+    .filter((q) => q.status !== 'Travelled')
+    .map((q) => ({ q, w: squadWindow(q, start, new Date(end.getTime() - DAY)) }))
+    .filter((x): x is { q: StoredSquad; w: { a: Date; b: Date } } => !!x.w)
+  const offer = c.offer ? state.squads.find((q) => q.id === c.offer) : undefined
+
+  return (
+    <>
       <PageHead
-        title={isRD ? 'Republic Day push' : selected.name}
-        sub={isRD
-          ? '30-day plan · 8 Dec – 6 Jan · goal: 3 groups booked for Republic Day and later dates'
-          : `${campaignDays(selected)}-day plan · ${fmtDate(selected.from)} – ${fmtDate(selected.to)}${selected.goal ? ` · goal: ${selected.goal}` : ''}`}
+        title={c.name}
+        sub={`${days}-day plan · ${fmtDate(c.from)} – ${fmtDate(c.to)}${c.goal ? ` · goal: ${c.goal}` : ''}`}
         actions={<>
-          {isRD && (
+          {channels.length > 1 && (
             <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="Channel">
-              {channelFilters.map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={channel === c}
-                  className={cx('chip', channel === c && 'active')} onClick={() => setChannel(c)}>{c}</button>
+              {filters.map((f) => (
+                <button key={f} type="button" role="radio" aria-checked={channel === f}
+                  className={cx('chip', channel === f && 'active')} onClick={() => setChannel(f)}>{f}</button>
               ))}
             </div>
           )}
@@ -104,168 +149,130 @@ export default function Campaigns() {
         </>}
       />
 
-      {campaigns.length > 1 && (
-        <div className="row wrap" style={{ gap: 8 }} role="radiogroup" aria-label="Campaign">
-          {campaigns.map((c) => (
-            <button key={c.id} type="button" role="radio" aria-checked={c.id === selected?.id}
-              className={cx('chip', c.id === selected?.id && 'active')} onClick={() => select(c.id)}>{c.name}</button>
-          ))}
-        </div>
-      )}
+      {picker}
 
-      {!isRD && <CampaignSummary campaign={selected} />}
-
-      {isRD && <>
       <div className="camp-kpis">
-        <Kpi label="Calls made" value="142" sub="goal 300 by 6 Jan" to="/leads" />
-        <Kpi label="WhatsApp reply rate" value="38%" sub="of 210 messages sent" to="/leads" />
-        <Kpi label="Cold email" value="Week 3" tone="ember" sub="inbox warming until 22 Dec" to="/settings" />
-        <Kpi label="Groups booked" value="1 / 3" sub="for Republic Day and later" to="/squads" />
+        <Kpi label="New leads" value={String(leads.length)} sub={channel === 'All channels' ? 'created during the campaign' : `from ${channel}`} to="/leads" />
+        <Kpi label="Messages sent" value={String(sent)}
+          sub={c.messagesPerWeek ? `target ${c.messagesPerWeek * weeks.length} over ${plural(weeks.length, 'week')}` : 'to these leads'} to="/leads" />
+        <Kpi label="Reply rate" value={messaged.length ? `${Math.round((replied / messaged.length) * 100)}%` : '–'}
+          sub={messaged.length ? `${replied} of ${plural(messaged.length, 'lead')} messaged` : 'no messages yet'} to="/leads" />
+        <Kpi label="Groups booked" value={goalN ? `${booked} / ${goalN}` : String(booked)} sub={c.goal ? `goal: ${c.goal}` : 'deposit paid or travelled'} to="/squads" />
       </div>
 
       <div className="camp-grid">
         <section className="card plan-card">
-          <CardHead title="30-day plan" sub="Week 2 of 4 · today is 20 Dec" to="/content" />
+          <CardHead title={`${days}-day plan`}
+            sub={currentWeek >= 0 ? `Week ${currentWeek + 1} of ${weeks.length} · today is ${short(now)}` : now < start ? `Starts ${fmtDate(c.from)}` : `Ended ${fmtDate(c.to)}`}
+            to="/content" />
 
-          <div className="gantt-scroll">
-            <div className="gantt" role="table" aria-label="30-day plan by channel">
-              <div className="g-row g-head" role="row">
-                <span role="columnheader" aria-label="Channel" />
-                <div className="g-track g-weeks">
-                  {weeks.map((w) => (
-                    <div key={w.name} role="columnheader" className={cx('g-week', w.current && 'current')} aria-current={w.current ? 'true' : undefined}>
-                      <div className="t-medium">{w.name}</div>
-                      <div className="t-caption muted">{w.dates}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="g-body">
-                {rows.map((r) => (
-                  <div key={r.name} className="g-row" role="row">
-                    <div role="rowheader">
-                      <div className="t-medium">{r.name}</div>
-                      <div className="t-caption muted">{r.sub}</div>
-                    </div>
-                    <div className="g-track" role="cell">
-                      {r.segs.map((s) => (
-                        <div key={s.label} className={cx('g-bar', s.kind)} style={span(s.from, s.to)} title={s.title ?? s.label}>
-                          <span className="ellipsis">{s.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-                {rows.length === 0 && (
-                  <div className="g-row"><span /><div className="muted t-caption" style={{ padding: '14px 0' }}>No plan rows for this channel.</div></div>
-                )}
-
-                <div className="g-row" role="row">
-                  <div role="rowheader" className="t-medium">Squad deadlines</div>
-                  <div className="g-track g-deadlines" role="cell">
-                    <span className="g-grid" style={{ left: '25%' }} />
-                    <span className="g-grid" style={{ left: '50%' }} />
-                    <span className="g-grid" style={{ left: '75%' }} />
-                    {deadlines.map((d) => (
-                      <Link key={d.label} to={d.to_} className="g-bar deadline" style={span(d.from, d.to)}>
-                        <span className="ellipsis">{d.label}</span>
-                      </Link>
+          {channels.length === 0 ? (
+            <EmptyState compact icon="megaphone" title="No channels picked" sub="This campaign has no channels, so there is nothing to plan by week." />
+          ) : (
+            <div className="gantt-scroll">
+              <div className="gantt" role="table" aria-label={`${days}-day plan by channel`}>
+                <div className="g-row g-head" role="row">
+                  <span role="columnheader" aria-label="Channel" />
+                  <div className="g-track g-weeks" style={{ gridTemplateColumns: weeks.map((w) => `${w.n}fr`).join(' ') }}>
+                    {weeks.map((w) => (
+                      <div key={w.name} role="columnheader" className={cx('g-week', w.current && 'current')} aria-current={w.current ? 'true' : undefined}>
+                        <div className="t-medium">{w.name}</div>
+                        <div className="t-caption muted">{w.dates}</div>
+                      </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="g-today-wrap" aria-hidden="true">
-                  <span className="g-today" style={{ left: `${TODAY_PCT}%` }} />
+                <div className="g-body">
+                  {shownChannels.map((ch) => {
+                    const n = inWindow.filter((l) => fromChannel(l, ch)).length
+                    const done = ch === 'Instagram' ? plural(reelsIn, 'Reel') + ' planned' : plural(n, 'lead')
+                    return (
+                      <div key={ch} className="g-row" role="row">
+                        <div role="rowheader">
+                          <div className="t-medium">{ch}</div>
+                          <div className="t-caption muted">{weeks.length > 1 ? `Weeks 1–${weeks.length}` : 'Week 1'}</div>
+                        </div>
+                        <div className="g-track" role="cell">
+                          {nowPct > 0 && (
+                            <div className="g-bar solid" style={span(0, nowPct - (nowPct < 100 ? 0.75 : 0))} title={done}>
+                              <span className="ellipsis">{done}</span>
+                            </div>
+                          )}
+                          {nowPct < 100 && (
+                            <div className="g-bar hatch" style={span(nowPct + (nowPct > 0 ? 0.75 : 0), 100)} title={targetFor(ch)}>
+                              <span className="ellipsis">{nowPct > 0 ? targetFor(ch) : `${done} · ${targetFor(ch)}`}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+
+                  <div className="g-row" role="row">
+                    <div role="rowheader" className="t-medium">Squad trips</div>
+                    <div className="g-track g-deadlines" role="cell">
+                      {weeks.slice(1).map((_, i) => <span key={i} className="g-grid" style={{ left: `${((i + 1) * 7 / days) * 100}%` }} />)}
+                      {squads.length === 0 && <span className="t-caption muted" style={{ position: 'absolute', top: 12 }}>No squad trips in these dates</span>}
+                      {squads.map(({ q, w }) => (
+                        <Link key={q.id} to={`/squads/${q.id}`} className="g-bar deadline" title={`${q.dates} · ${q.name}`}
+                          style={span(pct(w.a), Math.max(pct(new Date(w.b.getTime() + DAY)), pct(w.a) + 8))}>
+                          <span className="ellipsis">{q.dates} · {q.name}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+
+                  {todayPct !== null && (
+                    <div className="g-today-wrap" aria-hidden="true">
+                      <span className="g-today" style={{ left: `${todayPct}%` }} />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
-          </div>
+          )}
 
-          <div className="inner row plan-note">
-            <Icon name="check" className="teal" />
-            <span>Weeks 1–2: phone and WhatsApp while the new mailbox warms up. Week 3: start cold email to colleges and offices.</span>
-          </div>
+          {(c.callsPerWeek || c.messagesPerWeek) ? (
+            <div className="inner row plan-note">
+              <Icon name="check" className="teal" />
+              <span>Weekly targets: {[c.callsPerWeek ? plural(c.callsPerWeek, 'call') : '', c.messagesPerWeek ? plural(c.messagesPerWeek, 'message') : ''].filter(Boolean).join(' and ')}.</span>
+            </div>
+          ) : null}
         </section>
 
         <aside className="camp-side">
           <section className="card">
-            <CardHead title="Shimla Squad" sub="The offer this campaign sells" to="/squads" />
-            <div className="offer-price num">₹11,999–13,499</div>
-            <div className="t-caption ember">per person · draft, cost it before quoting</div>
-            <p className="muted" style={{ margin: '14px 0 0' }}>10 travellers · private tempo traveller · named host · organiser travels free</p>
-          </section>
-
-          <section className="card">
-            <h2 className="t-title">Shimla prices</h2>
-            <div className="t-caption muted" style={{ marginTop: 4 }}>Per person, from your research</div>
-            <div className="stack md" style={{ marginTop: 18 }}>
-              {prices.map((p) => (
-                <div key={p.name}>
-                  <div className="row between t-caption" style={{ gap: 8 }}>
-                    <span className={cx(p.tone === 'teal' && 'teal')}>{p.name}</span>
-                    <span className="muted num">{p.range}</span>
-                  </div>
-                  <div className="price-track" role="img" aria-label={`${p.name}: ${p.range} per person`}>
-                    <span className={cx('price-range', p.tone)} style={span((p.from / SCALE) * 100, (p.to / SCALE) * 100)} />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="price-axis" aria-hidden="true">
-              <div className="price-ticks">
-                {Array.from({ length: SCALE + 1 }, (_, i) => <span key={i} className={i % 5 === 0 ? 'major' : ''} />)}
-              </div>
-              <div className="price-labels t-tiny muted">
-                {['₹0', '5K', '10K', '15K', '20K', '25K'].map((l) => <span key={l}>{l}</span>)}
-              </div>
-            </div>
+            <CardHead title={offer ? offer.name : 'The offer'} sub="The squad this campaign sells" to={offer ? `/squads/${offer.id}` : '/squads'} />
+            {offer ? (
+              <>
+                {offer.price ? (
+                  <>
+                    <div className="offer-price num">{inr(offer.price)}</div>
+                    <div className="t-caption muted">per person</div>
+                  </>
+                ) : <div className="t-caption ember" style={{ marginTop: 12 }}>No price set yet</div>}
+                <p className="muted" style={{ margin: '14px 0 0' }}>
+                  {[`${offer.from} → ${offer.to}`, offer.dates, `${offer.travellers} of ${offer.seats} seats taken`, offer.transport].filter(Boolean).join(' · ')}
+                </p>
+              </>
+            ) : (
+              <p className="t-caption muted" style={{ margin: '14px 0 0' }}>No squad linked to this campaign.</p>
+            )}
           </section>
 
           <section className="card dark grow">
             <span className="muted">Groups booked</span>
-            <div className="booked num">1<span> / </span>3</div>
-            <Ticks total={36} filled={12} color="#fff" rest="rgba(255,255,255,.35)" height={22} gap={6} />
-            <p className="t-caption" style={{ margin: '12px 0 0', color: 'rgba(255,255,255,.8)' }}>Book 2 more groups by 6 Jan.</p>
+            <div className="booked num">{booked}{goalN ? <><span> / </span>{goalN}</> : null}</div>
+            {goalN > 0 && <Ticks total={36} filled={Math.min(36, Math.round((booked / goalN) * 36))} color="#fff" rest="rgba(255,255,255,.35)" height={22} gap={6} />}
+            <p className="t-caption" style={{ margin: '12px 0 0', color: 'rgba(255,255,255,.8)' }}>
+              {goalN && booked < goalN
+                ? `Book ${plural(goalN - booked, 'more group')} by ${short(day0(c.to))}.`
+                : goalN ? 'Goal reached.' : 'Leads from this campaign at deposit paid or travelled.'}
+            </p>
           </section>
         </aside>
       </div>
-      </>}
     </>
-  )
-}
-
-/* Simple plan card for a campaign the user created: channels, weekly targets and the offer. */
-function CampaignSummary({ campaign }: { campaign: Campaign }) {
-  const { state } = useStore()
-  const squad = campaign.offer ? state.squads.find((s) => s.id === campaign.offer) : undefined
-  return (
-    <section className="card">
-      <CardHead title="Campaign plan" sub={`Created ${fmtDate(campaign.createdAt.slice(0, 10))}`} to="/content" />
-      <div className="stack md" style={{ marginTop: 18 }}>
-        <div>
-          <div className="t-caption muted">Channels</div>
-          <div className="row wrap" style={{ gap: 8, marginTop: 8 }}>
-            {campaign.channels.map((c) => <span key={c} className="tag">{c}</span>)}
-          </div>
-        </div>
-        <div>
-          <div className="t-caption muted">Weekly targets</div>
-          <div className="row wrap" style={{ gap: 24, marginTop: 8 }}>
-            <span><span className="num t-medium">{campaign.callsPerWeek ?? 0}</span> <span className="muted">calls a week</span></span>
-            <span><span className="num t-medium">{campaign.messagesPerWeek ?? 0}</span> <span className="muted">messages a week</span></span>
-          </div>
-        </div>
-        <div>
-          <div className="t-caption muted">The offer</div>
-          {squad ? (
-            <div style={{ marginTop: 8 }}>
-              <Link to={`/squads/${squad.id}`} className="t-medium">{squad.name}</Link>
-              <div className="t-caption muted">{squad.from} → {squad.to} · {squad.dates}{squad.seats ? ` · ${inr(Math.round(squad.value / squad.seats))} per person` : ''}</div>
-            </div>
-          ) : <div className="muted" style={{ marginTop: 8 }}>No offer linked</div>}
-        </div>
-      </div>
-    </section>
   )
 }

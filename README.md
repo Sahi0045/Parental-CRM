@@ -16,7 +16,7 @@ Open http://localhost:5173. Useful entry points:
 
 - `/` the team dashboard
 - `/become-an-advisor` the public advisor page
-- `/sign-in` sign in (tap a sample account: Kunal for the team dashboard, Meera for the advisor app)
+- `/sign-in` sign in, `/sign-up` create an account (the first account becomes the Owner)
 - `/app` the advisor mobile app (shown in a phone frame on desktop)
 - `/s/meera-rd` the public squad page an advisor shares
 
@@ -25,7 +25,9 @@ Open http://localhost:5173. Useful entry points:
 ```
 app/src/
   index.css            design tokens from Figma (colours, type, radii) and shared classes
-  data.ts              sample data taken from the Figma screens
+  store.tsx            data layer on Supabase (read, save, live updates)
+  auth.tsx             email/password sign-in and profiles
+  data.ts              shared types, stages, formatting helpers
   components/          Icon set, shared UI (Chip, KPI card, ruler ticks, hatched bars…), shell, modal/drawer
   screens/             CRM pages and public pages
   overlays/            modals and drawers, opened with ?modal=<name>
@@ -33,25 +35,38 @@ app/src/
 design/figma/          screenshots of every Figma frame
 ```
 
-## Saving
+## Backend (Supabase)
 
-Everything you do in the app is saved in your browser (localStorage) and shows on every screen:
-new leads, stage moves, WhatsApp messages, quotes, squads, deposit links, review requests, clients,
-posts, campaigns, advisor invites and applications, notification read state and settings.
-Settings → Data → "Reset sample data" puts the sample data back. The store lives in `app/src/store.tsx`.
-There is no server yet, so data stays on the device it was entered on.
+Data and accounts live in the Supabase project **CRM** (`zdnllnjoqqraigxqjool`, Mumbai). The schema, security
+rules and functions are in `supabase/migrations`; auth settings in `supabase/config.toml`.
 
-## Sign-in
+- **Sign-in:** email and password (`app/src/auth.tsx`). No confirmation email, so sign-up works straight away.
+  "Forgot password?" sends a reset link by email.
+- **Roles:** set by the database, never by the app. The first account is the **Owner**; people invited from
+  Settings → Team join the team with that role when they sign up with that email; everyone else is an
+  **advisor**. Only an owner or admin can change roles, and the last owner can't be removed.
+- **Who sees what** (row-level security): the team sees and edits everything; an advisor sees their own leads,
+  the squads and squads they host, and their own notifications.
+- **Public pages** work signed out through three functions only: `get_public_squad` (no traveller names),
+  `hold_seat` and `apply_as_advisor`.
+- **Live:** changes by anyone appear on every open screen (Supabase Realtime). The app's data layer is
+  `app/src/store.tsx`; database types are generated into `app/src/db.types.ts`.
 
-Dashboard and advisor-app pages need an account (`app/src/auth.tsx`). Sign-in is phone number → 6-digit code;
-new numbers set up a profile at `/welcome`. Accounts and sessions are kept in the browser, separate from the
-sample data, and the code is shown on screen until WhatsApp is connected. Moving accounts to a real backend
-(for example Supabase phone or email sign-in) only means swapping the functions in `auth.tsx`.
+```bash
+supabase db push                                                  # apply new migrations
+supabase config push --project-ref zdnllnjoqqraigxqjool           # apply auth settings
+supabase gen types typescript --linked --schema public > app/src/db.types.ts
+```
+
+The app uses the project's publishable key, which is safe in browser code; never put the secret key in the app.
+Supabase's built-in email sends only a few emails an hour, so password-reset emails can be delayed until a
+custom SMTP provider (for example Resend) is added in the Supabase dashboard.
 
 ## Android app
 
 The same build is wrapped as an Android app with Capacitor (`app/capacitor.config.ts`, project in `app/android`).
-It opens at sign-in; advisors land in the advisor app and the team in the dashboard. Data is saved on the phone.
+It opens at sign-in; advisors land in the advisor app and the team in the dashboard. It uses the same Supabase
+backend as the website.
 
 ```bash
 cd app
@@ -72,4 +87,4 @@ app from a home screen.
 The GitHub repo is connected to the Vercel project `jetsetterss-advisor-studio` (root directory `app`).
 Every push to `main` deploys to https://jetsetterss-advisor-studio.vercel.app.
 
-All names and numbers are sample data. The ₹11,999–13,499 Shimla Squad price is a draft that still needs costing.
+

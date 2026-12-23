@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Modal, useToast } from '../components/overlay'
 import { ChoiceGroup, Chip, Field, IconButton } from '../components/ui'
-import { useStore } from '../store'
+import { marginOf, seatBonusOf, useStore } from '../store'
+import { inr } from '../data'
 
 const niches = ['College groups', 'Office offsites', 'Family trips', 'Pilgrimage', 'Friends trips', 'Honeymoon'] as const
 type Niche = (typeof niches)[number]
@@ -11,7 +12,9 @@ const digits = (s: string) => s.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '')
 
 export default function InviteAdvisor({ onClose }: { onClose: () => void }) {
   const toast = useToast()
-  const { actions } = useStore()
+  const { state, actions } = useStore()
+  const m = marginOf(state)
+  const share = m.min === m.max ? `${m.min}%` : `${m.min}–${m.max}%`
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [city, setCity] = useState('')
@@ -22,14 +25,15 @@ export default function InviteAdvisor({ onClose }: { onClose: () => void }) {
   const link = `${window.location.origin}/become-an-advisor?ref=${slug(name) || 'your-name'}`
   const nameErr = name.trim().length < 2 ? 'Add their name' : ''
   const phoneErr = digits(phone).length !== 10 ? 'Enter a 10-digit WhatsApp number' : ''
-  const message = `Hi ${first}! I’d love you to join Jetsetterss Advisors${city.trim() ? ` in ${city.trim()}` : ''}. You’d sell ${niche.toLowerCase()} trips, keep 70–80% of the margin and get ₹1,000 for every Shimla seat you fill. Free to join, you start as an Explorer. Sign up here: ${link}`
+  const message = `Hi ${first}, I’d love you to join Jetsetterss Advisors${city.trim() ? ` in ${city.trim()}` : ''}. You’d sell ${niche.toLowerCase()} trips, keep ${share} of the margin and get a ${inr(seatBonusOf(state))} seat bonus for every seat you fill. Free to join, you start as an Explorer. Sign up here: ${link}`
 
   const submit = (e?: FormEvent) => {
     e?.preventDefault()
     setTried(true)
     if (nameErr || phoneErr) return
     actions.addInvite({ source: 'invite', name: name.trim(), phone: phone.trim(), city: city.trim(), niche })
-    toast(`Invite sent to ${name.trim()} on WhatsApp`)
+    window.open(`https://wa.me/91${digits(phone)}?text=${encodeURIComponent(message)}`, '_blank', 'noopener')
+    toast(`Invite saved. WhatsApp opened with the message for ${first}`)
     onClose()
   }
 
@@ -47,7 +51,7 @@ export default function InviteAdvisor({ onClose }: { onClose: () => void }) {
       <form className="stack" style={{ gap: 18 }} onSubmit={submit} noValidate>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
           <Field label="Name" hint={tried && nameErr ? <span className="ember">{nameErr}</span> : undefined}>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Riya Kapoor"
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name"
               aria-label="Name" aria-invalid={tried && !!nameErr} autoComplete="name" />
           </Field>
           <Field label="WhatsApp number" hint={tried && phoneErr ? <span className="ember">{phoneErr}</span> : undefined}>

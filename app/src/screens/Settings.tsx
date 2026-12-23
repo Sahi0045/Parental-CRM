@@ -4,9 +4,8 @@ import { TopNav } from '../components/Shell'
 import { Icon, type IconName } from '../components/Icon'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { team } from '../data'
-import { useStore } from '../store'
-import { useAuth } from '../auth'
+import { teamOf, useStore } from '../store'
+import { emailOk, useAuth } from '../auth'
 import './Settings.css'
 
 /* ---------- local Toggle switch ---------- */
@@ -52,35 +51,32 @@ export function TextField({ id, label, value, onChange, prefix, suffix, type = '
   )
 }
 
-const roles = ['Owner', 'Admin', 'Sales', 'Operations'] as const
-type Role = (typeof roles)[number]
-type Member = { name: string; email: string; role: Role }
+const assignable = ['Admin', 'Sales', 'Operations'] as const
+type Assignable = (typeof assignable)[number]
 
-const initialTeam: Member[] = [
-  { name: 'Jetsetterss', email: 'hello@jetsetterss.com', role: 'Owner' },
-  ...team.map((n, i) => ({
-    name: n,
-    email: n.split(' ')[0].toLowerCase() + '@jetsetterss.com',
-    role: (['Admin', 'Sales', 'Operations'] as Role[])[i % 3],
-  })),
-]
-
-type Channel = { key: string; name: string; icon: IconName; detail: string; state: 'connected' | 'warming' | 'off' }
-const initialChannels: Channel[] = [
-  { key: 'whatsapp', name: 'WhatsApp Business', icon: 'message', detail: '+91 98100 42424', state: 'connected' },
-  { key: 'instagram', name: 'Instagram', icon: 'camera', detail: '@jetsetterss · @jetsetterss.advisors', state: 'connected' },
-  { key: 'email', name: 'Email', icon: 'mail', detail: 'trips@jetsetterss.com', state: 'warming' },
+type ChannelKey = 'whatsapp' | 'instagram' | 'email'
+type ChannelState = 'connected' | 'warming' | 'off'
+const channelRows: { key: ChannelKey; name: string; icon: IconName }[] = [
+  { key: 'whatsapp', name: 'WhatsApp Business', icon: 'message' },
+  { key: 'instagram', name: 'Instagram', icon: 'camera' },
+  { key: 'email', name: 'Email', icon: 'mail' },
 ]
 
 const notifyRows = [
   { key: 'leads', label: 'Leads', sub: 'New enquiries, replies and quotes due' },
   { key: 'payments', label: 'Payments', sub: 'Deposits, balances and refunds' },
-  { key: 'advisors', label: 'Advisors', sub: 'Applications, Academy progress and payouts' },
-  { key: 'content', label: 'Content', sub: 'Posts going live and reach milestones' },
+  { key: 'advisors', label: 'Advisors', sub: 'Applications and new advisors' },
+  { key: 'content', label: 'Content', sub: 'Posts going live' },
 ] as const
 type NotifyKey = (typeof notifyRows)[number]['key']
 
 const ordinal = (n: number) => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th')
+
+/* A saved number or text setting as text (numbers may come back from the server as either). */
+const savedText = (settings: Record<string, unknown>, key: string, fallback: string) => {
+  const v = settings[key]
+  return typeof v === 'string' || typeof v === 'number' ? String(v) : fallback
+}
 
 /* Read a saved setting, falling back to the default when it is missing or the wrong shape. */
 function saved<T>(settings: Record<string, unknown>, key: string, fallback: T): T {
@@ -91,50 +87,146 @@ function saved<T>(settings: Record<string, unknown>, key: string, fallback: T): 
   return (typeof v === typeof fallback ? v : fallback) as T
 }
 
-/* Remounts the form after "Reset sample data" so every field re-reads the store. */
+/* The form reads saved settings once, so it remounts when the first load from the server finishes. */
 export default function Settings() {
-  const [gen, setGen] = useState(0)
-  return <SettingsForm key={gen} onReset={() => setGen((g) => g + 1)} />
+  const { state } = useStore()
+  return <SettingsForm key={state.loaded ? 'ready' : 'loading'} />
 }
 
-function SettingsForm({ onReset }: { onReset: () => void }) {
+function TeamSection() {
+  const toast = useToast()
+  const { user } = useAuth()
+  const { state, actions } = useStore()
+  const canManage = user?.role === 'team' && (user.teamRole === 'Owner' || user.teamRole === 'Admin')
+  const members = teamOf(state)
+  const pending = state.teamInvites
+  const [inviting, setInviting] = useState(false)
+  const [newName, setNewName] = useState('')
+  const [newEmail, setNewEmail] = useState('')
+  const [newRole, setNewRole] = useState<Assignable>('Sales')
+  const [removing, setRemoving] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const invite = async (e: FormEvent) => {
+    e.preventDefault()
+    if (newName.trim().length < 2 || !emailOk(newEmail)) { toast('Add a name and a valid email'); return }
+    const email = newEmail.trim().toLowerCase()
+    if (state.people.some((p) => p.email.toLowerCase() === email && p.role === 'team')) { toast('That email is already on the team'); return }
+    setBusy(true)
+    const ok = await actions.inviteTeammate(email, newName.trim(), newRole)
+    setBusy(false)
+    if (!ok) return
+    toast(`${newName.trim()} invited. They get team access when they sign up with this email.`)
+    setNewName(''); setNewEmail(''); setNewRole('Sales'); setInviting(false)
+  }
+  const changeRole = async (id: string, name: string, role: Assignable) => {
+    if (await actions.setTeamRole(id, role)) toast(`${name} is now ${role}`)
+  }
+  const remove = async (id: string, name: string) => {
+    setRemoving(null)
+    if (await actions.setTeamRole(id, null)) toast(`${name} removed from the team`)
+  }
+
+  const sub = !state.loaded ? 'Loading the team' : `${members.length} ${members.length === 1 ? 'person' : 'people'} on the team${pending.length ? ` · ${pending.length} invited` : ''}`
+
+  return (
+    <Section title="Team" sub={sub}
+      right={canManage ? <Chip size="sm" variant="soft" icon={inviting ? 'close' : 'plus'} onClick={() => setInviting((v) => !v)}>{inviting ? 'Cancel' : 'Invite teammate'}</Chip> : undefined}>
+      {canManage && inviting && (
+        <form className="set-invite inner" onSubmit={invite}>
+          <input className="input" placeholder="Name" aria-label="Teammate name" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
+          <input className="input" placeholder="Email" type="email" aria-label="Teammate email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
+          <select className="input" aria-label="Role" value={newRole} onChange={(e) => setNewRole(e.target.value as Assignable)}>
+            {assignable.map((r) => <option key={r}>{r}</option>)}
+          </select>
+          <Chip type="submit" variant="primary" icon="send" disabled={busy}>{busy ? 'Saving' : 'Invite'}</Chip>
+          <p className="t-caption muted" style={{ margin: 0, gridColumn: '1 / -1' }}>They get team access when they sign up with this email.</p>
+        </form>
+      )}
+      <ul className="set-list">
+        {members.map((m) => {
+          const me = m.id === user?.id
+          const editable = canManage && !me && m.teamRole !== 'Owner'
+          return (
+            <li key={m.id} className="set-member">
+              <Avatar name={m.name} size={40} ink={m.teamRole === 'Owner'} />
+              <span className="grow">
+                <span className="t-medium ellipsis" style={{ display: 'block' }}>{m.name}{me ? ' (you)' : ''}</span>
+                <span className="t-caption muted ellipsis" style={{ display: 'block' }}>{m.email}</span>
+              </span>
+              {removing === m.id ? (
+                <>
+                  <span className="t-caption">Remove from team?</span>
+                  <Chip size="sm" variant="ghost" onClick={() => setRemoving(null)}>No</Chip>
+                  <Chip size="sm" variant="primary" onClick={() => remove(m.id, m.name)}>Yes, remove</Chip>
+                </>
+              ) : editable ? (
+                <>
+                  <select className="input set-role" aria-label={`Role for ${m.name}`} value={m.teamRole ?? 'Sales'}
+                    onChange={(e) => changeRole(m.id, m.name, e.target.value as Assignable)}>
+                    {assignable.map((r) => <option key={r}>{r}</option>)}
+                  </select>
+                  <IconButton icon="close" size="xs" variant="soft" label={`Remove ${m.name} from the team`} onClick={() => setRemoving(m.id)} />
+                </>
+              ) : (
+                <span className={cx('chip sm', m.teamRole === 'Owner' ? 'active' : 'soft')}>{m.teamRole ?? 'Team'}</span>
+              )}
+            </li>
+          )
+        })}
+        {pending.map((t) => (
+          <li key={t.email} className="set-member">
+            <Avatar name={t.name || t.email} size={40} />
+            <span className="grow">
+              <span className="t-medium ellipsis" style={{ display: 'block' }}>{t.name || t.email}</span>
+              <span className="t-caption muted ellipsis" style={{ display: 'block' }}>{t.email} · invited, not signed up yet</span>
+            </span>
+            <span className="chip sm soft">{t.teamRole}</span>
+            {canManage && <IconButton icon="close" size="xs" variant="soft" label={`Cancel invite for ${t.email}`}
+              onClick={() => { actions.cancelTeamInvite(t.email); toast(`Invite for ${t.email} cancelled`) }} />}
+          </li>
+        ))}
+      </ul>
+      {!canManage && state.loaded && <p className="t-caption muted" style={{ margin: '8px 0 0' }}>Only owners and admins can change the team.</p>}
+    </Section>
+  )
+}
+
+function SettingsForm() {
   const toast = useToast()
   const navigate = useNavigate()
   const { signOut, user } = useAuth()
   const { state, actions } = useStore()
   const st = state.settings
   const [dirty, setDirty] = useState(false)
-  const [confirmReset, setConfirmReset] = useState(false)
   const touch = <T,>(fn: (v: T) => void) => (v: T) => { fn(v); setDirty(true) }
 
   // business
   const [biz, setBiz] = useState(() => saved(st, 'biz', 'Jetsetterss'))
-  const [waNumber, setWaNumber] = useState(() => saved(st, 'waNumber', '+91 98100 42424'))
+  const [waNumber, setWaNumber] = useState(() => saved(st, 'waNumber', ''))
   const [igMain, setIgMain] = useState(() => saved(st, 'igMain', '@jetsetterss'))
   const [igAdv, setIgAdv] = useState(() => saved(st, 'igAdv', '@jetsetterss.advisors'))
+  const [bizEmail, setBizEmail] = useState(() => saved(st, 'bizEmail', ''))
 
-  // team
-  const [members, setMembers] = useState<Member[]>(() => saved(st, 'members', initialTeam))
-  const [inviting, setInviting] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [newEmail, setNewEmail] = useState('')
-  const [newRole, setNewRole] = useState<Role>('Sales')
-
-  // programme
-  const [shareMin, setShareMin] = useState(() => saved(st, 'shareMin', '70'))
-  const [shareMax, setShareMax] = useState(() => saved(st, 'shareMax', '80'))
-  const [seatBonus, setSeatBonus] = useState(() => saved(st, 'seatBonus', '1,000'))
+  // programme (marginMin / marginMax / seatBonus are read by the rest of the app)
+  const [shareMin, setShareMin] = useState(() => savedText(st, 'marginMin', '70'))
+  const [shareMax, setShareMax] = useState(() => savedText(st, 'marginMax', '80'))
+  const [seatBonus, setSeatBonus] = useState(() => savedText(st, 'seatBonus', '1,000'))
   const [payoutDay, setPayoutDay] = useState(() => saved(st, 'payoutDay', 5))
 
   // squads
-  const [deposit, setDeposit] = useState(() => saved(st, 'deposit', '9,750'))
-  const [balanceDays, setBalanceDays] = useState(() => saved(st, 'balanceDays', '14'))
+  const [deposit, setDeposit] = useState(() => savedText(st, 'deposit', '9,750'))
+  const [balanceDays, setBalanceDays] = useState(() => savedText(st, 'balanceDays', '14'))
 
   // notifications
   const [notify, setNotify] = useState<Record<NotifyKey, boolean>>(() => saved(st, 'notify', { leads: true, payments: true, advisors: true, content: false }))
 
-  // channels
-  const [channels, setChannels] = useState<Channel[]>(() => saved(st, 'channels', initialChannels))
+  // channels: whether each one is set up (details come from the business profile)
+  const [channels, setChannels] = useState<Record<ChannelKey, ChannelState>>(() => saved(st, 'channelState', { whatsapp: 'off', instagram: 'off', email: 'off' }))
+  const channelDetail = (k: ChannelKey) =>
+    k === 'whatsapp' ? waNumber || 'Add your WhatsApp number in the business profile'
+      : k === 'instagram' ? [igMain, igAdv].filter(Boolean).join(' · ') || 'Add your handles in the business profile'
+      : bizEmail || 'Add your business email in the business profile'
 
   const shareErr = (() => {
     const a = Number(shareMin), b = Number(shareMax)
@@ -145,37 +237,27 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
 
   const save = () => {
     if (shareErr) { toast('Check the advisor share before saving'); return }
-    actions.saveSettings({ biz, waNumber, igMain, igAdv, members, shareMin, shareMax, seatBonus, payoutDay, deposit, balanceDays, notify, channels })
+    if (bizEmail.trim() && !emailOk(bizEmail)) { toast('Check the business email before saving'); return }
+    actions.saveSettings({
+      biz, waNumber, igMain, igAdv, bizEmail: bizEmail.trim(), marginMin: shareMin, marginMax: shareMax, seatBonus, payoutDay,
+      deposit, balanceDays, notify, channelState: channels,
+    })
     setDirty(false)
     toast('Settings saved')
   }
 
-  const cycleRole = (i: number) => {
-    const pick: Role[] = roles.filter((r) => r !== 'Owner')
-    setMembers((m) => m.map((x, j) => (j === i ? { ...x, role: pick[(pick.indexOf(x.role) + 1) % pick.length] } : x)))
+  const toggleChannel = (key: ChannelKey) => {
+    const c = channelRows.find((x) => x.key === key)!
+    const next: ChannelState = channels[key] === 'off' ? (key === 'email' ? 'warming' : 'connected') : 'off'
+    setChannels((cs) => ({ ...cs, [key]: next }))
     setDirty(true)
-  }
-  const removeMember = (i: number) => {
-    const m = members[i]
-    setMembers((all) => all.filter((_, j) => j !== i))
-    setDirty(true)
-    toast(`${m.name} removed from the team`)
-  }
-  const invite = (e: FormEvent) => {
-    e.preventDefault()
-    if (newName.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(newEmail.trim())) { toast('Add a name and a valid email'); return }
-    setMembers((m) => [...m, { name: newName.trim(), email: newEmail.trim(), role: newRole }])
-    toast(`Invite sent to ${newName.trim()}`)
-    setNewName(''); setNewEmail(''); setNewRole('Sales'); setInviting(false); setDirty(true)
+    toast(next === 'off' ? `${c.name} marked as not connected` : `${c.name} marked as connected. Save to keep it.`)
   }
 
-  const toggleChannel = (key: string) => {
-    const c = channels.find((x) => x.key === key)
-    if (!c) return
-    const next: Channel['state'] = c.state === 'off' ? (c.key === 'email' ? 'warming' : 'connected') : 'off'
-    setChannels((cs) => cs.map((x) => (x.key === key ? { ...x, state: next } : x)))
-    setDirty(true)
-    toast(next === 'off' ? `${c.name} disconnected` : `${c.name} connected`)
+  const doSignOut = async () => {
+    await signOut()
+    toast('Signed out')
+    navigate('/sign-in', { replace: true })
   }
 
   return (
@@ -186,8 +268,8 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
         sub="Business profile, team, advisor programme and channels"
         actions={<>
           {dirty && <span className="t-caption muted" role="status">Unsaved changes</span>}
-          <Chip icon="logout" onClick={() => { signOut(); toast('Signed out'); navigate('/sign-in', { replace: true }) }}>Sign out</Chip>
-          <Chip variant="primary" icon="check" onClick={save}>Save changes</Chip>
+          <Chip icon="logout" onClick={doSignOut}>Sign out</Chip>
+          <Chip variant="primary" icon="check" onClick={save} disabled={!state.loaded}>Save changes</Chip>
         </>}
       />
 
@@ -196,44 +278,13 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
           <div className="set-fields">
             <TextField id="biz-name" label="Business name" value={biz} onChange={touch(setBiz)} />
             <TextField id="biz-wa" label="WhatsApp business number" value={waNumber} onChange={touch(setWaNumber)} inputMode="tel" />
+            <TextField id="biz-email" label="Business email" value={bizEmail} onChange={touch(setBizEmail)} type="email" />
             <TextField id="biz-ig" label="Instagram" value={igMain} onChange={touch(setIgMain)} />
             <TextField id="biz-ig-adv" label="Instagram for advisors" value={igAdv} onChange={touch(setIgAdv)} />
           </div>
         </Section>
 
-        <Section title="Team" sub={`${members.length} people can sign in`}
-          right={<Chip size="sm" variant="soft" icon={inviting ? 'close' : 'plus'} onClick={() => setInviting((v) => !v)}>{inviting ? 'Cancel' : 'Invite teammate'}</Chip>}>
-          {inviting && (
-            <form className="set-invite inner" onSubmit={invite}>
-              <input className="input" placeholder="Name" aria-label="Teammate name" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
-              <input className="input" placeholder="Email" type="email" aria-label="Teammate email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
-              <select className="input" aria-label="Role" value={newRole} onChange={(e) => setNewRole(e.target.value as Role)}>
-                {roles.filter((r) => r !== 'Owner').map((r) => <option key={r}>{r}</option>)}
-              </select>
-              <Chip type="submit" variant="primary" icon="send">Send invite</Chip>
-            </form>
-          )}
-          <ul className="set-list">
-            {members.map((m, i) => (
-              <li key={m.email} className="set-member">
-                <Avatar name={m.name} size={40} ink={m.role === 'Owner'} />
-                <span className="grow">
-                  <span className="t-medium ellipsis" style={{ display: 'block' }}>{m.name}</span>
-                  <span className="t-caption muted ellipsis" style={{ display: 'block' }}>{m.email}</span>
-                </span>
-                {m.role === 'Owner' ? (
-                  <span className="chip sm active">Owner</span>
-                ) : (
-                  <>
-                    <button type="button" className="chip sm soft" onClick={() => cycleRole(i)} title="Change role" aria-label={`${m.name}: ${m.role}. Change role`}>{m.role}</button>
-                    <IconButton icon="close" size="xs" variant="soft" label={`Remove ${m.name}`} onClick={() => removeMember(i)} />
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Section>
-
+        <TeamSection />
         <Section title="Advisor programme" sub="What advisors earn and when they’re paid">
           <div className="set-fields">
             <div className="field">
@@ -251,7 +302,7 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
               </div>
               <div className={cx('t-caption', shareErr ? 'ember' : 'muted')}>{shareErr || `Advisors keep ${shareMin}–${shareMax}% of the margin`}</div>
             </div>
-            <TextField id="seat-bonus" label="Seat bonus" prefix="₹" value={seatBonus} onChange={touch(setSeatBonus)} inputMode="numeric" hint="For every Shimla seat an advisor fills" />
+            <TextField id="seat-bonus" label="Seat bonus" prefix="₹" value={seatBonus} onChange={touch(setSeatBonus)} inputMode="numeric" hint="For every seat an advisor fills" />
             <div className="field">
               <label htmlFor="payout-day">Payout day</label>
               <select id="payout-day" className="input" value={payoutDay} onChange={(e) => touch(setPayoutDay)(Number(e.target.value))}>
@@ -262,7 +313,7 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
           </div>
         </Section>
 
-        <Section title="Squad defaults" sub="Used when you create a new Shimla Squad">
+        <Section title="Squad defaults" sub="Used when you create a new squad">
           <div className="set-fields">
             <TextField id="deposit" label="Deposit per seat" prefix="₹" value={deposit} onChange={touch(setDeposit)} inputMode="numeric" />
             <TextField id="balance-days" label="Balance due" suffix="days before travel" value={balanceDays} onChange={touch(setBalanceDays)} inputMode="numeric" />
@@ -285,45 +336,29 @@ function SettingsForm({ onReset }: { onReset: () => void }) {
 
         <Section title="Connected channels" sub="Where messages are sent from">
           <ul className="set-list">
-            {channels.map((c) => (
+            {channelRows.map((c) => (
               <li key={c.key} className="set-row">
                 <span className="icon-btn soft" aria-hidden="true"><Icon name={c.icon} /></span>
                 <span className="grow">
                   <span style={{ display: 'block' }}>{c.name}</span>
-                  <span className="t-caption muted ellipsis" style={{ display: 'block' }}>{c.detail}</span>
+                  <span className="t-caption muted ellipsis" style={{ display: 'block' }}>{channelDetail(c.key)}</span>
                 </span>
-                {c.state === 'connected' && <span className="tag teal">Connected</span>}
-                {c.state === 'warming' && <span className="tag ember">Warming until 22 Dec</span>}
-                {c.state === 'off' && <span className="tag">Not connected</span>}
-                <Chip size="sm" variant="soft" onClick={() => toggleChannel(c.key)}>{c.state === 'off' ? 'Connect' : 'Disconnect'}</Chip>
+                {channels[c.key] === 'connected' && <span className="tag teal">Connected</span>}
+                {channels[c.key] === 'warming' && <span className="tag ember">Warming up</span>}
+                {channels[c.key] === 'off' && <span className="tag">Not connected</span>}
+                <Chip size="sm" variant="soft" onClick={() => toggleChannel(c.key)}>{channels[c.key] === 'off' ? 'Mark connected' : 'Disconnect'}</Chip>
               </li>
             ))}
           </ul>
         </Section>
 
-        <Section title="Data" sub="Saved in this browser">
-          {confirmReset ? (
-            <div className="stack sm" role="alert">
-              <p style={{ margin: 0 }}>Replace everything you’ve added or changed (leads, squads, posts, campaigns, invites, notifications and settings) with the sample data? This can’t be undone.</p>
-              <div className="row wrap" style={{ gap: 8 }}>
-                <Chip size="sm" variant="ghost" onClick={() => setConfirmReset(false)}>Cancel</Chip>
-                <Chip size="sm" variant="primary" onClick={() => { actions.reset(); toast('Sample data restored'); onReset() }}>Yes, reset</Chip>
-              </div>
-            </div>
-          ) : (
-            <div className="row between wrap" style={{ gap: 12 }}>
-              <span className="t-caption muted">Start again from the sample leads, squads and posts.</span>
-              <Chip size="sm" variant="soft" onClick={() => setConfirmReset(true)}>Reset sample data</Chip>
-            </div>
-          )}
-        </Section>
       </div>
 
       <div className="row between wrap set-foot">
         <span className="t-caption muted">Signed in as {user?.name ?? '—'} · <Link to="/profile" className="teal">My profile</Link></span>
         <div className="row" style={{ gap: 8 }}>
-          <Chip icon="logout" onClick={() => { signOut(); toast('Signed out'); navigate('/sign-in', { replace: true }) }}>Sign out</Chip>
-          <Chip variant="primary" icon="check" onClick={save}>Save changes</Chip>
+          <Chip icon="logout" onClick={doSignOut}>Sign out</Chip>
+          <Chip variant="primary" icon="check" onClick={save} disabled={!state.loaded}>Save changes</Chip>
         </div>
       </div>
     </>

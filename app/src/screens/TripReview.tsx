@@ -1,42 +1,50 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { Avatar, CardHead, Chip, HatchBar, IconButton, PageHead, RefStrip, Ticks, cx } from '../components/ui'
+import { Avatar, CardHead, Chip, EmptyState, HatchBar, IconButton, PageHead, RefStrip, Ticks, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
 import { useStore, type Traveller } from '../store'
 import './TripReview.css'
 
 type Status = 'reviewed' | 'asked' | 'not-asked'
-type Review = { name: string; status: Status; stars?: number; quote?: string; again?: boolean; when?: string }
-
-/* Sample reviews for the Republic Day Squad. */
-const rdReviews: Record<string, Omit<Review, 'name'>> = {
-  'Ananya Sharma': { status: 'reviewed', stars: 5, again: true, when: '29 Jan', quote: 'Meera made it feel like a trip with old friends. The tempo was spotless and the 3 am chai stop in Chandigarh was perfect.' },
-  'Kunal Mehta': { status: 'reviewed', stars: 5, again: true, when: '29 Jan', quote: 'Snow on Mall Road on the first morning. Zero planning on our side.' },
-  'Riya Sood': { status: 'reviewed', stars: 4, again: true, when: '30 Jan', quote: 'Lovely hotel, rooms were warm. Would have liked one more free afternoon.' },
-  'Dev Verma': { status: 'reviewed', stars: 5, again: true, when: '30 Jan', quote: 'Pinjore Gardens on the way back was a great surprise.' },
-  'Nisha Pant': { status: 'reviewed', stars: 5, again: true, when: '31 Jan', quote: 'Felt safe the whole time, Meera knew everyone in Shimla.' },
-  'Sahil Kohli': { status: 'reviewed', stars: 4, again: true, when: '1 Feb', quote: 'Great value for ₹12,999. The overnight drive was long but comfy.' },
-  'Tara Joshi': { status: 'asked', when: 'Asked 30 Jan' },
-  'Yash Bansal': { status: 'asked', when: 'Asked 30 Jan' },
-  'Mehak Gupta': { status: 'not-asked' },
-}
-const pool = ['Aarav Singh', 'Ishita Rao', 'Kabir Malhotra', 'Pooja Nair', 'Rahul Bhatia', 'Sneha Kulkarni', 'Vivek Chauhan', 'Zoya Khan', 'Manav Arora', 'Diya Sethi', 'Arnav Gupta', 'Kritika Jain', 'Rohan Das', 'Tanya Bose']
+type Review = { id: string; name: string; status: Status; stars?: number; quote?: string; when?: string }
 
 const askedLabel = (iso: string) => {
   const d = new Date(iso)
-  if (isNaN(d.getTime())) return 'Asked just now'
-  if (Date.now() - d.getTime() < 60 * 60 * 1000) return 'Asked just now'
-  return `Asked ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`
+  if (isNaN(d.getTime())) return 'just now'
+  if (Date.now() - d.getTime() < 60 * 60 * 1000) return 'just now'
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
-/* A roster traveller's review: sample stars/quotes stay local; "asked" comes from the store. */
-function fromRoster(t: Traveller, isRD: boolean): Review {
-  const sample = isRD ? rdReviews[t.name] : undefined
-  if (sample?.status === 'reviewed') return { name: t.name, ...sample }
-  if (t.reviewAskedAt) return { name: t.name, status: 'asked', when: askedLabel(t.reviewAskedAt) }
-  if (sample) return { name: t.name, ...sample }
-  return { name: t.name, status: 'not-asked' }
+/* A roster traveller's review, straight from the stored fields. */
+function fromRoster(t: Traveller): Review {
+  if (t.reviewStars) return { id: t.id, name: t.name, status: 'reviewed', stars: t.reviewStars, quote: t.reviewText }
+  if (t.reviewAskedAt) return { id: t.id, name: t.name, status: 'asked', when: askedLabel(t.reviewAskedAt) }
+  return { id: t.id, name: t.name, status: 'not-asked' }
+}
+
+/* Record what a traveller said: pick the stars, paste their words. */
+function ReviewForm({ initial, onSave, onCancel }: { initial?: Review; onSave: (stars: number, text: string) => void; onCancel: () => void }) {
+  const [stars, setStars] = useState(initial?.stars ?? 0)
+  const [text, setText] = useState(initial?.quote ?? '')
+  return (
+    <form className="tr-form" onSubmit={(e) => { e.preventDefault(); if (stars) onSave(stars, text.trim()) }}>
+      <div className="tr-stars tr-star-pick" role="radiogroup" aria-label="Stars">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" role="radio" aria-checked={stars === n} aria-label={`${n} star${n > 1 ? 's' : ''}`}
+            onClick={() => setStars(n)}>
+            <Icon name="star" size={20} className={n <= stars ? 'on' : ''} />
+          </button>
+        ))}
+      </div>
+      <textarea className="input" rows={3} placeholder="What they said about the trip (optional)" aria-label="Review text"
+        value={text} onChange={(e) => setText(e.target.value)} />
+      <div className="row" style={{ gap: 8 }}>
+        <Chip size="sm" type="submit" variant="primary" disabled={!stars}>Save review</Chip>
+        <Chip size="sm" variant="soft" onClick={onCancel}>Cancel</Chip>
+      </div>
+    </form>
+  )
 }
 
 function Stars({ value, size = 16 }: { value: number; size?: number }) {
@@ -50,48 +58,47 @@ function Stars({ value, size = 16 }: { value: number; size?: number }) {
 }
 
 export default function TripReview() {
-  const { id = 'republic-day-squad' } = useParams()
+  const { id = '' } = useParams()
   const toast = useToast()
   const { state, actions } = useStore()
   const squad = state.squads.find((s) => s.id === id)
-  const isRD = id === 'republic-day-squad'
-  const roster = squad?.roster
-
-  // Squads without a stored roster keep sample travellers, held locally.
-  const [sampleReviews, setSampleReviews] = useState<Review[]>(() =>
-    pool.slice(0, squad?.travellers ?? 0).map((name, i) => (i < 3
-      ? { name, status: 'reviewed' as const, stars: i === 1 ? 4 : 5, again: true, when: 'Last week', quote: 'Smooth trip, great host, would book again.' }
-      : { name, status: 'not-asked' as const })))
-  const reviews: Review[] = roster ? roster.map((t) => fromRoster(t, isRD)) : sampleReviews
   const [copied, setCopied] = useState(false)
+  const [recording, setRecording] = useState<string | null>(null)
 
   if (!squad) {
+    if (!state.loaded) return <section className="card tr-missing" aria-busy="true"><p className="muted">Loading reviews…</p></section>
     return (
       <section className="card tr-missing">
         <h1 className="t-heading">Squad not found</h1>
-        <p className="muted">We couldn't find reviews for “{id}”.</p>
+        <p className="muted">This squad may have been removed, or the link is wrong.</p>
         <Chip variant="primary" icon="back" to="/squads">Back to squads</Chip>
       </section>
     )
   }
 
+  const reviews: Review[] = squad.roster.map(fromRoster)
   const done = reviews.filter((r) => r.status === 'reviewed')
   const asked = reviews.filter((r) => r.status === 'asked')
   const notAsked = reviews.filter((r) => r.status === 'not-asked')
   const avg = done.length ? done.reduce((a, r) => a + (r.stars ?? 0), 0) / done.length : 0
-  const again = done.filter((r) => r.again).length
   const breakdown = [5, 4, 3, 2, 1].map((n) => ({ n, count: done.filter((r) => r.stars === n).length }))
-  const best = [...done].sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || (b.quote?.length ?? 0) - (a.quote?.length ?? 0))[0]
-  const reviewLink = `g.page/jetsetterss/review?s=${squad.ref.toLowerCase()}`
+  const best = [...done].filter((r) => r.quote)
+    .sort((a, b) => (b.stars ?? 0) - (a.stars ?? 0) || (b.quote?.length ?? 0) - (a.quote?.length ?? 0))[0]
+  const reviewLink = `g.page/jetsetterss/review${squad.ref ? `?s=${squad.ref.toLowerCase()}` : ''}`
   const first = (n: string) => n.split(' ')[0]
 
-  const ask = (names: string[]) => {
-    if (!names.length) { toast(reviews.length ? 'Everyone has been asked already' : 'No travellers on this squad yet'); return }
-    if (roster) actions.askReviews(squad.id, names)
-    else setSampleReviews((rs) => rs.map((r) => (names.includes(r.name) && r.status === 'not-asked' ? { ...r, status: 'asked', when: 'Asked just now' } : r)))
-    toast(names.length === 1 ? `Review request sent to ${first(names[0])} on WhatsApp` : `Review request sent to ${names.length} travellers on WhatsApp`)
+  const ask = (ids: string[]) => {
+    if (!ids.length) { toast(reviews.length ? 'Everyone has been asked already' : 'No travellers on this squad yet'); return }
+    actions.askReviews(squad.id, ids)
+    const one = reviews.find((r) => r.id === ids[0])
+    toast(ids.length === 1 && one ? `Review request sent to ${first(one.name)} on WhatsApp` : `Review request sent to ${ids.length} travellers on WhatsApp`)
   }
   const nudge = (name: string) => toast(`Reminder sent to ${first(name)} on WhatsApp`)
+  const save = (r: Review, stars: number, text: string) => {
+    actions.saveReview(squad.id, r.id, stars, text)
+    setRecording(null)
+    toast(`Review from ${first(r.name)} saved`)
+  }
   const copy = async () => {
     try { await navigator.clipboard.writeText('https://' + reviewLink) } catch { /* clipboard blocked: still confirm */ }
     setCopied(true)
@@ -103,11 +110,11 @@ export default function TripReview() {
     <>
       <RefStrip
         items={[
-          { label: 'Squad reference', value: squad.ref },
+          { label: 'Squad reference', value: squad.ref || '—' },
           { label: 'Trip', value: `${squad.from} → ${squad.to}` },
           { label: 'Trip dates', value: squad.dates },
         ]}
-        person={{ name: squad.host, sub: 'Squad host' }}
+        person={squad.host ? { name: squad.host, sub: 'Squad host' } : undefined}
       />
 
       <div className="tr-back">
@@ -116,10 +123,12 @@ export default function TripReview() {
 
       <PageHead
         title="Reviews"
-        sub={`${done.length} of ${reviews.length} travellers reviewed · ${asked.length} waiting on WhatsApp · ${notAsked.length} not asked yet`}
+        sub={reviews.length
+          ? `${done.length} of ${reviews.length} travellers reviewed · ${asked.length} waiting on WhatsApp · ${notAsked.length} not asked yet`
+          : 'Add travellers to the squad, then ask them for a review after the trip'}
         actions={<>
-          <Chip icon="camera" to="/content?modal=plan-post">Turn best review into a Reel</Chip>
-          <Chip variant="primary" icon="send" onClick={() => ask(notAsked.map((r) => r.name))}>Send review request on WhatsApp</Chip>
+          {best && <Chip icon="camera" to="/content?modal=plan-post">Turn best review into a Reel</Chip>}
+          <Chip variant="primary" icon="send" onClick={() => ask(notAsked.map((r) => r.id))}>Send review request on WhatsApp</Chip>
         </>}
       />
 
@@ -127,22 +136,26 @@ export default function TripReview() {
         {/* Left: rating */}
         <div className="stack">
           <section className="card">
-            <CardHead title="Average rating" sub={`From ${done.length} reviews`} />
-            <div className="row" style={{ alignItems: 'flex-end', gap: 14, margin: '22px 0 6px' }}>
-              <span className="t-display num">{avg.toFixed(1)}</span>
-              <span className="muted" style={{ marginBottom: 8 }}>/ 5</span>
-            </div>
-            <Stars value={avg} size={22} />
-            <div className="stack md" style={{ marginTop: 26 }}>
-              {breakdown.map((b) => (
-                <div key={b.n} className="tr-break">
-                  <span className="num">{b.n}</span>
-                  <Icon name="star" size={14} className="tr-star-dim" />
-                  <HatchBar value={done.length ? b.count / done.length : 0} height={16} />
-                  <span className="num muted" style={{ textAlign: 'right' }}>{b.count}</span>
-                </div>
-              ))}
-            </div>
+            <CardHead title="Average rating" sub={done.length ? `From ${done.length} review${done.length > 1 ? 's' : ''}` : 'No reviews yet'} />
+            {done.length > 0 ? <>
+              <div className="row" style={{ alignItems: 'flex-end', gap: 14, margin: '22px 0 6px' }}>
+                <span className="t-display num">{avg.toFixed(1)}</span>
+                <span className="muted" style={{ marginBottom: 8 }}>/ 5</span>
+              </div>
+              <Stars value={avg} size={22} />
+              <div className="stack md" style={{ marginTop: 26 }}>
+                {breakdown.map((b) => (
+                  <div key={b.n} className="tr-break">
+                    <span className="num">{b.n}</span>
+                    <Icon name="star" size={14} className="tr-star-dim" />
+                    <HatchBar value={b.count / done.length} height={16} />
+                    <span className="num muted" style={{ textAlign: 'right' }}>{b.count}</span>
+                  </div>
+                ))}
+              </div>
+            </> : (
+              <p className="t-caption muted" style={{ margin: '14px 0 0' }}>The rating appears once you record the first review.</p>
+            )}
           </section>
 
           <section className="card dark">
@@ -156,19 +169,30 @@ export default function TripReview() {
         {/* Middle: travellers */}
         <section className="card">
           <CardHead title={`Travellers · ${reviews.length}`} sub="Review status for everyone on the trip" />
+          {reviews.length === 0 && (
+            <EmptyState icon="users" title="No travellers on this squad yet"
+              sub="Everyone on the roster shows up here, with their review once they send it."
+              action={<Chip variant="primary" icon="plus" to={`/squads/${squad.id}`}>Add travellers</Chip>} />
+          )}
           <ul className="tr-list">
             {reviews.map((r) => (
-              <li key={r.name} className="tr-item">
+              <li key={r.id} className="tr-item">
                 <Avatar name={r.name} size={44} />
                 <div className="grow">
                   <div className="row wrap" style={{ gap: 10 }}>
                     <span className="t-medium">{r.name}</span>
                     {r.status === 'reviewed' && <Stars value={r.stars ?? 0} size={14} />}
-                    {r.status === 'reviewed' && <span className="t-caption muted">{r.when}</span>}
                   </div>
                   {r.status === 'reviewed' && r.quote && <p className="tr-quote">“{r.quote}”</p>}
-                  {r.status === 'asked' && <div className="t-caption muted">Asked on WhatsApp · {r.when?.replace('Asked ', '')}</div>}
+                  {r.status === 'asked' && <div className="t-caption muted">Asked on WhatsApp · {r.when}</div>}
                   {r.status === 'not-asked' && <div className="t-caption muted">Not asked yet</div>}
+                  {recording === r.id ? (
+                    <ReviewForm initial={r} onSave={(st, tx) => save(r, st, tx)} onCancel={() => setRecording(null)} />
+                  ) : (
+                    <button type="button" className="t-caption tr-record" onClick={() => setRecording(r.id)}>
+                      {r.status === 'reviewed' ? 'Edit review' : 'Record their review'}
+                    </button>
+                  )}
                 </div>
                 <div className="tr-action">
                   {r.status === 'reviewed' && <span className="tag teal">Reviewed</span>}
@@ -181,7 +205,7 @@ export default function TripReview() {
                   {r.status === 'not-asked' && (
                     <>
                       <span className="tag ember">Not asked yet</span>
-                      <IconButton icon="send" label={`Ask ${r.name} for a review`} variant="primary" size="sm" onClick={() => ask([r.name])} />
+                      <IconButton icon="send" label={`Ask ${r.name} for a review`} variant="primary" size="sm" onClick={() => ask([r.id])} />
                     </>
                   )}
                 </div>
@@ -190,7 +214,7 @@ export default function TripReview() {
           </ul>
         </section>
 
-        {/* Right: link, reel, repeat */}
+        {/* Right: link, best review */}
         <div className="stack">
           <section className="card">
             <CardHead title="Review link" sub="Google and Instagram, one tap each" />
@@ -202,7 +226,7 @@ export default function TripReview() {
             <div className="stack sm" style={{ marginTop: 14 }}>
               <a className="tr-platform" href="https://www.google.com/maps/search/jetsetterss" target="_blank" rel="noreferrer">
                 <span className="icon-btn soft sm" style={{ pointerEvents: 'none' }}><Icon name="star" size={16} /></span>
-                <span className="grow"><span className="t-medium" style={{ display: 'block' }}>Google reviews</span><span className="t-caption muted">4.8 · 212 reviews</span></span>
+                <span className="grow"><span className="t-medium" style={{ display: 'block' }}>Google reviews</span><span className="t-caption muted">Ask happy travellers to leave one</span></span>
                 <Icon name="arrow-up-right" size={18} />
               </a>
               <a className="tr-platform" href="https://www.instagram.com/jetsetterss" target="_blank" rel="noreferrer">
@@ -213,29 +237,18 @@ export default function TripReview() {
             </div>
           </section>
 
-          {best && (
-            <section className="card">
-              <div className="row between top">
-                <span className="muted">Best review</span>
-                <Stars value={best.stars ?? 5} size={14} />
-              </div>
+          <section className="card">
+            <div className="row between top">
+              <span className="muted">Best review</span>
+              {best && <Stars value={best.stars ?? 5} size={14} />}
+            </div>
+            {best ? <>
               <p className="tr-best">“{best.quote}”</p>
               <div className="t-caption muted" style={{ marginBottom: 16 }}>{best.name}</div>
               <Chip variant="soft" icon="camera" block to="/content?modal=plan-post">Turn into a Reel</Chip>
-            </section>
-          )}
-
-          <section className="card teal grow tr-repeat">
-            <span className="muted">Repeat trip</span>
-            <div className="t-display-sm num" style={{ margin: '16px 0 12px' }}>{again}</div>
-            <p style={{ margin: 0, color: 'rgba(255,255,255,.88)' }}>
-              {again} traveller{again === 1 ? '' : 's'} said they'd come again: offer the Valentine's Squad, 13–16 Feb.
-            </p>
-            <div style={{ marginTop: 'auto', paddingTop: 20 }}>
-              <button type="button" className="chip block tr-offer" onClick={() => toast(`Valentine's Squad offer sent to ${again} travellers`)}>
-                Send the offer on WhatsApp
-              </button>
-            </div>
+            </> : (
+              <p className="t-caption muted" style={{ margin: '12px 0 0' }}>The best quote from your travellers shows here, ready to turn into a Reel.</p>
+            )}
           </section>
         </div>
       </div>

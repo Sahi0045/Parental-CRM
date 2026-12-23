@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Modal, useToast } from '../components/overlay'
 import { Chip, ChoiceGroup, Field, Stepper } from '../components/ui'
-import { advisors } from '../data'
 import { useStore } from '../store'
+import { useAuth } from '../auth'
 
 const fromCities = ['Delhi', 'Chandigarh', 'Gurugram', 'Noida'] as const
 const destinations = ['Shimla', 'Manali', 'Kasauli', 'Haridwar', 'Vaishno Devi'] as const
@@ -12,26 +12,29 @@ const transports = ['Tempo traveller', 'Volvo bus', 'Train', 'Self-drive'] as co
 export default function NewSquad({ onClose }: { onClose: () => void }) {
   const toast = useToast()
   const navigate = useNavigate()
-  const { actions } = useStore()
+  const { state, actions } = useStore()
+  const { user } = useAuth()
+  const hosts = [...state.people].sort((a, b) => a.name.localeCompare(b.name))
   const [name, setName] = useState('')
   const [from, setFrom] = useState<(typeof fromCities)[number]>('Delhi')
   const [to, setTo] = useState<(typeof destinations)[number]>('Shimla')
   const [dates, setDates] = useState('')
   const [seats, setSeats] = useState(10)
   const [transport, setTransport] = useState<(typeof transports)[number]>('Tempo traveller')
-  const [host, setHost] = useState(advisors[0].id)
-  const [price, setPrice] = useState('12,999')
+  // Default host: whoever is creating the squad.
+  const [host, setHost] = useState(user?.id ?? '')
+  const [price, setPrice] = useState('')
   const [error, setError] = useState('')
 
   const save = () => {
     if (!name.trim()) { setError('Give the squad a name'); return }
-    const hostName = advisors.find((a) => a.id === host)?.name ?? ''
-    const perPerson = parseInt(price.replace(/\D/g, ''), 10) || 0
+    const hostPerson = state.people.find((p) => p.id === host)
+    const perPerson = parseInt(price.replace(/\D/g, ''), 10) || undefined
     const sq = actions.addSquad({
       name: name.trim(), from, to, dates: dates.trim() || 'Dates to be set', seats, transport,
-      host: hostName || 'Meera Joshi', price: perPerson, value: seats * perPerson, status: 'Filling', travellers: 0,
+      hostId: hostPerson?.id, host: hostPerson?.name, price: perPerson, status: 'Filling',
     })
-    toast(`${name.trim()} saved · ${from} → ${to}, ${seats} seats, host ${hostName.split(' ')[0]}`)
+    toast(`${name.trim()} saved · ${from} → ${to}, ${seats} seats${hostPerson ? `, host ${hostPerson.name.split(' ')[0]}` : ''}`)
     // Navigating to the new squad's page also clears the ?modal param, which closes this overlay.
     navigate(`/squads/${sq.id}`)
   }
@@ -79,7 +82,8 @@ export default function NewSquad({ onClose }: { onClose: () => void }) {
           <div className="grow" style={{ minWidth: 240 }}>
             <Field label="Host">
               <select className="input" value={host} onChange={(e) => setHost(e.target.value)}>
-                {advisors.map((a) => <option key={a.id} value={a.id}>{a.name} · {a.city}</option>)}
+                <option value="">No host yet</option>
+                {hosts.map((p) => <option key={p.id} value={p.id}>{p.name || p.email}{p.city ? ` · ${p.city}` : ''}{p.id === user?.id ? ' (you)' : ''}</option>)}
               </select>
             </Field>
           </div>
@@ -87,7 +91,7 @@ export default function NewSquad({ onClose }: { onClose: () => void }) {
             <Field label="Price per person" hint="Draft until costed">
               <div style={{ position: 'relative' }}>
                 <span aria-hidden="true" style={{ position: 'absolute', left: 20, top: '50%', transform: 'translateY(-50%)' }}>₹</span>
-                <input className="input num" value={price} inputMode="numeric" aria-label="Price per person in rupees"
+                <input className="input num" value={price} inputMode="numeric" placeholder="Not set yet" aria-label="Price per person in rupees"
                   onChange={(e) => setPrice(e.target.value.replace(/[^\d,]/g, ''))}
                   style={{ paddingLeft: 36 }} />
               </div>

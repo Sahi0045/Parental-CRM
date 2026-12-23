@@ -13,6 +13,9 @@ const channels: { name: string; icon: IconName }[] = [
   { name: 'Instagram', icon: 'camera' },
 ]
 
+/* Local yyyy-mm-dd. */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 const grid2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 } as const
 
 export default function NewCampaign({ onClose }: { onClose: () => void }) {
@@ -21,17 +24,17 @@ export default function NewCampaign({ onClose }: { onClose: () => void }) {
   const { state, actions } = useStore()
   const squads = state.squads
   const [name, setName] = useState('')
-  const [goal, setGoal] = useState('3 groups booked')
-  const [from, setFrom] = useState('2026-12-28')
-  const [to, setTo] = useState('2027-01-26')
+  const [goal, setGoal] = useState('')
+  const [from, setFrom] = useState(() => ymd(new Date()))
+  const [to, setTo] = useState(() => { const d = new Date(); d.setDate(d.getDate() + 29); return ymd(d) })
   const [picked, setPicked] = useState<string[]>(['Phone', 'WhatsApp'])
-  const [offer, setOffer] = useState(squads.find((q) => q.id === 'republic-day-squad')?.id ?? squads[0]?.id ?? '')
-  const [calls, setCalls] = useState(75)
-  const [messages, setMessages] = useState(60)
+  const [offer, setOffer] = useState('')
+  const [calls, setCalls] = useState(0)
+  const [messages, setMessages] = useState(0)
   const [error, setError] = useState('')
 
   const toggle = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]))
-  const days = from && to ? Math.round((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1 : 0
+  const days = from && to ? Math.round((new Date(to + 'T00:00:00').getTime() - new Date(from + 'T00:00:00').getTime()) / 86400000) + 1 : 0
   const squad = squads.find((s) => s.id === offer)
 
   const create = () => {
@@ -40,7 +43,7 @@ export default function NewCampaign({ onClose }: { onClose: () => void }) {
     if (picked.length === 0) return setError('Pick at least one channel.')
     const c = actions.addCampaign({
       name: name.trim(), goal: goal.trim(), from, to, channels: picked,
-      offer: offer || undefined, callsPerWeek: calls, messagesPerWeek: messages,
+      offer: offer || undefined, callsPerWeek: calls || undefined, messagesPerWeek: messages || undefined,
     })
     toast(`Campaign “${name.trim()}” created · ${days} days`)
     // Navigating replaces the URL (dropping ?modal=), which closes this overlay and selects the campaign.
@@ -90,17 +93,19 @@ export default function NewCampaign({ onClose }: { onClose: () => void }) {
           </div>
         </Field>
 
-        <Field label="The offer" hint={squad ? `${squad.from} → ${squad.to} · ${squad.dates} · ${inr(Math.round(squad.value / squad.seats))} per person` : undefined}>
+        <Field label="The offer" hint={squad ? [`${squad.from} → ${squad.to}`, squad.dates, squad.price ? `${inr(squad.price)} per person` : ''].filter(Boolean).join(' · ')
+          : squads.length ? undefined : 'Create a squad first to link it as the offer'}>
           <select className="input" value={offer} onChange={(e) => setOffer(e.target.value)}>
+            <option value="">No squad</option>
             {squads.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.to}</option>)}
           </select>
         </Field>
 
         <div style={grid2}>
-          <Field label="Calls per week">
+          <Field label="Calls per week" hint="0 means no target">
             <input className="input num" type="number" min={0} value={calls} onChange={(e) => setCalls(Math.max(0, Number(e.target.value)))} />
           </Field>
-          <Field label="Messages per week">
+          <Field label="Messages per week" hint="0 means no target">
             <input className="input num" type="number" min={0} value={messages} onChange={(e) => setMessages(Math.max(0, Number(e.target.value)))} />
           </Field>
         </div>

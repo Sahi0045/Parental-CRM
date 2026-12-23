@@ -269,3 +269,14 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .topnav .avatar-stack { display: none; }
   .main { padding-right: 24px; }
 }
+
+/* ---------- empty states and loading ---------- */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 36px 20px; }
+.empty-state .icon-btn { margin-bottom: 6px; pointer-events: none; }
+.empty-state .t-caption { max-width: 320px; }
+.empty-state .empty-action { margin-top: 10px; }
+.empty-state.compact { padding: 18px 12px; }
+.auth-splash { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: var(--canvas); }
+.auth-splash .avatar { animation: splash-pulse 1.2s ease-in-out infinite; }
+@keyframes splash-pulse { 50% { opacity: .55; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .auth-splash .avatar { animation: none; } }

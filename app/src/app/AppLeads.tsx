@@ -1,61 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Icon } from '../components/Icon'
-import { Avatar, Chip, Field, IconButton, Stepper, Tag } from '../components/ui'
+import { Avatar, Chip, EmptyState, Field, IconButton, Stepper, Tag } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { inr, leads as seedLeads, stages, type Stage } from '../data'
+import { inr, stages, type Stage } from '../data'
 import { useStore, type StoredLead } from '../store'
-import { PhoneShell } from './PhoneShell'
-import { useAdvisorName, useAuth } from '../auth'
-
-type Msg = { from: 'in' | 'out'; text: string; time: string }
-type AppLead = {
-  id: string
-  name: string
-  kind: string
-  people: number
-  next: string
-  value: number
-  stage: Stage
-  today: boolean
-  thread: Msg[]
-  local?: boolean
-}
-
-const first = (name: string) => name.split(' ')[0]
-const seedIds = new Set(seedLeads.map((l) => l.id))
-
-function starterThread(name: string, kind: string): Msg[] {
-  return [
-    { from: 'in', text: `Hi! Saw your Shimla post. Planning a ${kind.toLowerCase()}, can you share details?`, time: '9:12' },
-    { from: 'out', text: `Hi ${first(name)}! Happy to help. How many of you, and which dates?`, time: '9:20' },
-  ]
-}
+import { PhoneShell, firstName as first, squadLink, squadsToShare } from './PhoneShell'
+import { useAuth } from '../auth'
 
 const isToday = (iso: string) => {
   const d = new Date(iso), n = new Date()
   return !isNaN(d.getTime()) && d.toDateString() === n.toDateString()
 }
-
-/* A saved lead as the phone app shows it: the sample chat for seed leads, then everything sent since. */
-function fromStore(l: StoredLead): AppLead {
-  const seeded = seedIds.has(l.id)
-  return {
-    id: l.id, name: l.name, kind: l.kind, people: l.seats, next: l.next, value: l.value, stage: l.stage,
-    today: /10:30|today/i.test(l.next) || (!seeded && isToday(l.createdAt)),
-    thread: [...(seeded ? starterThread(l.name, l.kind) : []), ...(l.messages ?? [])],
-  }
-}
-
-/* Tara isn't a pipeline lead: she's a traveller on Meera's Republic Day Squad whose deposit is due.
-   Her card is built from the saved squad roster, and her chat is saved alongside the other app data. */
-const SQUAD = 'republic-day-squad', TARA = 'Tara Joshi', THREAD_KEY = 'thread:tara-joshi'
-const taraStarter: Msg[] = [
-  { from: 'out', text: 'Hi Tara, your seat on the Republic Day Squad is held till today.', time: 'Yesterday' },
-  { from: 'in', text: 'Thanks! Will pay the deposit by noon.', time: '8:45' },
-]
-// Today first: Kavya, Tara, Simran, then the rest. Leads added since the sample data sit on top, newest first.
-const order = ['kavya-iyer', 'tara-joshi', 'simran-gill']
-const rank = (l: AppLead) => (seedIds.has(l.id) || l.local ? order.indexOf(l.id) + 1 || 99 : 0)
+/* Due today: added today, or the next step says today. */
+const dueToday = (l: StoredLead) => isToday(l.createdAt) || /\btoday\b/i.test(l.next)
+const digits = (phone?: string) => (phone ?? '').replace(/[^\d]/g, '')
 
 const segments = ['Today', 'All', 'Quoted'] as const
 type Segment = (typeof segments)[number]
@@ -68,45 +26,33 @@ function nextStage(s: Stage): Stage | null {
 export default function AppLeads() {
   const toast = useToast()
   const { state, actions } = useStore()
-  const ME = useAdvisorName()
   const { user } = useAuth()
   const [seg, setSeg] = useState<Segment>('Today')
-  const [openId, setOpenId] = useState<string | null>(ME === 'Meera Joshi' ? 'kavya-iyer' : null)
+  const [openId, setOpenId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
 
-  const taraThread = (state.settings[THREAD_KEY] as Msg[] | undefined) ?? []
-  const traveller = state.squads.find((q) => q.id === SQUAD)?.roster?.find((t) => t.name === TARA)
-  const tara: AppLead | null = traveller && ME === 'Meera Joshi' ? {
-    id: 'tara-joshi', name: TARA, kind: 'Republic Day Squad', people: 1, value: 12999, local: true,
-    stage: traveller.paid ? 'Deposit paid' : 'Quote sent',
-    next: traveller.paid ? 'Deposit received' : traveller.linkSentAt ? 'Deposit link sent · 12:00' : 'Deposit due · 12:00',
-    today: !traveller.paid,
-    thread: [...taraStarter, ...taraThread],
-  } : null
+  const list = useMemo(
+    () => state.leads.filter((l) => l.advisorId === user?.id && !l.lost).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [state.leads, user?.id],
+  )
+  const shown = list.filter((l) => (seg === 'Today' ? dueToday(l) : seg === 'Quoted' ? l.stage === 'Quote sent' : true))
+  const squad = squadsToShare(state, user?.id).all[0]
 
-  const list = useMemo(() => {
-    const mine = state.leads.filter((l) => l.advisor === ME && !l.lost).map(fromStore)
-    return [...mine, ...(tara ? [tara] : [])].sort((a, b) => rank(a) - rank(b))
-  }, [state.leads, tara, ME])
-
-  const shown = list.filter((l) => (seg === 'Today' ? l.today : seg === 'Quoted' ? l.stage === 'Quote sent' : true))
-
-  const reply = (l: AppLead, text: string, note: string) => {
-    if (l.local) actions.saveSettings({ [THREAD_KEY]: [...taraThread, { from: 'out', text, time: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }] })
-    else actions.sendMessage(l.id, text)
+  const reply = (l: StoredLead, text: string, note: string) => {
+    actions.sendMessage(l.id, text)
     toast(note)
   }
-  const advance = (l: AppLead) => {
+  const advance = (l: StoredLead) => {
     const n = nextStage(l.stage)
     if (!n) return
-    if (l.local) { actions.markDepositPaid(SQUAD, TARA); toast(`${first(l.name)}'s deposit marked paid`); return }
     actions.moveLead(l.id, n)
     toast(`${first(l.name)} moved to ${n}`)
   }
   const add = (name: string, people: number, phone: string) => {
+    if (!user) return
     const lead = actions.addLead({
-      name, seats: people, phone: phone.trim() || undefined, advisor: ME, city: user?.city || 'Chandigarh',
-      value: people * 12999, next: 'Call today',
+      name, seats: people, phone: phone.trim() || undefined, advisorId: user.id, advisor: user.name,
+      city: user.city || undefined, value: 0, next: 'Call today',
     })
     setSeg((s) => (s === 'Quoted' ? 'Today' : s))
     setOpenId(lead.id)
@@ -117,13 +63,15 @@ export default function AppLeads() {
   return (
     <PhoneShell
       overlay={<>
-        {!adding && <Chip variant="primary" icon="plus" className="fab" onClick={() => setAdding(true)}>Add a lead</Chip>}
+        {!adding && list.length > 0 && <Chip variant="primary" icon="plus" className="fab" onClick={() => setAdding(true)}>Add a lead</Chip>}
         {adding && <AddLeadSheet onClose={() => setAdding(false)} onAdd={add} />}
       </>}
     >
       <header className="app-head">
         <div>
-          <div className="t-caption muted">{list.length} leads · {list.filter((l) => l.today).length} today</div>
+          <div className="t-caption muted">
+            {state.loaded ? `${list.length} ${list.length === 1 ? 'lead' : 'leads'} · ${list.filter(dueToday).length} today` : 'Loading your leads'}
+          </div>
           <h1 className="t-heading">My leads</h1>
         </div>
       </header>
@@ -134,11 +82,23 @@ export default function AppLeads() {
         ))}
       </div>
 
-      {shown.length === 0 && <div className="app-card t-caption muted" style={{ textAlign: 'center' }}>No leads here yet.</div>}
+      {state.loaded && list.length === 0 && (
+        <div className="app-card">
+          <EmptyState icon="user" title="No leads yet"
+            sub="People who enquire through you show here, with their messages and next step. Add one you have spoken to, or share a squad."
+            action={<Chip variant="primary" icon="plus" onClick={() => setAdding(true)}>Add a lead</Chip>} />
+        </div>
+      )}
+      {list.length > 0 && shown.length === 0 && (
+        <div className="app-card t-caption muted" style={{ textAlign: 'center' }}>
+          {seg === 'Today' ? 'Nothing due today. New leads and calls set for today show here.' : 'No quotes sent yet. Leads you have quoted show here.'}
+        </div>
+      )}
 
       {shown.map((l) => {
         const open = l.id === openId
         const n = nextStage(l.stage)
+        const tel = digits(l.phone)
         return (
           <article key={l.id} className={'app-lead-card' + (open ? ' open' : '')}>
             <div className="row" style={{ gap: 10 }}>
@@ -146,15 +106,15 @@ export default function AppLeads() {
                 <Avatar name={l.name} size={42} />
                 <div className="grow">
                   <div className="t-medium ellipsis">{l.name}</div>
-                  <div className="t-caption muted ellipsis">{l.kind} · {l.people} {l.people === 1 ? 'person' : 'people'}</div>
+                  <div className="t-caption muted ellipsis">{l.kind} · {l.seats} {l.seats === 1 ? 'person' : 'people'}</div>
                   <div className="t-caption ellipsis" style={{ marginTop: 2 }}>
                     <span className="teal">{l.next}</span>
                     {l.value > 0 && <span className="muted"> · {inr(l.value)}</span>}
                   </div>
                 </div>
               </button>
-              <a className="round-link" href="tel:+910000000000" aria-label={`Call ${l.name}`} title={`Call ${l.name}`}><Icon name="phone" size={20} /></a>
-              <a className="round-link soft" href={`https://wa.me/?text=${encodeURIComponent(`Hi ${first(l.name)}!`)}`} target="_blank" rel="noopener noreferrer"
+              {tel && <a className="round-link" href={`tel:${l.phone!.replace(/[^\d+]/g, '')}`} aria-label={`Call ${l.name}`} title={`Call ${l.name}`}><Icon name="phone" size={20} /></a>}
+              <a className="round-link soft" href={`https://wa.me/${tel}?text=${encodeURIComponent(`Hi ${first(l.name)}`)}`} target="_blank" rel="noopener noreferrer"
                 aria-label={`WhatsApp ${l.name}`} title={`WhatsApp ${l.name}`}><Icon name="message" size={20} /></a>
             </div>
 
@@ -162,21 +122,27 @@ export default function AppLeads() {
               <div className="stack md">
                 <div className="row between">
                   <Tag>{l.stage}</Tag>
-                  <span className="t-caption muted">WhatsApp</span>
+                  <span className="t-caption muted">{l.source}</span>
                 </div>
                 <div className="thread" aria-label={`Messages with ${l.name}`}>
-                  {l.thread.length === 0 && <div className="t-caption muted">No messages yet. Say hello on WhatsApp.</div>}
-                  {l.thread.map((m, i) => (
-                    <div key={i} className={'app-bubble ' + m.from}>{m.text}<time>{m.time}</time></div>
+                  {l.messages.length === 0 && <div className="t-caption muted">No messages yet. Say hello on WhatsApp.</div>}
+                  {l.messages.map((m, i) => (
+                    <div key={m.id ?? i} className={'app-bubble ' + m.from}>{m.text}<time>{m.time}</time></div>
                   ))}
                 </div>
                 <div className="row wrap" style={{ gap: 8 }}>
-                  <Chip size="sm" variant="soft" icon="file" onClick={() => reply(l, 'Here’s the Republic Day Squad itinerary: jetsetterss.com/s/meera-rd', `Itinerary sent to ${first(l.name)}`)}>Send itinerary</Chip>
-                  <Chip size="sm" variant="soft" icon="rupee" onClick={() => reply(l, 'Here’s your deposit link to hold your seat.', `Deposit link sent to ${first(l.name)}`)}>Deposit link</Chip>
+                  {squad && (
+                    <Chip size="sm" variant="soft" icon="file"
+                      onClick={() => reply(l, `Here’s the ${squad.name} page with dates and price: ${squadLink(squad)}`, `${squad.name} sent to ${first(l.name)}`)}>
+                      Send squad page
+                    </Chip>
+                  )}
+                  <Chip size="sm" variant="soft" icon="message"
+                    onClick={() => reply(l, `Hi ${first(l.name)}, which dates work for you, and how many of you are travelling?`, `Question sent to ${first(l.name)}`)}>
+                    Ask dates
+                  </Chip>
                 </div>
-                {l.local
-                  ? l.stage !== 'Deposit paid' && <Chip variant="active" block onClick={() => advance(l)}>Mark deposit paid</Chip>
-                  : n && <Chip variant="active" block onClick={() => advance(l)}>Move to {n}</Chip>}
+                {n && <Chip variant="active" block onClick={() => advance(l)}>Move to {n}</Chip>}
               </div>
             )}
           </article>
@@ -216,7 +182,7 @@ function AddLeadSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (name: s
           <IconButton icon="close" label="Close" variant="soft" size="sm" onClick={onClose} />
         </div>
         <Field label="Name" hint={tried && !name.trim() ? <span className="ember">Add a name to save this lead</span> : undefined}>
-          <input ref={nameRef} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Rhea Malhotra" autoComplete="off" />
+          <input ref={nameRef} className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" autoComplete="off" />
         </Field>
         <Field label="WhatsApp number">
           <input className="input" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98xxx xxxxx" autoComplete="off" />

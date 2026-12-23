@@ -57,3 +57,8 @@
   .sd-grid, .sd-grid > .stack:last-child, .sd-money-card .stack { grid-template-columns: 1fr; }
   .sd-contact .t-title { font-size: 22px !important; }
 }
+
+/* Roster editing: remove buttons beside each traveller, and the add form */
+.sd-pill-item { display: inline-flex; align-items: center; gap: 4px; }
+.sd-add { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.sd-add .input { flex: 1 1 180px; min-width: 0; }

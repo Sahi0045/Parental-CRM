@@ -246,4 +246,18 @@ export function RefStrip({ items, person }: { items: { label: string; value: Rea
   )
 }
 
+/* ---------- Empty state: shown when a list has nothing in it yet ---------- */
+export function EmptyState({ icon = 'plus', title, sub, action, compact }: {
+  icon?: IconName; title: string; sub?: ReactNode; action?: ReactNode; compact?: boolean
+}) {
+  return (
+    <div className={cx('empty-state', compact && 'compact')} role="status">
+      <span className="icon-btn soft" aria-hidden="true"><Icon name={icon} /></span>
+      <div className="t-medium">{title}</div>
+      {sub && <div className="t-caption muted">{sub}</div>}
+      {action && <div className="empty-action">{action}</div>}
+    </div>
+  )
+}
+
 export { cx }

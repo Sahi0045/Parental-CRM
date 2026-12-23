@@ -3,16 +3,31 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Avatar, CardHead, Chip, Field, PageHead, Stepper, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { inr, stages, type Squad } from '../data'
-import { useStore, depositOf, type StoredLead } from '../store'
+import { inr, stages } from '../data'
+import { useStore, depositOf, balanceDaysOf, parseDates, type StoredLead, type StoredSquad } from '../store'
 import './Quote.css'
 
-const tripsFrom = (squads: Squad[]) => [
+const tripsFrom = (squads: StoredSquad[]) => [
   ...squads.filter((s) => s.status !== 'Travelled' && s.status !== 'Travelling').map((s) => ({
-    id: s.id, label: `${s.name} · ${s.dates}`, short: s.name, dates: s.dates, to: s.to,
+    id: s.id, label: `${s.name} · ${s.dates}`, short: s.name, dates: s.dates, to: s.to, price: s.price, slug: s.isPublic ? s.slug : undefined as string | undefined,
   })),
-  { id: 'custom', label: 'Custom trip', short: 'Custom trip', dates: '', to: 'Shimla' },
+  { id: 'custom', label: 'Custom trip', short: 'trip', dates: '', to: '', price: undefined as number | undefined, slug: undefined as string | undefined },
 ]
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+/** Balance due: the set number of days before the trip starts, or that many days from today when the dates are unknown. */
+function balanceDate(dates: string, days: number) {
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const p = parseDates(dates), m = p ? MONTHS.indexOf(p.month) : -1
+  if (p && m >= 0) {
+    let start = new Date(today.getFullYear(), m, p.start)
+    if (start.getTime() < today.getTime() - 60 * 86400000) start = new Date(today.getFullYear() + 1, m, p.start)
+    const due = new Date(start.getTime() - days * 86400000)
+    if (due.getTime() > today.getTime()) return isoDay(due)
+  }
+  return isoDay(new Date(today.getTime() + days * 86400000))
+}
 
 const addOns = [
   { id: 'bonfire', label: 'Bonfire night', price: 4000, per: 'group' as const },
@@ -27,10 +42,11 @@ const fmtDate = (iso: string) => {
 }
 
 export default function Quote() {
-  const { id = 'kavya-iyer' } = useParams()
+  const { id = '' } = useParams()
   const { state } = useStore()
   const lead = state.leads.find((l) => l.id === id)
   if (!lead) {
+    if (!state.loaded) return null
     return (
       <section className="card" style={{ maxWidth: 560 }}>
         <h1 className="t-heading">Lead not found</h1>
@@ -48,15 +64,19 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
   const { state, actions } = useStore()
   const trips = useMemo(() => tripsFrom(state.squads), [state.squads])
   const first = lead.name.split(' ')[0]
-  const [tripId, setTripId] = useState('republic-day-squad')
-  const trip = trips.find((t) => t.id === tripId) ?? trips[0]
-  const [dates, setDates] = useState(trip.dates)
+  // Start from the open squad to the lead's destination, else the first open squad, else a custom trip
+  const [tripId, setTripId] = useState(() => {
+    const want = (lead.destination ?? '').toLowerCase()
+    return (want && trips.find((t) => t.to.toLowerCase() === want)?.id) || trips[0].id
+  })
+  const trip = trips.find((t) => t.id === tripId) ?? trips[trips.length - 1]
+  const [dates, setDates] = useState(trip.dates || lead.dates || '')
   const [seats, setSeats] = useState(lead.quote?.seats ?? lead.seats)
   const [orgFree, setOrgFree] = useState(true)
-  const [price, setPrice] = useState(lead.quote?.pricePerPerson ?? 12999)
-  const [extras, setExtras] = useState<Set<string>>(new Set(['bonfire']))
+  const [price, setPrice] = useState(lead.quote?.pricePerPerson ?? trip.price ?? 0)
+  const [extras, setExtras] = useState<Set<string>>(new Set())
   const [deposit, setDeposit] = useState(() => depositOf(state))
-  const [balanceDue, setBalanceDue] = useState('2027-01-10')
+  const [balanceDue, setBalanceDue] = useState(() => balanceDate(trip.dates || lead.dates || '', balanceDaysOf(state)))
 
   const paid = Math.max(orgFree ? seats - 1 : seats, 0)
   const lines = useMemo(() => addOns.filter((a) => extras.has(a.id)).map((a) => ({
@@ -67,7 +87,8 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
   const total = base + addTotal
   const depositTotal = paid * deposit
   const balance = Math.max(total - depositTotal, 0)
-  const link = `pay.jetsetterss.in/${lead.ref}`
+  // The squad's public page, where the group can see the trip and hold seats
+  const link = trip.slug ? `${window.location.origin}/s/${trip.slug}` : ''
 
   const toggleExtra = (x: string) => setExtras((p) => {
     const n = new Set(p)
@@ -78,11 +99,12 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
   const pickTrip = (v: string) => {
     setTripId(v)
     const t = trips.find((x) => x.id === v)
-    if (t && t.dates) setDates(t.dates)
+    if (t && t.dates) { setDates(t.dates); setBalanceDue(balanceDate(t.dates, balanceDaysOf(state))) }
+    if (t?.price && !lead.quote) setPrice(t.price)
   }
 
   const text = [
-    `Hi ${first}! Here’s your quote for the ${trip.short}${dates ? ` (${dates})` : ''}:`,
+    `Hi ${first}, here is your quote for the ${trip.short}${dates ? ` (${dates})` : ''}:`,
     '',
     `• ${seats} seats${orgFree ? ', organiser travels free' : ''}`,
     `• ${paid} × ${inr(price)} = ${inr(base)}`,
@@ -91,8 +113,7 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
     `Group total: ${inr(total)}`,
     `Deposit: ${inr(deposit)} per person (${inr(depositTotal)}) to lock the seats`,
     `Balance ${inr(balance)} due by ${fmtDate(balanceDue)}`,
-    '',
-    `Pay the deposit here: ${link}`,
+    ...(link ? ['', `Trip details and seats: ${link}`] : []),
   ].join('\n')
 
   const copy = async () => {
@@ -121,7 +142,7 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
       <Link to={`/leads/${lead.id}`} className="back-link"><Icon name="back" size={18} /> {lead.name} · {lead.kind}</Link>
       <PageHead
         title={`Quote for ${lead.name}`}
-        sub={`${lead.ref} · ${lead.seats} seats · build it, check the preview, send it on WhatsApp`}
+        sub={`${lead.ref ? lead.ref + ' · ' : ''}${lead.seats} seats · build it, check the preview, send it on WhatsApp`}
       />
 
       <div className="quote-grid">
@@ -216,7 +237,7 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
               </div>
               <div className="phone-body">
                 <div className="bubble-q">
-                  <p className="t-medium">Hi {first}! Here’s your quote for the {trip.short}{dates ? ` (${dates})` : ''}.</p>
+                  <p className="t-medium">Hi {first}, here is your quote for the {trip.short}{dates ? ` (${dates})` : ''}.</p>
                   <dl className="q-lines">
                     <div><dt>{seats} seats{orgFree ? ' · organiser free' : ''}</dt><dd>{paid} × {inr(price)}</dd></div>
                     <div><dt>Seats subtotal</dt><dd>{inr(base)}</dd></div>
@@ -227,7 +248,7 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
                     <div><dt>Deposit per person</dt><dd>{inr(deposit)}</dd></div>
                     <div><dt>Balance due</dt><dd>{fmtDate(balanceDue)}</dd></div>
                   </dl>
-                  <span className="q-link"><Icon name="link" size={16} /> {link}</span>
+                  {link && <span className="q-link"><Icon name="link" size={16} /> {link.replace(/^https?:\/\//, '')}</span>}
                   <span className="t-tiny q-time">Now ✓✓</span>
                 </div>
               </div>
@@ -237,7 +258,7 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
           <section className="card stack md" aria-label="Quote actions">
             <Chip variant="primary" icon="send" block onClick={sendQuote}>Send quote on WhatsApp</Chip>
             <div className="row" style={{ gap: 8 }}>
-              <Chip variant="soft" icon="file" className="grow" onClick={() => toast('PDF ready')}>Download PDF</Chip>
+              <Chip variant="soft" icon="file" className="grow" onClick={() => window.print()}>Print or save PDF</Chip>
               <Chip variant="soft" icon="copy" className="grow" onClick={copy}>Copy text</Chip>
             </div>
           </section>

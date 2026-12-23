@@ -43,3 +43,8 @@
   .client-stats .t-heading { font-size: 22px; letter-spacing: -.5px; }
   .client-panel .row.top { flex-wrap: wrap; }
 }
+.client-note-input {
+  flex: 1; min-height: 64px; border: 0; outline: 0; resize: vertical; background: transparent;
+  font: inherit; color: inherit; padding: 0;
+}
+a.trip-row { color: inherit; text-decoration: none; }

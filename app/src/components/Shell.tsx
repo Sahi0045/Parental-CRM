@@ -4,8 +4,7 @@ import { Icon, type IconName } from './Icon'
 import { Avatar, Chip, cx } from './ui'
 import { useOverlay } from './overlay'
 import { OverlayHost } from '../overlays/registry'
-import { team } from '../data'
-import { useStore, unreadCount } from '../store'
+import { useStore, unreadCount, teamOf } from '../store'
 import { useAuth } from '../auth'
 
 const rail: { to: string; icon: IconName; label: string; match: string[] }[] = [
@@ -69,6 +68,8 @@ export function Rail() {
 export function TopNav() {
   const { pathname } = useLocation()
   const { open } = useOverlay()
+  const { state } = useStore()
+  const team = teamOf(state)
   const ref = useRef<HTMLDivElement>(null)
   // On phones the tabs scroll sideways: keep the current one in view.
   useEffect(() => {
@@ -82,9 +83,9 @@ export function TopNav() {
       ))}
       <div className="end">
         {pathname === '/' && (
-          <div className="avatar-stack" aria-label="Team">
-            {team.map((n) => <Avatar key={n} name={n} size={40} />)}
-            <Avatar name="+39" size={40} ink />
+          team.length > 0 && <div className="avatar-stack" aria-label={`Team: ${team.map((p) => p.name).join(', ')}`}>
+            {team.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} size={40} />)}
+            {team.length > 3 && <Avatar name={`+${team.length - 3}`} size={40} ink />}
           </div>
         )}
         <Chip onClick={() => open('share')}>Share</Chip>

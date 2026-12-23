@@ -18,7 +18,7 @@ export function useOverlay() {
   const close = useCallback(() => {
     setParams((p) => {
       const n = new URLSearchParams(p)
-      n.delete('modal')
+      n.delete('modal'); n.delete('advisor')
       return n
     })
   }, [setParams])

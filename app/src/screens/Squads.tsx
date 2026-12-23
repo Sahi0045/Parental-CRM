@@ -2,34 +2,27 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
-import { Avatar, Chip, IconButton, Kpi, PageHead, Thumb, cx } from '../components/ui'
+import { Avatar, Chip, EmptyState, IconButton, Kpi, PageHead, Thumb, cx } from '../components/ui'
 import { useOverlay } from '../components/overlay'
-import { inr, type Squad, type SquadStatus } from '../data'
-import { useStore } from '../store'
+import { inr, type SquadStatus } from '../data'
+import { parseDates, useStore, type StoredSquad } from '../store'
 import './Squads.css'
 
-/* Trip type, read from the squad's name (the Figma sub-line). */
-function tripType(s: Squad) {
-  const n = s.name.toLowerCase()
-  if (n.includes('offsite')) return 'Office offsite'
-  if (n.includes('pilgrimage')) return 'Pilgrimage'
-  if (n.includes('college')) return 'College trip'
-  return 'Shimla Squad'
-}
-const tripTypes = ['Shimla Squad', 'Office offsite', 'Pilgrimage', 'College trip']
 const statuses: SquadStatus[] = ['Travelling', 'Confirmed', 'Quote sent', 'Filling', 'Enquiring', 'Travelled']
-const months = ['Dec', 'Jan', 'Feb', 'Mar']
-/* "Shimla +1": Shimla and the one other hill stop we run, Kasauli */
-const shimlaPlusOne = ['Shimla', 'Kasauli']
-
-/* Season totals from the Figma file (the table lists the open groups only). */
-const SEED_SQUADS = 7
-const kpiList = (created: number) => [
-  { label: 'Total groups', value: String(26 + created), sub: 'this season', status: '' },
-  { label: 'Enquiring', value: '11', sub: '46% of groups', status: 'Enquiring' },
-  { label: 'Confirmed', value: '9', sub: '38% of groups', status: 'Confirmed' },
-  { label: 'Travelled', value: '4', sub: '17% of groups', status: 'Travelled' },
-]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+/* Month of a squad's dates ("24 – 27 Jan" → "Jan"), or '' when the dates are not set yet. */
+const monthOf = (s: StoredSquad) => parseDates(s.dates)?.month ?? MONTHS.find((m) => new RegExp(`\\b${m}`, 'i').test(s.dates)) ?? ''
+const pct = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}% of groups` : 'No groups yet')
+const kpiList = (squads: StoredSquad[]) => {
+  const count = (st: SquadStatus) => squads.filter((s) => s.status === st).length
+  const enquiring = count('Enquiring'), confirmed = count('Confirmed'), travelled = count('Travelled')
+  return [
+    { label: 'Total groups', value: String(squads.length), sub: squads.length === 1 ? 'group so far' : 'groups so far', status: '' },
+    { label: 'Enquiring', value: String(enquiring), sub: pct(enquiring, squads.length), status: 'Enquiring' },
+    { label: 'Confirmed', value: String(confirmed), sub: pct(confirmed, squads.length), status: 'Confirmed' },
+    { label: 'Travelled', value: String(travelled), sub: pct(travelled, squads.length), status: 'Travelled' },
+  ]
+}
 
 function StatusPill({ status }: { status: SquadStatus }) {
   if (status === 'Travelling') return <span className="sq-status filled">{status}</span>
@@ -81,8 +74,10 @@ export default function Squads() {
   const { open } = useOverlay()
   const { state } = useStore()
   const squads = state.squads
-  const hosts = useMemo(() => Array.from(new Set(squads.map((s) => s.host))), [squads])
-  const kpis = kpiList(Math.max(0, squads.length - SEED_SQUADS))
+  const hosts = useMemo(() => Array.from(new Set([...state.people.map((p) => p.name), ...squads.map((s) => s.host)].filter(Boolean))).sort(), [state.people, squads])
+  const trips = useMemo(() => Array.from(new Set(squads.map((s) => s.to).filter(Boolean))).sort(), [squads])
+  const months = useMemo(() => MONTHS.filter((m) => squads.some((s) => monthOf(s) === m)), [squads])
+  const kpis = kpiList(squads)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [showSearch, setShowSearch] = useState(!!params.get('q'))
@@ -94,7 +89,6 @@ export default function Squads() {
     host: params.get('host') ?? '',
     status: params.get('status') ?? '',
     month: params.get('month') ?? '',
-    hills: params.get('hills') === '1',
   }
   const set = (key: string, value: string) => setParams((p) => {
     const n = new URLSearchParams(p)
@@ -113,15 +107,14 @@ export default function Squads() {
       const hay = `${s.from} ${s.to} ${s.name} ${s.host} ${s.ref}`.toLowerCase()
       if (!hay.includes(f.q.toLowerCase())) return false
     }
-    if (f.trip && tripType(s) !== f.trip) return false
+    if (f.trip && s.to !== f.trip) return false
     if (f.host && s.host !== f.host) return false
     if (f.status && s.status !== f.status) return false
-    if (f.month && !s.dates.endsWith(f.month)) return false
-    if (f.hills && !shimlaPlusOne.includes(s.to)) return false
+    if (f.month && monthOf(s) !== f.month) return false
     return true
-  }), [squads, f.q, f.trip, f.host, f.status, f.month, f.hills])
+  }), [squads, f.q, f.trip, f.host, f.status, f.month])
 
-  const filtered = !!(f.q || f.trip || f.host || f.status || f.month || f.hills)
+  const filtered = !!(f.q || f.trip || f.host || f.status || f.month)
 
   return (
     <>
@@ -140,23 +133,23 @@ export default function Squads() {
           <IconButton icon="sliders" label={showFilters ? 'Hide filters' : 'Show filters'} variant={showFilters ? 'active' : 'default'}
             onClick={() => setShowFilters(!showFilters)} />
           {showFilters && <>
-            <FilterMenu label="Trip" value={f.trip} options={tripTypes} onChange={(v) => set('trip', v)} />
+            <FilterMenu label="Trip" value={f.trip} options={trips} onChange={(v) => set('trip', v)} />
             <FilterMenu label="Host" value={f.host} options={hosts} onChange={(v) => set('host', v)} />
             <FilterMenu label="Status" value={f.status} options={statuses} onChange={(v) => set('status', v)} />
-            <button type="button" className={cx('chip', f.hills && 'active')} aria-pressed={f.hills}
-              title="Only Shimla and Kasauli" onClick={() => set('hills', f.hills ? '' : '1')}>Shimla +1</button>
-            <FilterMenuIcon value={f.month} onChange={(v) => set('month', v)} />
+            <FilterMenuIcon value={f.month} months={months} onChange={(v) => set('month', v)} />
           </>}
           <Chip variant="primary" icon="plus" onClick={() => open('new-squad')}>New squad</Chip>
         </>}
       />
 
-      <div className="sq-kpis">
-        {kpis.map((k) => (
-          <Kpi key={k.label} label={k.label} value={k.value} sub={k.sub}
-            to={k.status ? `/squads?status=${encodeURIComponent(k.status)}` : '/squads'} />
-        ))}
-      </div>
+      {state.loaded && squads.length > 0 && (
+        <div className="sq-kpis">
+          {kpis.map((k) => (
+            <Kpi key={k.label} label={k.label} value={k.value} sub={k.sub}
+              to={k.status ? `/squads?status=${encodeURIComponent(k.status)}` : '/squads'} />
+          ))}
+        </div>
+      )}
 
       <section className="card sq-table-card">
         {filtered && (
@@ -194,14 +187,27 @@ export default function Squads() {
                   <td><StatusPill status={s.status} /></td>
                   <td>
                     <span className="row" style={{ gap: 10 }}>
-                      <Avatar name={s.host} size={36} />
-                      <span className="ellipsis">{s.host}</span>
+                      {s.host ? <>
+                        <Avatar name={s.host} size={36} />
+                        <span className="ellipsis">{s.host}</span>
+                      </> : <span className="muted">No host yet</span>}
                     </span>
                   </td>
                   <td className="num" style={{ textAlign: 'right' }}>{inr(s.value)}</td>
                 </tr>
               ))}
-              {rows.length === 0 && (
+              {rows.length === 0 && squads.length === 0 && (
+                <tr>
+                  <td colSpan={6}>
+                    {state.loaded && (
+                      <EmptyState icon="mountain" title="No squads yet"
+                        sub="Group trips you create show up here with their travellers, status and value."
+                        action={<Chip variant="primary" icon="plus" onClick={() => open('new-squad')}>New squad</Chip>} />
+                    )}
+                  </td>
+                </tr>
+              )}
+              {rows.length === 0 && squads.length > 0 && (
                 <tr>
                   <td colSpan={6} className="sq-empty">
                     <div className="t-title">No squads match</div>
@@ -219,7 +225,7 @@ export default function Squads() {
 }
 
 /* Calendar icon button with a month picker. */
-function FilterMenuIcon({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function FilterMenuIcon({ value, months, onChange }: { value: string; months: string[]; onChange: (v: string) => void }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {

@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Icon } from '../components/Icon'
-import { CardHead, Chip, HatchBar, IconButton, Kpi, PageHead, Ticks } from '../components/ui'
+import { CardHead, Chip, EmptyState, HatchBar, IconButton, Kpi, PageHead, Ticks } from '../components/ui'
 import { useOverlay } from '../components/overlay'
-import { followUps, inr } from '../data'
-import { useStore, seatBonusOf } from '../store'
+import { inr, lakh, type Stage } from '../data'
+import { useStore, seatBonusOf, parseDates, advisorsOf, seatsFilledBy, clock, type StoredSquad } from '../store'
 import { useAuth } from '../auth'
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
@@ -14,7 +14,7 @@ import './Today.css'
 function Gauge({ value, total }: { value: number; total: number }) {
   const size = 344, cx = size / 2, cy = 150, r = 112
   const start = 135, sweep = 270
-  const pct = value / total
+  const pct = total > 0 ? Math.min(1, value / total) : 0
   const pt = (deg: number, rad: number) => {
     const a = (deg * Math.PI) / 180
     return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)]
@@ -42,37 +42,92 @@ function Gauge({ value, total }: { value: number; total: number }) {
   )
 }
 
-const sources = [
-  { n: '01', name: 'WhatsApp', leads: 18, pct: 38 },
-  { n: '02', name: 'Phone', leads: 12, pct: 25 },
-  { n: '03', name: 'Instagram', leads: 9, pct: 19 },
-  { n: '04', name: 'Advisors', leads: 6, pct: 12 },
-]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAY = 86400000
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const FOLLOW_STAGES: Stage[] = ['New enquiry', 'Contacted', 'Quote sent']
 
-const days = [
-  { d: 'Mon', v: 3 }, { d: 'Tue', v: 5 }, { d: 'Wed', v: 8 }, { d: 'Thu', v: 5 },
-  { d: 'Fri', v: 7 }, { d: 'Sat', v: 12 }, { d: 'Sun', v: 8 },
-]
+/** When a squad starts, from its "24 – 27 Jan" dates (the next such date from today); null when unset. */
+function startOf(q: StoredSquad, today: Date) {
+  const p = parseDates(q.dates); if (!p) return null
+  const m = MONTHS.indexOf(p.month); if (m < 0) return null
+  let d = new Date(today.getFullYear(), m, p.start)
+  // A month well before this one means next year (a Jan trip seen in Dec)
+  if (d.getTime() < today.getTime() - 60 * DAY) d = new Date(today.getFullYear() + 1, m, p.start)
+  return d
+}
 
 export default function Today() {
   const { open } = useOverlay()
   const { state } = useStore()
   const { user } = useAuth()
+  const now = new Date()
+  const today = startOfDay(now)
   const bonus = seatBonusOf(state)
-  // Leads added in the app (not in the sample data) count on top of the designed figures
-  const added = state.leads.filter((l) => !l.createdAt.startsWith('2026-12-20T09:00'))
-  const newLeads = 48 + added.length
-  const fresh = added.filter((l) => !l.lost && (l.stage === 'New enquiry' || l.stage === 'Contacted'))
-    .map((l) => ({ name: l.name, what: l.next || `${l.kind} · ${l.seats} seats`, time: 'New', icon: 'message' as const, lead: l.id }))
-  const dueToday = 11 + fresh.length
-  const follow = [...fresh, ...followUps].slice(0, 4)
-  const peak = Math.max(...days.map((d) => d.v))
+  const live = state.leads.filter((l) => !l.lost)
+
+  // Squads still open for seats (not yet travelled)
+  const openSquads = state.squads.filter((q) => q.status !== 'Travelled')
+  const seatsTaken = openSquads.reduce((a, q) => a + Math.min(q.travellers, q.seats), 0)
+  const seatsTotal = openSquads.reduce((a, q) => a + q.seats, 0)
+  const dated = openSquads.map((q) => ({ q, at: startOf(q, today) }))
+    .sort((a, b) => (a.at?.getTime() ?? Infinity) - (b.at?.getTime() ?? Infinity))
+  const chips = dated.slice(0, 3)
+  const destinations = [...new Set(openSquads.map((q) => q.to).filter(Boolean))]
+  const squadSub = openSquads.length
+    ? `${destinations.slice(0, 2).join(', ')}${destinations.length > 2 ? ` and ${destinations.length - 2} more` : ''} · ${openSquads.length} open`
+    : 'No open squads yet'
+
+  // Leads this week and the week before
+  const weekAgo = today.getTime() - 6 * DAY
+  const created = (from: number, to: number) => state.leads.filter((l) => { const t = new Date(l.createdAt).getTime(); return t >= from && t < to })
+  const thisWeek = created(weekAgo, today.getTime() + DAY)
+  const lastWeek = created(weekAgo - 7 * DAY, weekAgo)
+  const diff = thisWeek.length - lastWeek.length
+  const newSub = `last 7 days · ${diff === 0 ? 'same as' : diff > 0 ? `+${diff} vs` : `${diff} vs`} the 7 before`
+
+  // Lead sources: this week when there is anything this week, otherwise all leads
+  const srcLeads = thisWeek.length ? thisWeek : state.leads
+  const srcCounts = Object.entries(srcLeads.reduce<Record<string, number>>((a, l) => { const k = l.source || 'Other'; a[k] = (a[k] ?? 0) + 1; return a }, {}))
+    .sort((a, b) => b[1] - a[1]).slice(0, 4)
+  const sources = srcCounts.map(([name, n], i) => ({ n: String(i + 1).padStart(2, '0'), name, leads: n, pct: Math.round((n / srcLeads.length) * 100) }))
+  const topShare = sources.length ? sources[0].pct / 100 : 1
+
+  // Booked: value of leads with a deposit paid or who have travelled
+  const bookedLeads = live.filter((l) => l.stage === 'Deposit paid' || l.stage === 'Travelled')
+  const booked = bookedLeads.reduce((a, l) => a + l.value, 0)
+
+  // Enquiries per day for the last 7 days
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today.getTime() - (6 - i) * DAY)
+    const v = state.leads.filter((l) => startOfDay(new Date(l.createdAt)).getTime() === d.getTime()).length
+    return { key: d.toISOString(), d: d.toLocaleDateString('en-GB', { weekday: 'short' }), full: d.toLocaleDateString('en-GB', { weekday: 'long' }), v }
+  })
+  const peak = Math.max(0, ...days.map((d) => d.v))
+  const peakDay = days.find((d) => d.v === peak && peak > 0)
+  const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const range = `${fmt(new Date(today.getTime() - 6 * DAY))} – ${fmt(today)}`
+
+  // Follow-ups: open leads still being worked
+  const follows = live.filter((l) => FOLLOW_STAGES.includes(l.stage))
+  const follow = follows.slice(0, 4)
+
+  // Advisor seat bonus
+  const advisors = advisorsOf(state)
+  const advisorSeats = advisors.reduce((a, p) => a + seatsFilledBy(state, p.id), 0)
+  const advisorCapacity = state.squads.filter((q) => advisors.some((p) => p.id === q.hostId)).reduce((a, q) => a + q.seats, 0)
+
+  const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const sub = state.loaded
+    ? `${dateLine} · ${openSquads.length} ${openSquads.length === 1 ? 'squad' : 'squads'} open · ${follows.length} follow-ups due`
+    : dateLine
+
   return (
     <>
       <TopNav />
       <PageHead
         title={`${greeting()}, ${user?.name.split(' ')[0] ?? 'team'}`}
-        sub={`Sunday, 20 December · 3 Shimla Squads open · ${dueToday} follow-ups due`}
+        sub={sub}
         actions={<>
           <IconButton icon="search" label="Search" onClick={() => open('search')} />
           <IconButton icon="sliders" label="Customise dashboard" to="/settings" />
@@ -85,74 +140,99 @@ export default function Today() {
         {/* Column A */}
         <div className="stack">
           <section className="card">
-            <CardHead title="Season seats" sub="Shimla Squads · Dec–Feb" to="/squads" />
-            <div style={{ margin: '18px 0 6px' }}><Gauge value={26} total={30} /></div>
-            <div className="row wrap" style={{ gap: 8 }}>
-              <Chip variant="soft" to="/squads/new-year-squad">28 Dec · Full</Chip>
-              <Chip variant="soft" to="/squads/republic-day-squad">24 Jan · 9/10</Chip>
-              <Chip variant="soft" to="/squads/valentines-weekend">13 Feb · 7/10</Chip>
-            </div>
+            <CardHead title="Season seats" sub={squadSub} to="/squads" />
+            {openSquads.length ? (
+              <>
+                <div style={{ margin: '18px 0 6px' }}><Gauge value={seatsTaken} total={seatsTotal} /></div>
+                <div className="row wrap" style={{ gap: 8 }}>
+                  {chips.map(({ q, at }) => (
+                    <Chip key={q.id} variant="soft" to={`/squads/${q.id}`}>
+                      {at ? fmt(at) : q.name} · {q.travellers >= q.seats ? 'Full' : `${q.travellers}/${q.seats}`}
+                    </Chip>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <EmptyState icon="mountain" title="No open squads" sub="Seats filled across your open squads will show here."
+                action={<Chip variant="primary" icon="plus" onClick={() => open('new-squad')}>New squad</Chip>} />
+            )}
           </section>
 
           <section className="card">
-            <CardHead title="Lead sources" sub="48 this week" to="/leads" />
-            <div className="stack md" style={{ marginTop: 22 }}>
-              {sources.map((s) => (
-                <div key={s.n} className="source-row">
-                  <span className="muted num">{s.n}</span>
-                  <span>{s.name}</span>
-                  <HatchBar value={s.pct / 100 * 1.4} width="100%" />
-                  <span className="num" style={{ textAlign: 'right' }}>{s.leads} leads</span>
-                  <span className="num t-medium" style={{ textAlign: 'right' }}>{s.pct}%</span>
-                </div>
-              ))}
-            </div>
+            <CardHead title="Lead sources" sub={state.leads.length ? (thisWeek.length ? `${thisWeek.length} this week` : `${state.leads.length} in all`) : 'No leads yet'} to="/leads" />
+            {sources.length ? (
+              <div className="stack md" style={{ marginTop: 22 }}>
+                {sources.map((s) => (
+                  <div key={s.name} className="source-row">
+                    <span className="muted num">{s.n}</span>
+                    <span>{s.name}</span>
+                    <HatchBar value={s.pct / 100 / topShare} width="100%" />
+                    <span className="num" style={{ textAlign: 'right' }}>{s.leads} {s.leads === 1 ? 'lead' : 'leads'}</span>
+                    <span className="num t-medium" style={{ textAlign: 'right' }}>{s.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <EmptyState compact icon="users" title="No leads yet" sub="Where your leads come from will show here." />
+            )}
           </section>
         </div>
 
         {/* Column B */}
         <div className="stack">
           <div className="today-kpis">
-            <Kpi big label="New leads" value={String(newLeads)} sub={`this week · +${12 + added.length} vs last`} to="/leads" />
-            <Kpi big label="Booked" value="₹14.2L" sub="1–20 Dec · ↑ 9% vs Nov" to="/squads" />
+            <Kpi big label="New leads" value={state.loaded ? String(thisWeek.length) : '–'} sub={state.loaded ? newSub : 'Loading'} to="/leads" />
+            <Kpi big label="Booked" value={state.loaded ? lakh(booked) : '–'}
+              sub={state.loaded ? `${bookedLeads.length} ${bookedLeads.length === 1 ? 'lead' : 'leads'} at deposit paid or travelled` : 'Loading'} to="/leads" />
           </div>
           <section className="card grow" style={{ display: 'flex', flexDirection: 'column' }}>
-            <CardHead title="Enquiries by day" sub="14–20 Dec · peak on Saturday" to="/leads" />
-            <div className="bars" role="img" aria-label="Enquiries per day, peak 12 on Saturday">
-              {days.map((d) => {
-                const isPeak = d.v === peak
-                return (
-                  <div key={d.d} className="bar-col">
-                    <div className="bar-area">
-                      {isPeak && <span className="tag teal bar-label">{d.v}</span>}
-                      <div className={'bar' + (isPeak ? ' hatch peak' : '')} style={{ height: `${(d.v / peak) * 100}%` }} title={`${d.v} enquiries`}>
-                        <span className="bar-dot" />
+            <CardHead title="Enquiries by day" sub={peakDay ? `${range} · peak on ${peakDay.full}` : `${range} · no enquiries yet`} to="/leads" />
+            {peak > 0 ? (
+              <div className="bars" role="img" aria-label={`Enquiries per day, peak ${peak} on ${peakDay?.full}`}>
+                {days.map((d) => {
+                  const isPeak = d.v === peak
+                  return (
+                    <div key={d.key} className="bar-col">
+                      <div className="bar-area">
+                        {isPeak && <span className="tag teal bar-label">{d.v}</span>}
+                        <div className={'bar' + (isPeak ? ' hatch peak' : '')} style={{ height: `${(d.v / peak) * 100}%` }} title={`${d.v} enquiries`}>
+                          <span className="bar-dot" />
+                        </div>
                       </div>
+                      <span className="muted">{d.d}</span>
                     </div>
-                    <span className="muted">{d.d}</span>
-                  </div>
-                )
-              })}
-            </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="grow" style={{ display: 'grid', placeItems: 'center' }}>
+                <EmptyState icon="message" title="No enquiries this week" sub="New leads for each of the last 7 days will show here."
+                  action={<Chip variant="primary" icon="plus" onClick={() => open('new-lead')}>New lead</Chip>} />
+              </div>
+            )}
           </section>
         </div>
 
         {/* Column C */}
         <div className="stack">
           <section className="card">
-            <CardHead title="Follow-ups" sub={`${dueToday} due today`} to="/leads" />
-            <div className="stack" style={{ marginTop: 18, gap: 4 }}>
-              {follow.map((f) => (
-                <Link key={f.lead} to={`/leads/${f.lead}`} className="follow">
-                  <span className="icon-btn soft"><Icon name={f.icon} /></span>
-                  <span className="grow">
-                    <span className="t-medium" style={{ display: 'block' }}>{f.name}</span>
-                    <span className="t-caption muted">{f.what}</span>
-                  </span>
-                  <span className="t-caption num">{f.time}</span>
-                </Link>
-              ))}
-            </div>
+            <CardHead title="Follow-ups" sub={follows.length ? `${follows.length} open ${follows.length === 1 ? 'lead' : 'leads'}` : 'Nothing due'} to="/leads" />
+            {follow.length ? (
+              <div className="stack" style={{ marginTop: 18, gap: 4 }}>
+                {follow.map((l) => (
+                  <Link key={l.id} to={`/leads/${l.id}`} className="follow">
+                    <span className="icon-btn soft"><Icon name={l.stage === 'Quote sent' ? 'file' : l.stage === 'Contacted' ? 'phone' : 'message'} /></span>
+                    <span className="grow">
+                      <span className="t-medium" style={{ display: 'block' }}>{l.name}</span>
+                      <span className="t-caption muted">{l.next || `${l.kind} · ${l.seats} seats`}</span>
+                    </span>
+                    <span className="t-caption num">{clock(l.createdAt)}</span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <EmptyState compact icon="check" title="No follow-ups" sub="Leads waiting for a call, message or quote will show here." />
+            )}
           </section>
 
           <section className="card teal grow bonus">
@@ -161,11 +241,19 @@ export default function Today() {
               <Link to="/advisors" className="sr-link" aria-label="Open advisors"><Icon name="arrow-up-right" /></Link>
             </div>
             <div className="t-display" style={{ margin: '22px 0 18px' }}>{inr(bonus)}</div>
-            <p style={{ margin: 0, color: 'rgba(255,255,255,.85)' }}>for every Shimla seat an advisor fills. 31 seats this season, {inr(bonus * 31)} owed.</p>
-            <div style={{ marginTop: 24 }}><Ticks total={46} filled={31} color="#fff" rest="rgba(255,255,255,.35)" height={22} gap={4} /></div>
-            <div className="row between t-caption" style={{ marginTop: 10 }}>
-              <span>31 seats</span><span className="muted">goal 46</span>
-            </div>
+            <p style={{ margin: 0, color: 'rgba(255,255,255,.85)' }}>
+              {advisors.length
+                ? `for every seat an advisor fills. ${advisorSeats} ${advisorSeats === 1 ? 'seat' : 'seats'} filled by advisors, ${inr(bonus * advisorSeats)} owed.`
+                : 'for every seat an advisor fills. No advisors have joined yet.'}
+            </p>
+            {advisorCapacity > 0 && (
+              <>
+                <div style={{ marginTop: 24 }}><Ticks total={Math.min(advisorCapacity, 60)} filled={Math.round(Math.min(advisorSeats, advisorCapacity) / advisorCapacity * Math.min(advisorCapacity, 60))} color="#fff" rest="rgba(255,255,255,.35)" height={22} gap={4} /></div>
+                <div className="row between t-caption" style={{ marginTop: 10 }}>
+                  <span>{advisorSeats} seats</span><span className="muted">of {advisorCapacity} on advisor squads</span>
+                </div>
+              </>
+            )}
           </section>
         </div>
       </div>

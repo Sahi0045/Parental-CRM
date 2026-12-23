@@ -45,3 +45,5 @@
   .set-row { flex-wrap: wrap; }
   .set-row .tag { order: 3; }
 }
+.set-role { width: auto; min-width: 128px; height: 40px; padding: 0 14px; }
+.set-member { flex-wrap: wrap; }

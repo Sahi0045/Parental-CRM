@@ -1,7 +1,8 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { useEffect } from 'react'
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { Shell } from './components/Shell'
-import { ToastProvider } from './components/overlay'
-import { StoreProvider } from './store'
+import { ToastProvider, useToast } from './components/overlay'
+import { StoreProvider, useStore } from './store'
 import { AuthProvider, RequireAuth } from './auth'
 import { OverlayHost } from './overlays/registry'
 import Today from './screens/Today'
@@ -21,7 +22,7 @@ import TripReview from './screens/TripReview'
 import PublicSquad from './screens/PublicSquad'
 import Settings from './screens/Settings'
 import NotFound from './screens/NotFound'
-import Welcome from './screens/Welcome'
+import SignUp from './screens/Welcome'
 import Profile from './screens/Profile'
 import GetApp from './screens/GetApp'
 import AppHome from './app/AppHome'
@@ -57,7 +58,8 @@ const router = createBrowserRouter([
   },
   { path: '/become-an-advisor', element: <Bare><BecomeAdvisor /></Bare> }, // 11 (public)
   { path: '/sign-in', element: <SignIn /> },                                // new (public)
-  { path: '/welcome', element: <Welcome /> },                               // new · set-up after a new number is verified
+  { path: '/sign-up', element: <SignUp /> },                                // new · create an account
+  { path: '/welcome', element: <Navigate to="/sign-up" replace /> },
   { path: '/get-app', element: <GetApp /> },                                // public · Android app download
   { path: '/s/:slug', element: <Bare><PublicSquad /></Bare> },             // new (public)
   { path: '/app', element: <RequireAuth role="advisor"><AppHome /></RequireAuth> },                                   // 14
@@ -67,11 +69,20 @@ const router = createBrowserRouter([
   { path: '/app/me/edit', element: <RequireAuth role="advisor"><AppMeEdit /></RequireAuth> },                         // new · edit profile
 ])
 
+/* A save that Supabase rejected (offline, no permission…) shows as a toast; the store has already reloaded. */
+function StoreErrors() {
+  const { error } = useStore()
+  const toast = useToast()
+  useEffect(() => { if (error) toast(`Couldn’t save: ${error.message}`) }, [error, toast])
+  return null
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <StoreProvider>
         <ToastProvider>
+          <StoreErrors />
           <RouterProvider router={router} />
         </ToastProvider>
       </StoreProvider>
