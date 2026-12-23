@@ -837,3 +837,8 @@ a.sg-row:active, button.sg-row:active { transform: scale(.985); }
 .auth-or hr { flex: 1; border: 0; border-top: 1px solid var(--one-line); }
 .mode-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font: 600 11px/1 var(--one-font); background: var(--s); color: var(--c); }
 .mode-pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ib-mail { height: 34px; padding: 0 12px; font-size: 12.5px; flex: none; }
+.ib-ok { color: var(--one-good); display: inline-flex; align-items: center; gap: 3px; }
+.ib-bad { color: var(--one-critical); display: inline-flex; align-items: center; gap: 3px; }
+.ib-note { display: block; max-width: 420px; text-align: right; align-self: flex-end; }
+@media (max-width: 767px) { .ib-mail { padding: 0 10px; } .ib-mail svg { display: none; } }

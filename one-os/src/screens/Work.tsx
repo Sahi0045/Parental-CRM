@@ -160,8 +160,8 @@ export function Flow() {
 }
 
 /* ---------- Inbox (chat-style threads) ---------- */
-type TMsg = { me: boolean; text: string; time: string; status?: 'queued' }
-interface Thread { id: number | string; name: string; org: string; subj: string; ws: WsId; ch: 'Email' | 'WhatsApp'; time: string; unread: boolean; msgs: TMsg[] }
+type TMsg = { me: boolean; text: string; time: string; status?: 'queued' | 'sent' | 'failed'; note?: string }
+interface Thread { id: number | string; name: string; org: string; subj: string; ws: WsId; ch: 'Email' | 'WhatsApp'; time: string; unread: boolean; msgs: TMsg[]; email?: string | null }
 const SEED_THREADS: Thread[] = [
   { id: 1, name: 'Priya M.', org: 'Aurora Ventures', subj: 'Term sheet v3 — two open points', ws: 'nivixpe', ch: 'Email', time: '9:12', unread: true, msgs: [
     { me: true, text: 'Sharing our redlines on v2. Main asks: ESOP top-up and board composition.', time: 'Mon 18:40' },
@@ -193,14 +193,15 @@ export function Inbox() {
   const lq = useLive('threads', () => supabase.from('threads_oneos').select('*, messages_oneos(*)').order('last_at', { ascending: false }).limit(100),
     { tables: ['threads_oneos', 'messages_oneos'], enabled: live, realtime: true })
   const threads: Thread[] = live ? lq.rows.map(r => ({
-    id: r.id, name: r.contact_name, org: r.contact_org, subj: r.subject, ws: r.workspace, ch: r.channel, time: clock(r.last_at), unread: r.unread,
+    id: r.id, name: r.contact_name, org: r.contact_org, subj: r.subject, ws: r.workspace, ch: r.channel, time: clock(r.last_at), unread: r.unread, email: r.contact_email,
     msgs: [...(r.messages_oneos ?? [])].sort((a: { created_at: string }, b: { created_at: string }) => a.created_at.localeCompare(b.created_at))
-      .map((m: { from_me: boolean; body: string; created_at: string; status: string }) => ({ me: m.from_me, text: m.body, time: clock(m.created_at), status: m.status === 'queued' ? 'queued' as const : undefined })),
+      .map((m: { from_me: boolean; body: string; created_at: string; status: string; delivery_note: string | null }) => ({ me: m.from_me, text: m.body, time: clock(m.created_at), status: m.status === 'received' ? undefined : m.status as TMsg['status'], note: m.delivery_note ?? undefined })),
   })) : local
   const [f, setF] = useState<WsId | 'all'>('all')
   const [sel, setSel] = useState<number | string | null>(null)
   const [draft, setDraft] = useState('')
   const [confirm, setConfirm] = useState(false)
+  const [editEmail, setEditEmail] = useState<string | null>(null)
   const list = threads.filter(t => f === 'all' || t.ws === f)
   const t = threads.find(x => x.id === sel)
   const open = (id: number | string) => {
@@ -213,7 +214,7 @@ export function Inbox() {
     if (live) {
       const { error } = await supabase.from('messages_oneos').insert({ thread_id: t.id, body: draft.trim(), from_me: true, status: 'queued' })
       if (error) { toast(errText(error)); return }
-      invalidate('messages_oneos'); setDraft(''); setConfirm(false); tap('success'); toast('Saved and queued — sending from email/WhatsApp isn’t connected yet')
+      invalidate('messages_oneos'); setDraft(''); setConfirm(false); tap('success'); toast(t.ch === 'Email' && t.email ? 'Sending by email…' : t.ch === 'Email' ? 'Saved — add their email to send it' : 'Saved — WhatsApp sending isn’t connected yet')
       return
     }
     const now = new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
@@ -246,7 +247,8 @@ export function Inbox() {
             <header className="ib-head">
               <button className="iconbtn ib-back" aria-label="Back to inbox" onClick={() => setSel(null)}><Icon name="back" /></button>
               <span className="ib-av" style={toneVars(t.ws)}>{t.name[0]}</span>
-              <span className="txt"><b className="ellipsis">{t.name}</b><span className="t-cap muted ellipsis">{t.org} · {ws(t.ws).name} · {t.ch}</span></span>
+              <span className="txt"><b className="ellipsis">{t.name}</b><span className="t-cap muted ellipsis">{t.org} · {ws(t.ws).name} · {t.ch}{live && t.ch === 'Email' ? ` · ${t.email ?? 'no email yet'}` : ''}</span></span>
+              {live && t.ch === 'Email' && <button className="chip soft ib-mail" onClick={() => setEditEmail(t.email ?? '')}><Icon name="msg" size={16} />{t.email ? 'Edit email' : 'Add email'}</button>}
               <button className="iconbtn" aria-label="Close" onClick={() => setSel(null)}><Icon name="x" /></button>
             </header>
             <div className="ib-msgs">
@@ -254,7 +256,8 @@ export function Inbox() {
               {t.msgs.map((m, i) => (
                 <div key={i} className={`ch-row ${m.me ? 'me' : 'ai'}`}>
                   {m.me ? <div className="ch-bubble me">{m.text}</div> : <div className="ch-col"><div className="ch-bubble ai"><p>{m.text}</p></div></div>}
-                  <span className="ch-time">{m.time}{m.status === 'queued' && <> · <Icon name="clock" size={12} /> queued</>}</span>
+                  <span className="ch-time">{m.time}{m.status === 'queued' && <> · <Icon name="clock" size={12} /> queued</>}{m.status === 'sent' && <span className="ib-ok"> · <Icon name="check" size={12} weight="bold" /> sent</span>}{m.status === 'failed' && <span className="ib-bad"> · <Icon name="alert" size={12} /> not sent</span>}</span>
+                  {m.me && m.note && m.status !== 'sent' && <span className="t-cap muted ib-note">{m.note}</span>}
                 </div>
               ))}
             </div>
@@ -264,7 +267,7 @@ export function Inbox() {
                 <textarea rows={draft ? 3 : 1} value={draft} onChange={e => setDraft(e.target.value)} placeholder={`Reply on ${t.ch}…`} aria-label="Reply" />
                 <button className="ch-send" disabled={!draft.trim()} aria-label="Send" style={{ opacity: draft.trim() ? 1 : .35 }}><Icon name="send" weight="fill" size={20} /></button>
               </form>
-              <span className="t-cap muted">Nothing is sent until you confirm.</span>
+              <span className="t-cap muted">{live && t.ch === 'Email' ? (t.email ? `Sends by email to ${t.email} after you confirm.` : 'Add their email to send replies.') : 'Nothing is sent until you confirm.'}</span>
             </div>
           </section>
         ) : (
@@ -272,6 +275,23 @@ export function Inbox() {
             <h2 className="t-title">Pick a conversation</h2><p className="muted">Open a thread to read it and reply. ONE AI can draft a reply in your voice.</p></Card>
         )}
       </div>
+      {editEmail !== null && t && (
+        <Sheet onClose={() => setEditEmail(null)} label="Contact email">
+          <form className="cv-form" onSubmit={async e => {
+            e.preventDefault()
+            const v = editEmail.trim().toLowerCase()
+            if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast('That email doesn’t look right'); return }
+            const { error } = await supabase.from('threads_oneos').update({ contact_email: v || null }).eq('id', t.id)
+            if (error) { toast(errText(error)); return }
+            invalidate('threads_oneos'); setEditEmail(null); toast(v ? 'Email saved' : 'Email removed')
+          }}>
+            <h2 className="t-title">{t.name}’s email</h2>
+            <div className="input"><label htmlFor="ct-e">Email address</label><input id="ct-e" type="email" autoFocus value={editEmail} onChange={e => setEditEmail(e.target.value)} placeholder="name@company.com" /></div>
+            <span className="t-cap muted">Replies in this thread go here, with your email as the reply-to address.</span>
+            <div className="cv-actions"><button className="btn">Save</button><button type="button" className="btn secondary" onClick={() => setEditEmail(null)}>Cancel</button></div>
+          </form>
+        </Sheet>
+      )}
       {confirm && t && (
         <Sheet onClose={() => setConfirm(false)} label="Confirm send">
           <h2 className="t-title">Send this reply?</h2><p className="muted" style={{ margin: 0 }}>To {t.name} on {t.ch}.</p>

@@ -37,8 +37,30 @@ Amounts are stored in rupees (`numeric`); the app shows them as K / L / Cr. Key 
 
 - **Shared accounts.** Every new account gets a Jetsetterss `profiles` row from the studio's `handle_new_user` trigger (role `advisor`). ONE OS therefore never signs people up after setup; the founder adds existing accounts.
 - **Password reset** emails link to the Jetsetterss studio (the project's site URL). The new password works in both apps.
-- **Inbox replies** are saved as `queued`; sending through email/WhatsApp needs a provider (not connected yet). ONE AI answers are canned demo replies.
+- **Inbox replies** to Email threads send through Resend once its key is set; WhatsApp replies stay queued (no provider yet). ONE AI answers are canned demo replies.
 - **Demo mode** ("Explore the demo") never touches the database.
+
+## Email (Resend)
+
+ONE OS sends email through the `oneos-mail` edge function, reusing the Jetsetterss studio's Resend client and the database bridge `call_edge_function()` (Vault secrets `project_url`, `functions_secret`).
+
+| When | Who gets it |
+|---|---|
+| You reply in an **Email** thread | The contact (`threads_oneos.contact_email`), with your email as reply-to. The message turns *sent* or *not sent* with the reason. WhatsApp replies stay queued. |
+| The founder adds someone to a business | That person |
+| Someone requests an approval | The founder and that business's Founder/Owner/Admin members (not the requester) |
+| An approval is decided | The person who asked |
+| Settings → Send a test email | The founder |
+
+People can turn these off in Settings → Notifications → Email me (`profiles_oneos.prefs.email_alerts`). Sample data never sends email. Every attempt is in `email_log_oneos` (founder only), and Settings shows the latest status.
+
+**To switch it on** set the function secrets once (shared with the studio):
+
+```
+supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="ONE OS <hello@your-verified-domain>" --project-ref zdnllnjoqqraigxqjool
+```
+
+Optional: `EMAIL_FROM_ONEOS` (a different ONE OS sender), `EMAIL_REPLY_TO`, `ONEOS_URL` (links in emails; default the Vercel site). The sender's domain must be verified in Resend.
 
 ## Migrations
 
@@ -52,6 +74,8 @@ All migrations live in `supabase/migrations/` and are shared with the Jetsetters
 20261223120200_oneos_functions.sql       founder, members, approvals, realtime, sample data
 20261223121000_oneos_hardening.sql       grants, setup_open_oneos()
 20261223130000_email_and_broadcasts.sql  Jetsetterss
+20261223140000_oneos_email.sql           ONE OS email triggers, delivery status, email log
+20261223141000_oneos_email_fix.sql       no self-emails when the founder sets up
 ```
 
 Before `supabase db push`, make sure your folder has every version the remote has (`supabase migration list --linked`).

@@ -8,7 +8,7 @@ import { useApprovals } from './Work'
 import { deviceName } from './Auth'
 import { tap } from '../native'
 import { supabase, fire, errText } from '../lib/supabase'
-import { invalidateAll } from '../lib/live'
+import { invalidateAll, useLive } from '../lib/live'
 
 /* =========================================================
    Grouped list building blocks
@@ -278,6 +278,20 @@ type Item = { key: string; el: ReactNode }
 export function Settings() {
   const { theme, setTheme, signOut, toast, live, isFounder, session } = useStore()
   const [sampleAct, setSampleAct] = useState<'load' | 'clear' | null>(null)
+  const [testing, setTesting] = useState(false)
+  const prefsQ = useLive('myprefs', () => supabase.from('profiles_oneos').select('prefs').eq('id', session?.userId ?? ''), { tables: ['profiles_oneos'], enabled: live && !!session?.userId })
+  const logQ = useLive('maillog', () => supabase.from('email_log_oneos').select('status, kind, detail, created_at').order('created_at', { ascending: false }).limit(1), { tables: ['email_log_oneos'], enabled: live && isFounder })
+  const prefs = (prefsQ.rows[0]?.prefs ?? {}) as { email_alerts?: boolean }
+  const lastMail = logQ.rows[0] as { status: string; detail: string | null; created_at: string } | undefined
+  const mailStatus = !lastMail ? 'Not used yet' : lastMail.status === 'sent' ? 'Working' : lastMail.status === 'skipped' ? 'Not set up' : 'Last email failed'
+  const setEmailPref = (v: boolean) => { if (session?.userId) fire(supabase.from('profiles_oneos').update({ prefs: { ...prefs, email_alerts: v } }).eq('id', session.userId)) }
+  const testMail = async () => {
+    setTesting(true)
+    const { data, error } = await supabase.functions.invoke('oneos-mail', { body: { kind: 'test' } })
+    setTesting(false); logQ.reload()
+    if (error) { toast(errText(error)); return }
+    toast(data?.ok ? `Test email sent to ${data.to}` : data?.error ?? 'Couldn’t send')
+  }
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [out, setOut] = useState(false)
@@ -290,6 +304,7 @@ export function Settings() {
       { key: 'daily brief 8:00', el: <SToggle icon="sun" tone="vimex" label="Daily brief at 8:00" sub="From ONE AI" /> },
       { key: 'quiet hours night', el: <SToggle icon="moon" tone="personal" label="Quiet hours" sub="22:00–7:00 · only P1 alerts break through" /> },
       { key: 'wear os watch mirroring', el: <SToggle icon="watch" tone="info" label="Mirror to watch" sub="Approvals and alerts on Wear OS" init={false} /> },
+      ...(live && prefsQ.loaded ? [{ key: 'email me approvals access', el: <SToggle icon="msg" tone="jetsetterss" label="Email me" sub="When I’m added to a business, or an approval needs me" init={prefs.email_alerts !== false} onChange={setEmailPref} /> }] : []),
     ] },
     { id: 'ai', title: 'ONE AI', icon: 'sparkle', tone: 'jetsetterss', foot: 'ONE AI never moves money and never sends anything without your OK.', items: [
       { key: 'read business data', el: <SToggle icon="grid" tone="hq" label="Read business data" sub="Summaries and briefs" /> },
@@ -315,6 +330,8 @@ export function Settings() {
         { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="People and access" sub="Who can open which business" to="/settings/people" /> },
         { key: 'load sample data', el: <SRow icon="folder" tone="info" label="Load sample data" sub="Fill every screen with illustrative rows" onClick={() => setSampleAct('load')} /> },
         { key: 'remove sample data', el: <SRow icon="trash" tone="warning" label="Remove sample data" sub="Keeps everything you added yourself" onClick={() => setSampleAct('clear')} /> },
+        { key: 'email resend status', el: <SRow icon="msg" tone={mailStatus === 'Working' ? 'good' : mailStatus === 'Not used yet' ? 'info' : 'warning'} label="Email (Resend)" sub={lastMail?.status !== 'sent' && lastMail?.detail ? lastMail.detail : 'Replies, access and approval emails'} value={mailStatus} /> },
+        { key: 'send test email', el: <SRow icon="send" tone="info" label={testing ? 'Sending…' : 'Send a test email'} sub="To your own address" onClick={() => { if (!testing) void testMail() }} /> },
       ] : []),
     ] }] : []),
     { id: 'about', title: 'About', icon: 'info', tone: 'hq', items: [
