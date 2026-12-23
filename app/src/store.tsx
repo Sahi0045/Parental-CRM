@@ -169,38 +169,47 @@ const toPerson = (p: Row<'profiles'>): Person => ({
   city: p.city, niche: und(p.niche), createdAt: p.created_at,
 })
 
-async function fetchAll(userId: string): Promise<State> {
-  const q = await Promise.all([
-    supabase.from('leads').select('*, lead_messages(*)').order('created_at', { ascending: false }),
-    supabase.from('squads').select('*, travellers(*)').order('created_at', { ascending: false }),
-    supabase.from('clients').select('*').order('created_at', { ascending: false }),
-    supabase.from('posts').select('*').order('scheduled_on'),
-    supabase.from('campaigns').select('*').order('created_at', { ascending: false }),
-    supabase.from('advisor_applications').select('*').order('created_at', { ascending: false }),
-    supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(200),
-    supabase.from('notification_reads').select('notification_id').eq('user_id', userId),
-    supabase.from('app_settings').select('*'),
-    supabase.from('profiles').select('*').order('created_at'),
-    supabase.from('team_invites').select('*').order('created_at'),
-    supabase.from('broadcasts').select('*').order('created_at', { ascending: false }),
-    supabase.from('tasks').select('*').order('created_at', { ascending: false }),
-  ] as const)
-  const failed = q.find((r) => r.error)
-  if (failed?.error) throw failed.error
-  const [leads, squads, clients, posts, campaigns, apps, notes, reads, settings, people, teamInvites, broadcasts, tasks] = q.map((r) => r.data ?? []) as [
-    LeadRow[], SquadRow[], Row<'clients'>[], Row<'posts'>[], Row<'campaigns'>[], Row<'advisor_applications'>[], Row<'notifications'>[],
-    { notification_id: string }[], Row<'app_settings'>[], Row<'profiles'>[], Row<'team_invites'>[], Row<'broadcasts'>[], Row<'tasks'>[],
-  ]
-  const read = new Set(reads.map((r) => r.notification_id))
-  return {
-    loaded: true,
-    leads: leads.map(toLead), squads: squads.map(toSquad), clients: clients.map(toClient), posts: posts.map(toPost),
-    campaigns: campaigns.map(toCampaign), invites: apps.map(toInvite), notifications: notes.map((n) => toNote(n, read)),
-    settings: Object.fromEntries(settings.map((s) => [s.key, s.value])), people: people.map(toPerson),
-    teamInvites: teamInvites.map((t) => ({ email: t.email, name: t.name, teamRole: t.team_role as TeamRole, createdAt: t.created_at })),
-    broadcasts: broadcasts.map(toBroadcast),
-    tasks: tasks.map(toTask),
-  }
+/* Each part of the state loads on its own, so a live change reloads only the part it touched. */
+type Slice = 'leads' | 'squads' | 'clients' | 'posts' | 'campaigns' | 'invites' | 'notifications' | 'settings' | 'people' | 'teamInvites' | 'broadcasts' | 'tasks'
+const rows = async <T,>(q: PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> => {
+  const r = await q
+  if (r.error) throw r.error
+  return r.data ?? []
+}
+const LOAD: Record<Slice, (userId: string) => Promise<Partial<State>>> = {
+  leads: async () => ({ leads: (await rows<LeadRow>(supabase.from('leads').select('*, lead_messages(*)').order('created_at', { ascending: false }))).map(toLead) }),
+  squads: async () => ({ squads: (await rows<SquadRow>(supabase.from('squads').select('*, travellers(*)').order('created_at', { ascending: false }))).map(toSquad) }),
+  clients: async () => ({ clients: (await rows<Row<'clients'>>(supabase.from('clients').select('*').order('created_at', { ascending: false }))).map(toClient) }),
+  posts: async () => ({ posts: (await rows<Row<'posts'>>(supabase.from('posts').select('*').order('scheduled_on'))).map(toPost) }),
+  campaigns: async () => ({ campaigns: (await rows<Row<'campaigns'>>(supabase.from('campaigns').select('*').order('created_at', { ascending: false }))).map(toCampaign) }),
+  invites: async () => ({ invites: (await rows<Row<'advisor_applications'>>(supabase.from('advisor_applications').select('*').order('created_at', { ascending: false }))).map(toInvite) }),
+  notifications: async (userId) => {
+    const [notes, reads] = await Promise.all([
+      rows<Row<'notifications'>>(supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(200)),
+      rows<{ notification_id: string }>(supabase.from('notification_reads').select('notification_id').eq('user_id', userId)),
+    ])
+    const read = new Set(reads.map((r) => r.notification_id))
+    return { notifications: notes.map((n) => toNote(n, read)) }
+  },
+  settings: async () => ({ settings: Object.fromEntries((await rows<Row<'app_settings'>>(supabase.from('app_settings').select('*'))).map((x) => [x.key, x.value])) }),
+  people: async () => ({ people: (await rows<Row<'profiles'>>(supabase.from('profiles').select('*').order('created_at'))).map(toPerson) }),
+  teamInvites: async () => ({ teamInvites: (await rows<Row<'team_invites'>>(supabase.from('team_invites').select('*').order('created_at')))
+    .map((t) => ({ email: t.email, name: t.name, teamRole: t.team_role as TeamRole, createdAt: t.created_at })) }),
+  broadcasts: async () => ({ broadcasts: (await rows<Row<'broadcasts'>>(supabase.from('broadcasts').select('*').order('created_at', { ascending: false }))).map(toBroadcast) }),
+  tasks: async () => ({ tasks: (await rows<Row<'tasks'>>(supabase.from('tasks').select('*').order('created_at', { ascending: false }))).map(toTask) }),
+}
+const ALL_SLICES = Object.keys(LOAD) as Slice[]
+/** Which part of the state each live table feeds. */
+const SLICE_OF: Record<(typeof TABLES)[number], Slice> = {
+  leads: 'leads', lead_messages: 'leads', squads: 'squads', travellers: 'squads', clients: 'clients', posts: 'posts',
+  campaigns: 'campaigns', advisor_applications: 'invites', notifications: 'notifications', app_settings: 'settings',
+  profiles: 'people', team_invites: 'teamInvites', broadcasts: 'broadcasts', tasks: 'tasks',
+}
+
+/** Load the given parts (all of them on sign-in), in parallel. */
+async function fetchSlices(userId: string, slices: Slice[]): Promise<Partial<State>> {
+  const parts = await Promise.all(slices.map((k) => LOAD[k](userId)))
+  return Object.assign({}, ...parts)
 }
 
 /* ---------- context ---------- */
@@ -509,11 +518,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const ref = useRef(state); ref.current = state
   const uid = useRef<string | undefined>(undefined); uid.current = user?.id
 
-  const reload = useCallback(() => {
+  const load = useCallback((slices: Slice[]) => {
     const id = uid.current
     if (!id) return
-    fetchAll(id).then((s) => { if (uid.current === id) setState(s) }).catch((e) => setError({ message: errText(e), at: Date.now() }))
+    fetchSlices(id, slices)
+      .then((part) => { if (uid.current === id) setState((s) => ({ ...s, ...part, loaded: true })) })
+      .catch((e) => setError({ message: errText(e), at: Date.now() }))
   }, [])
+  const reload = useCallback(() => load(ALL_SLICES), [load])
   const fail = useCallback((e: unknown) => { setError({ message: errText(e), at: Date.now() }); reload() }, [reload])
 
   // Load when someone signs in; clear when they sign out.
@@ -522,16 +534,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     reload()
   }, [user?.id, user?.role, reload])
 
-  // Live updates: any change by anyone reloads (debounced so a burst of changes is one reload).
+  // Live updates: a change reloads only the part of the state its table feeds (debounced, so a burst of
+  // changes is one reload per part). The other parts keep their identity, so screens that don't use them don't redraw.
   useEffect(() => {
     if (!user?.id) return
     let t: ReturnType<typeof setTimeout> | undefined
-    const soon = () => { clearTimeout(t); t = setTimeout(reload, 350) }
+    const pending = new Set<Slice>()
+    const soon = (slice: Slice) => {
+      pending.add(slice)
+      clearTimeout(t)
+      t = setTimeout(() => { const due = [...pending]; pending.clear(); load(due) }, 350)
+    }
     const ch = supabase.channel('crm-live')
-    for (const table of TABLES) ch.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
+    for (const table of TABLES) ch.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon(SLICE_OF[table]))
     ch.subscribe()
     return () => { clearTimeout(t); supabase.removeChannel(ch) }
-  }, [user?.id, reload])
+  }, [user?.id, load])
 
   const update = useCallback<Update>((fn) => setState((s) => fn(s)), [])
   const actions = useMemo(() => makeActions(update, () => ref.current, () => uid.current, fail), [update, fail])

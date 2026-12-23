@@ -195,7 +195,7 @@ export default function PublicSquad() {
 
       <footer className="ps-footer t-caption muted">
         <span>© {new Date().getFullYear()} Jetsetterss</span>
-        <span>Terms · Privacy · <Link to="/become-an-advisor">Become an advisor</Link></span>
+        <span><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/become-an-advisor">Become an advisor</Link></span>
       </footer>
     </div>
   )

@@ -148,7 +148,7 @@ export default function SignUp() {
 
             <label className="signin-check">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} aria-invalid={!!show('agree')} />
-              <span>I agree to the Jetsetterss {kind === 'advisor' ? 'advisor terms' : 'team policies'} and privacy notice</span>
+              <span>I agree to the Jetsetterss <a href="/terms" target="_blank" rel="noopener">terms</a> and <a href="/privacy" target="_blank" rel="noopener">privacy notice</a></span>
             </label>
             {show('agree') && <span className="t-caption ember" style={{ marginTop: -10 }}>{show('agree')}</span>}
             <label className="signin-check">

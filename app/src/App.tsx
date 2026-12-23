@@ -27,6 +27,7 @@ import SignUp from './screens/Welcome'
 const Profile = lazy(() => import('./screens/Profile'))
 const GetApp = lazy(() => import('./screens/GetApp'))
 const Tasks = lazy(() => import('./screens/Tasks'))
+const Legal = lazy(() => import('./screens/Legal'))
 const AppHome = lazy(() => import('./app/AppHome'))
 const AppShare = lazy(() => import('./app/AppShare'))
 const AppLeads = lazy(() => import('./app/AppLeads'))
@@ -65,7 +66,9 @@ const router = createBrowserRouter([
   { path: '/sign-in', element: <SignIn /> },                                // new (public)
   { path: '/sign-up', element: <SignUp /> },                                // new · create an account
   { path: '/welcome', element: <Navigate to="/sign-up" replace /> },
-  { path: '/get-app', element: <S><GetApp /></S> },                                // public · Android app download
+  { path: '/get-app', element: <S><GetApp /></S> },
+  { path: '/privacy', element: <S><Legal page="privacy" /></S> },                       // public · privacy notice
+  { path: '/terms', element: <S><Legal page="terms" /></S> },                           // public · terms of use                                // public · Android app download
   { path: '/s/:slug', element: <Bare><PublicSquad /></Bare> },             // new (public)
   { path: '/app', element: <RequireAuth role="advisor"><S><AppHome /></S></RequireAuth> },                                   // 14
   { path: '/app/share', element: <RequireAuth role="advisor"><S><AppShare /></S></RequireAuth> },                            // 15

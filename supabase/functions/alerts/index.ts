@@ -16,7 +16,9 @@ serve(async (req, body) => {
   if (!to.length) return json({ sent: 0, reason: 'Nobody on the team has email notifications on' })
   if (!emailReady()) { await log('alert', null, n.title, 'skipped', 'Email not set up'); return json({ sent: 0, reason: 'Email isn’t set up yet' }) }
 
-  const content = { title: n.title, intro: n.sub, cta: { label: 'Open in the studio', href: env.appUrl + n.link } }
+  // The button always opens a page of the studio: anything that isn't a plain in-app path goes to the dashboard.
+  const path = /^\/[A-Za-z0-9/_?=&.-]*$/.test(n.link ?? '') && !String(n.link).startsWith('//') ? n.link : '/'
+  const content = { title: n.title, intro: n.sub, cta: { label: 'Open in the studio', href: env.appUrl + path } }
   const html = layout({ ...content, preheader: n.sub, footer: `You get these because email notifications are on in your profile. <a href="${env.appUrl}/profile" style="color:#8A8A8A;">Change this</a>` })
   const results = await sendMany(to.map((p) => ({ to: p.email, subject: n.title, html, text: plain(content) })))
   const failed = results.filter((r) => !r.ok)

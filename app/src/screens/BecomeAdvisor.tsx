@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
 import { ArrowButton, Avatar, ChoiceGroup, Chip, Ticks, cx } from '../components/ui'
-import { useToast } from '../components/overlay'
 import { supabase, errText } from '../supabase'
 import './BecomeAdvisor.css'
 
@@ -118,7 +117,6 @@ function JoinForm() {
 }
 
 export default function BecomeAdvisor() {
-  const toast = useToast()
   const { hash } = useLocation()
   const formRef = useRef<HTMLElement>(null)
   const howRef = useRef<HTMLElement>(null)
@@ -223,8 +221,8 @@ export default function BecomeAdvisor() {
       <footer className="ba-foot t-caption muted">
         <span>© 2026 Jetsetterss</span>
         <span>
-          <button type="button" onClick={() => toast('Terms are on their way')}>Terms</button> ·{' '}
-          <button type="button" onClick={() => toast('Privacy policy is on its way')}>Privacy</button> ·{' '}
+          <Link to="/terms">Terms</Link> ·{' '}
+          <Link to="/privacy">Privacy</Link> ·{' '}
           <button type="button" onClick={toHow}>Advisor FAQ</button> ·{' '}
           <Link to="/get-app">Android app</Link>
         </span>
