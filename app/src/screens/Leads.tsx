@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useOverlay, useToast } from '../components/overlay'
-import { stages, stageColor, inr, type Stage } from '../data'
+import { stages, stageColor, inr, lakh, type Stage } from '../data'
 import { useStore, stageTotal, type StoredLead } from '../store'
 import './Leads.css'
 
@@ -19,7 +19,8 @@ const matches: Record<Filter, (l: StoredLead) => boolean> = {
   'This month': (l) => sameMonth(l.createdAt),
 }
 
-const fmtLakh = (n: number) => '₹' + n.toFixed(1).replace(/\.0$/, '') + 'L'
+// n is in lakh (₹1L = 100,000): show rupees under a lakh, ₹x.xL above
+const fmtLakh = (n: number) => lakh(n * 1e5)
 
 export default function Leads() {
   const { open } = useOverlay()

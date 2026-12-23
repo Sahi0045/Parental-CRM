@@ -230,7 +230,7 @@ export default function Advisors() {
         <div className="stack adv-mid">
           <div className="adv-kpis">
             <MiniKpi label="Active advisors" value={dash ?? String(rows.length)}
-              sub={rows.length ? `in ${cities} ${cities === 1 ? 'city' : 'cities'}` : 'none yet'} onArrow={showList} arrowLabel="Show advisors" />
+              sub={rows.length ? (cities ? `in ${cities} ${cities === 1 ? 'city' : 'cities'}` : 'no city added yet') : 'none yet'} onArrow={showList} arrowLabel="Show advisors" />
             <MiniKpi label="Joined this month" value={dash ?? String(joinedThisMonth)} sub={`since ${monthStart}`}
               onArrow={() => open('invite-advisor')} arrowLabel="Invite advisor" />
             <MiniKpi label="Bonus owed" value={dash ?? inr(totalSeats * bonus)}
