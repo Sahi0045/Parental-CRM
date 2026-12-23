@@ -255,6 +255,7 @@ async function appUpdate(id: string) {
       html: notes.length ? `<p style="margin:0 0 8px;font-size:15px;font-weight:500;color:#1F1F1F;">What’s new</p><ul style="margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.65;color:#3A3A3A;">${notes.map((n) => `<li>${n.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</li>`).join('')}</ul>` : '',
       rows: [{ label: 'Version', value: r.version }, { label: 'Released', value: ist(r.created_at) }, ...(size ? [{ label: 'Download size', value: size }] : [])],
       cta: { label: 'Download the update', href: apk },
+      text: notes.length ? `What’s new\n${notes.map((n) => `- ${n}`).join('\n')}` : undefined,
       after: `On your phone: tap the button, open the downloaded file and choose Update. If Android asks, allow installs from your browser. You can also get it any time at ${APP}/download.`,
       footer: 'You are receiving this because you are on a ONE OS team. You can turn off app update emails in ONE OS → Settings → Notifications.',
       apps: false,

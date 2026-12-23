@@ -10,6 +10,7 @@ export type Mail = {
   greeting?: string        // e.g. "Dear Sahith,"
   intro?: string           // first paragraph
   html?: string            // extra paragraphs (already safe HTML)
+  text?: string            // plain-text version of html (the text-only email part)
   code?: string            // large one-time code
   rows?: Row[]             // details table
   cta?: { label: string; href: string }
@@ -88,7 +89,7 @@ export function layout(o: Mail) {
 }
 
 export function plain(o: Mail) {
-  return [o.title, o.greeting, o.intro, o.code ? `Code: ${o.code}` : '', ...(o.rows ?? []).map((r) => `${r.label}: ${r.value}`),
+  return [o.title, o.greeting, o.intro, o.text, o.code ? `Code: ${o.code}` : '', ...(o.rows ?? []).map((r) => `${r.label}: ${r.value}`),
     o.cta ? `${o.cta.label}: ${o.cta.href}` : '', o.after, (o.signoff ?? 'Regards,\nONE OS'),
     o.apps === false ? '' : `Get ONE OS\nWebsite: ${LINKS.web}\nAndroid app (APK): ${LINKS.apk}`, '—\nThis is an automated message from ONE OS.']
     .filter(Boolean).join('\n\n')
