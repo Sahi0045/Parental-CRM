@@ -4,7 +4,7 @@ import { isNative } from '../native'
 import './GetApp.css'
 
 /* Public page to install the Android app. The APK is served from /downloads on the same site. */
-export const APK = { url: '/downloads/jetsetterss.apk', version: '1.1', size: '4.6 MB', minAndroid: 'Android 7 or newer' }
+export const APK = { url: '/downloads/jetsetterss.apk', version: '1.2', size: '4.4 MB', minAndroid: 'Android 7 or newer' }
 
 const isIOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent)
 const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
