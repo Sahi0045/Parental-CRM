@@ -45,6 +45,23 @@ serve(async (req, body) => {
       ],
       cta: { label: 'Open the squad', href: `${env.appUrl}/squads/${s.id}` },
     }
+  } else if (kind === 'task') {
+    const { data: t } = await admin.from('tasks').select('*, leads(name), squads(name)').eq('id', id).maybeSingle()
+    if (!t) return fail('Task not found', 404)
+    toId = t.assignee_id
+    const due = t.due_at ? new Date(t.due_at).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : null
+    subject = `${t.priority === 'high' ? 'Urgent task' : 'New task'} for you: ${t.title}`
+    content = {
+      title: t.title,
+      intro: `${by ? `${by} assigned` : 'You were assigned'} this task${due ? `, due ${due}` : ''}.${t.notes ? ` ${t.notes}` : ''}`,
+      rows: [
+        ...(due ? [{ label: 'Due', value: due }] : []),
+        { label: 'Priority', value: t.priority === 'high' ? 'High' : t.priority === 'low' ? 'Low' : 'Normal' },
+        ...(t.leads?.name ? [{ label: 'Lead', value: t.leads.name, href: `${env.appUrl}/leads/${t.lead_id}` }] : []),
+        ...(t.squads?.name ? [{ label: 'Squad', value: t.squads.name, href: `${env.appUrl}/squads/${t.squad_id}` }] : []),
+      ],
+      cta: { label: 'Open my tasks', href: `${env.appUrl}/tasks` },
+    }
   } else return fail('Unknown assignment', 400)
 
   if (!toId) return json({ sent: false, reason: 'Nobody assigned' })
@@ -54,6 +71,7 @@ serve(async (req, body) => {
   if (!emailReady()) { await log('assignment', p.email, subject, 'skipped', 'Email not set up'); return json({ sent: false }) }
   // Advisors open leads in their app
   if (p.role === 'advisor' && kind === 'lead') content.cta.href = `${env.appUrl}/app/leads`
+  if (p.role === 'advisor' && kind === 'task') content.cta.href = `${env.appUrl}/app`
   const r = await sendOne({ to: p.email, subject, html: layout({ ...content, preheader: content.intro }), text: plain(content) })
   await log('assignment', p.email, subject, r.ok ? 'sent' : 'failed', r.ok ? undefined : r.error)
   return json({ sent: r.ok })

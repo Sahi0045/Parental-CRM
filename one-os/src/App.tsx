@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { useStore } from './store'
-import { ChooseWorkspace, Invite, Recover, SignedOut, SignIn, Setup, Start, Verify, Welcome } from './screens/Auth'
+import { ChooseWorkspace, Invite, Join, Recover, SignedOut, SignIn, Setup, Start, Verify, Welcome } from './screens/Auth'
 import { lazy, Suspense } from 'react'
 import { wsFromPath } from './data/workspaces'
 import { Empty } from './components/ui'
@@ -77,6 +77,7 @@ export default function App() {
       <Route path="/invite/:token" element={<Invite />} />
       <Route path="/setup" element={<Setup />} />
       <Route path="/start" element={<Start />} />
+      <Route path="/join/:token" element={<Join />} />
       {APP.map(([p, el]) => <Route key={p} path={p} element={<Guard>{el}</Guard>} />)}
       <Route path="*" element={<Guard><SpecScreen /></Guard>} />
     </Routes>

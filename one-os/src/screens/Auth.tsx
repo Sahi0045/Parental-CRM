@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Tile } from '../components/ui'
-import { BUSINESSES, WORKSPACES, toneVars, wsFromPath } from '../data/workspaces'
+import { BUSINESSES, WORKSPACES, toneVars, wsFromPath, type WsId } from '../data/workspaces'
 import { useStore, CONFIRM_EMAIL } from '../store'
 import { supabase, fire, errText } from '../lib/supabase'
 import { tap } from '../native'
@@ -179,7 +179,12 @@ export function Start() {
   useEffect(() => {
     if (!live || !accessLoaded) return
     if (members.length && step === 'check') { const h = localStorage.getItem('one.home'); nav(h && h.startsWith('/') && canSee(wsFromPath(h)) ? h : homePath, { replace: true }); return }
-    if (!members.length) supabase.rpc('founder_status_oneos').then(({ data }) => { setStatus(data as typeof status); setStep(data?.can_claim ? 'claim' : 'wait') })
+    if (!members.length) void (async () => {
+      const { data: accepted } = await supabase.rpc('accept_invites_oneos')
+      if (accepted && Number(accepted) > 0) { toast('Invitation accepted — welcome aboard'); await refreshAccess(); return }
+      const { data } = await supabase.rpc('founder_status_oneos')
+      setStatus(data as typeof status); setStep(data?.can_claim ? 'claim' : 'wait')
+    })()
   }, [live, accessLoaded, members.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const claim = async () => {
     setBusy(true); setErr('')
@@ -216,7 +221,7 @@ export function Start() {
         {step === 'wait' && <>
           <span className="fp" style={{ background: 'var(--one-vimex-soft)', color: 'var(--one-vimex)' }}><Icon name="clock" size={40} /></span>
           <h1 className="t-heading">Almost there</h1>
-          <p className="muted" style={{ margin: 0 }}>You’re signed in as <b>{session?.email}</b>, but you haven’t been added to a workspace yet. {status?.has_founder ? 'Ask your founder to add you in Settings → People and access.' : 'ONE OS is waiting for its owner to finish setting it up.'}</p>
+          <p className="muted" style={{ margin: 0 }}>You’re signed in as <b>{session?.email}</b>, but you haven’t been added to a workspace yet. {status?.has_founder ? 'Ask your founder to invite you from Settings → Team. If you were invited, open the link in the invitation email.' : 'ONE OS is waiting for its owner to finish setting it up.'}</p>
           <button className="btn block" onClick={() => void refreshAccess().then(() => setStep('check'))}>Check again</button>
           <button className="btn secondary block" onClick={() => void signOut().then(() => nav('/sign-in'))}>Sign out</button>
         </>}
@@ -293,6 +298,85 @@ export function ChooseWorkspace() {
         </div>
         <Link to="/setup" className="t-strong" style={{ alignSelf: 'center' }}>Set up this device first</Link>
       </div>
+    </div>
+  )
+}
+
+/** Invitation link: /join/:token */
+export function Join() {
+  const { token = '' } = useParams()
+  const nav = useNavigate()
+  const { session, signUpLive, verifySignUpCode, resendSignUpCode } = useStore()
+  type Info = { valid: boolean; email?: string; name?: string; workspace?: string; role?: string; inviter?: string; status?: string; expires_at?: string }
+  const [info, setInfo] = useState<Info | null>(null)
+  const [name, setName] = useState('')
+  const [pw, setPw] = useState('')
+  const [show, setShow] = useState(false)
+  const [step, setStep] = useState<'form' | 'confirm'>('form')
+  const [code, setCode] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [left, setLeft] = useState(0)
+  useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft(l => l - 1), 1000); return () => clearTimeout(t) }, [left])
+  useEffect(() => {
+    if (!/^[0-9a-f-]{36}$/i.test(token)) { setInfo({ valid: false }); return }
+    supabase.rpc('invite_info_oneos', { p_token: token }).then(({ data }) => { const d = (data ?? { valid: false }) as Info; setInfo(d); setName(d.name ?? '') }, () => setInfo({ valid: false }))
+  }, [token])
+  useEffect(() => { if (session?.mode === 'live') nav('/start', { replace: true }) }, [session, nav])
+  const bizName = info?.workspace ? WORKSPACES.find(w => w.id === info.workspace)?.name ?? info.workspace : ''
+  const create = async () => {
+    setErr('')
+    if (name.trim().length < 2) { setErr('Add your name.'); return }
+    if (pw.length < 8) { setErr('Use at least 8 characters for the password.'); return }
+    setBusy(true); const e = await signUpLive(name, info!.email!, pw, true); setBusy(false)
+    if (e === CONFIRM_EMAIL) { setStep('confirm'); setLeft(60); return }
+    if (e && /already/i.test(e)) { setErr('An account already uses this email. Sign in instead — the invitation is applied automatically.'); return }
+    if (e) setErr(e)
+  }
+  const confirm = async () => {
+    setErr('')
+    if (code.length < 6) { setErr('Enter the 6-digit code from the email.'); return }
+    setBusy(true); const e = await verifySignUpCode(info!.email!, code); setBusy(false)
+    if (e) setErr(e)
+  }
+  if (!info) return <div className="boot" aria-busy="true"><span className="fp busy" /></div>
+  if (!info.valid) return (
+    <div className="auth center"><div className="box">
+      <Brand />
+      <span className="fp" style={{ background: 'var(--one-vimex-soft)', color: 'var(--one-vimex)' }}><Icon name="clock" size={40} /></span>
+      <h1 className="t-heading">{info.status === 'accepted' ? 'Invitation already used' : 'This invitation isn’t valid'}</h1>
+      <p className="muted" style={{ margin: 0 }}>{info.status === 'accepted' ? 'This invitation has been accepted. Sign in with your email to continue.' : 'It may have expired or been cancelled. Ask the person who invited you to send a new one.'}</p>
+      <Link to="/sign-in" className="btn block">Go to sign in</Link>
+    </div></div>
+  )
+  return (
+    <div className="auth">
+      <HeroSide title={`Join ${bizName} on ONE OS.`} body={`${info.inviter} invited you as ${info.role}. You’ll see ${bizName}’s tasks, approvals, calendar and messages.`} />
+      <section className="side">
+        <h2 className="t-heading">{step === 'form' ? 'Create your account' : 'Confirm your email'}</h2>
+        <div className="row"><span className="ic" style={toneVars((info.workspace ?? 'hq') as WsId)}><Icon name="users" size={20} duo /></span><span className="txt"><span className="t-strong">{bizName} · {info.role}</span><span className="t-cap muted">Invited by {info.inviter} · valid until {new Date(info.expires_at!).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></span></div>
+        {step === 'form' ? (
+          <form className="auth-form" onSubmit={e => { e.preventDefault(); void create() }} noValidate>
+            <div className="input"><label htmlFor="jn">Your name</label><input id="jn" autoComplete="name" value={name} onChange={e => { setName(e.target.value); setErr('') }} /></div>
+            <div className="input"><label htmlFor="je">Email</label><input id="je" type="email" value={info.email} disabled /></div>
+            <div className="input"><label htmlFor="jp">Choose a password</label>
+              <div className="pw-wrap"><input id="jp" type={show ? 'text' : 'password'} autoComplete="new-password" value={pw} onChange={e => { setPw(e.target.value); setErr('') }} />
+                <button type="button" className="pw-eye" onClick={() => setShow(v => !v)} aria-label={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eye' : 'lock'} size={20} /></button></div>
+              <span className="t-cap muted">At least 8 characters. Only you will know it.</span></div>
+            <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
+            <button className="btn block" disabled={busy}>{busy ? 'Creating…' : 'Create account and join'}</button>
+          </form>
+        ) : (
+          <form className="auth-form" onSubmit={e => { e.preventDefault(); void confirm() }} noValidate>
+            <p className="muted" style={{ margin: 0 }}>We sent a 6-digit code to <b>{info.email}</b>.</p>
+            <div className="input"><label htmlFor="jc">Code</label><input id="jc" className="otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={10} autoFocus value={code} onChange={e => { setCode(e.target.value.replace(/[^0-9]/g, '')); setErr('') }} placeholder="••••••" /></div>
+            <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
+            <button className="btn block" disabled={busy}>{busy ? 'Confirming…' : 'Confirm and join'}</button>
+            <div className="otp-links"><button type="button" className="t-strong" disabled={left > 0} style={{ opacity: left > 0 ? .5 : 1 }} onClick={async () => { const e = await resendSignUpCode(info.email!); if (e) setErr(e); else setLeft(60) }}>{left > 0 ? `Resend in 0:${String(left).padStart(2, '0')}` : 'Send a new code'}</button><span className="t-cap muted">Check spam if it doesn’t arrive.</span></div>
+          </form>
+        )}
+        <div style={{ marginTop: 'auto' }}><Link to="/sign-in" className="t-strong">I already have an account — sign in</Link></div>
+      </section>
     </div>
   )
 }

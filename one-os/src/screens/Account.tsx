@@ -368,7 +368,7 @@ export function Settings() {
     ...(live ? [{ id: 'data', title: 'Data and access', icon: 'folder', tone: 'vimex' as Tone, items: [
       { key: 'account signed in live', el: <SRow icon="user" tone="good" label="Signed in" sub={session?.email} value={<span className="mode-pill" style={toneVars('good')}><i />Live</span>} /> },
       ...(isFounder ? [
-        { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="People and access" sub="Who can open which business" to="/settings/people" /> },
+        { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="Team" sub="Invite people, roles, workload" to="/settings/people" /> },
         { key: 'email resend status', el: <SRow icon="msg" tone={mailStatus === 'Working' ? 'good' : mailStatus === 'Not used yet' ? 'info' : 'warning'} label="Email (Resend)" sub={lastMail?.status !== 'sent' && lastMail?.detail ? lastMail.detail : 'Replies, access and approval emails'} value={mailStatus} /> },
         { key: 'send test email', el: <SRow icon="send" tone="info" label={testing ? 'Sending…' : 'Send a test email'} sub="To your own address" onClick={() => { if (!testing) void testMail() }} /> },
       ] : []),

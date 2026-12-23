@@ -864,3 +864,13 @@ a.sg-row:active, button.sg-row:active { transform: scale(.985); }
 .tk-high { font: 600 10.5px/1 var(--one-font); padding: 4px 8px; border-radius: 999px; background: var(--one-critical-soft); color: var(--one-critical); text-transform: uppercase; letter-spacing: .04em; }
 .tk-overdue { color: var(--one-critical); }
 .sg-list > .tk-row + .tk-row::before { left: 52px; }
+/* Team */
+.tm-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--one-card); border-radius: 22px; padding: 14px 0; }
+.tm-stats > div { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.tm-stats > div + div { border-left: 1px solid var(--one-line); }
+.tm-stats b { font: 400 26px/1.1 var(--one-font); }
+.tm-stats span { font: var(--one-type-caption); color: var(--one-text-secondary); }
+.tm-stats .bad b { color: var(--one-critical); }
+.tm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.tm-btns { display: inline-flex; gap: 6px; flex: none; }
+@media (max-width: 767px) { .tm-stats b { font-size: 22px; } .tm-btns { flex-direction: column; } .tm-btns .sg-btn { height: 32px; padding: 0 10px; } }

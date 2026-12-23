@@ -25,7 +25,7 @@ interface Store {
   refreshAccess: () => Promise<void>
   signIn: (s: Omit<Session, 'signedInAt' | 'mode'>) => void       // demo
   signInLive: (email: string, password: string) => Promise<string | null>
-  signUpLive: (name: string, email: string, password: string) => Promise<string | null>
+  signUpLive: (name: string, email: string, password: string, invited?: boolean) => Promise<string | null>
   /** Email an 8-digit sign-in code (ONE OS mail). Returns an error, or null when sent. */
   sendSignInCode: (email: string) => Promise<string | null>
   verifySignInCode: (email: string, code: string) => Promise<string | null>
@@ -168,9 +168,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (error) return /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Ask for a new one.' : errText(error)
       afterSignIn(); return null
     },
-    signUpLive: async (name, email, password) => {
-      const { data: open } = await supabase.rpc('setup_open_oneos')
-      if (!open) return 'ONE OS is already set up. Ask your founder to add you.'
+    signUpLive: async (name, email, password, invited) => {
+      if (!invited) {
+        const { data: open } = await supabase.rpc('setup_open_oneos')
+        if (!open) return 'ONE OS is already set up. Ask your founder to invite you.'
+      }
       const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim() } } })
       if (error) return errText(error)
       if (!data.session) return CONFIRM_EMAIL   // a 6-digit code is on its way; the welcome email follows confirmation

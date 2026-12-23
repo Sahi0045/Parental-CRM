@@ -89,7 +89,7 @@ export function BizCard({ id }: { id: string }) {
 }
 
 export function Hq() {
-  const { profile, live, canSee } = useStore()
+  const { profile, live, canSee, isFounder } = useStore()
   const { pending } = useApprovals()
   return (
     <>
@@ -121,6 +121,8 @@ export function Hq() {
             <div><Link className="chip soft" to="/ai">Ask a follow-up</Link></div>
           </Card>}
           <Group title="Shortcuts">
+            {isFounder && <SRow icon="users" tone="nivixpe" label="Team" sub="Invite people and track their work" to="/settings/people" />}
+            <SRow icon="target" tone="dine" label="Tasks" sub="Assign and track work" to="/tasks" />
             <SRow icon="inbox" tone="jetsetterss" label="Inbox" value={live ? undefined : "2 unread"} to="/inbox" />
             <SRow icon="zap" tone="vimex" label="Flow automations" value={live ? undefined : "3 running"} to="/flow" />
             <SRow icon="users" tone="nivixpe" label="CRM" value={live ? undefined : "146 deals"} to="/crm" />

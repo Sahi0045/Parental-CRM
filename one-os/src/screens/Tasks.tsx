@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Badge, Chip, Empty, Hero, Sheet, Skeleton } from '../components/ui'
 import { BUSINESSES, WORKSPACES, ws, toneVars, type WsId } from '../data/workspaces'
@@ -41,8 +42,11 @@ export function Tasks() {
   const names = useMemo(() => { const m: Record<string, string> = { ...DEMO_PEOPLE }; (peopleQ.rows as Person[]).forEach(p => { m[p.user_id] = p.user_id === me ? 'You' : p.name }); return m }, [peopleQ.rows, me])
   const tasks: Task[] = live ? (q.rows as Task[]) : demo
   const [tab, setTab] = useState<'mine' | 'created' | 'all'>('mine')
-  const [adding, setAdding] = useState(false)
+  const [params, setParams] = useSearchParams()
+  const pre = params.get('assign') ? { assignee: params.get('assign')!, workspace: (params.get('ws') ?? '') as Biz } : null
+  const [adding, setAdding] = useState(!!pre)
   const [open, setOpen] = useState<Task | null>(null)
+  const closeAdd = () => { setAdding(false); if (pre) setParams({}, { replace: true }) }
   const list = tasks.filter(t => tab === 'mine' ? t.assignee_id === me : tab === 'created' ? t.created_by === me : true)
   const openList = list.filter(t => t.status === 'open'), doneList = list.filter(t => t.status === 'done').slice(0, 20)
   const mineOpen = tasks.filter(t => t.assignee_id === me && t.status === 'open').length
@@ -73,12 +77,12 @@ export function Tasks() {
           {doneList.length > 0 && <section className="sg"><h2 className="sg-title">Done</h2><div className="sg-list">{doneList.map(t => <TaskRow key={t.id} t={t} names={names} onToggle={toggle} onOpen={setOpen} />)}</div></section>}
         </div>
       )}
-      {adding && <NewTask spaces={spaces} people={peopleQ.rows as (Person & { ws: Biz })[]} me={me} onClose={() => setAdding(false)}
+      {adding && <NewTask spaces={spaces} people={peopleQ.rows as (Person & { ws: Biz })[]} me={me} pre={pre} onClose={closeAdd}
         onAdd={async t => {
           if (!live) { setDemo(d => [{ ...t, id: 'n' + Date.now(), created_by: 'me', status: 'open', done_at: null, created_at: new Date().toISOString(), detail: t.detail ?? '' } as Task, ...d]); setAdding(false); toast('Task added (demo)'); return }
           const { error } = await supabase.from('tasks_oneos').insert(t)
           if (error) { toast(errText(error)); return }
-          invalidate('tasks_oneos'); setAdding(false); tap('success')
+          invalidate('tasks_oneos'); closeAdd(); tap('success')
           toast(t.assignee_id && t.assignee_id !== me ? `Assigned to ${names[t.assignee_id] ?? 'them'} — they’ve been emailed` : 'Task added')
         }} />}
       {open && <TaskSheet t={open} names={names} me={me} onClose={() => setOpen(null)} onToggle={async t => { await toggle(t); setOpen(null) }}
@@ -127,10 +131,10 @@ function TaskSheet({ t, names, me, onClose, onToggle, onDelete }: { t: Task; nam
   )
 }
 
-function NewTask({ spaces, people, me, onClose, onAdd }: { spaces: Biz[]; people: (Person & { ws: Biz })[]; me: string; onClose: () => void; onAdd: (t: Partial<Task>) => void }) {
+function NewTask({ spaces, people, me, pre, onClose, onAdd }: { spaces: Biz[]; people: (Person & { ws: Biz })[]; me: string; pre?: { assignee: string; workspace: Biz } | null; onClose: () => void; onAdd: (t: Partial<Task>) => void }) {
   const { live } = useStore()
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-  const [f, setF] = useState({ title: '', workspace: (spaces[0] ?? 'hq') as Biz, assignee: me, date: today, time: '18:00', hasDue: true, priority: 'Normal' as Task['priority'], detail: '' })
+  const [f, setF] = useState({ title: '', workspace: (pre?.workspace && spaces.includes(pre.workspace) ? pre.workspace : spaces[0] ?? 'hq') as Biz, assignee: pre?.assignee ?? me, date: today, time: '18:00', hasDue: true, priority: 'Normal' as Task['priority'], detail: '' })
   const [err, setErr] = useState('')
   const options = live ? people.filter(p => p.ws === f.workspace) : [{ user_id: 'me', name: 'You', role: '' }, { user_id: 'imran', name: 'Imran H.', role: 'Fleet' }, { user_id: 'kavya', name: 'Kavya R.', role: 'Admin' }]
   useEffect(() => { if (live && !options.some(p => p.user_id === f.assignee)) setF(x => ({ ...x, assignee: options.find(p => p.user_id === me)?.user_id ?? options[0]?.user_id ?? '' })) }, [f.workspace, people.length]) // eslint-disable-line react-hooks/exhaustive-deps
