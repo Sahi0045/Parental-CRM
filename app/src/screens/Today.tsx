@@ -119,7 +119,7 @@ export default function Today() {
 
   const dateLine = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
   const sub = state.loaded
-    ? `${dateLine} · ${openSquads.length} ${openSquads.length === 1 ? 'squad' : 'squads'} open · ${follows.length} follow-ups due`
+    ? `${dateLine} · ${openSquads.length} ${openSquads.length === 1 ? 'squad' : 'squads'} open · ${follows.length} ${follows.length === 1 ? 'follow-up' : 'follow-ups'} due`
     : dateLine
 
   return (

@@ -107,7 +107,7 @@ export default function Leads() {
             <section
               key={s}
               role="listitem"
-              aria-label={`${s}, ${meta.count} leads`}
+              aria-label={`${s}, ${meta.count} ${meta.count === 1 ? "lead" : "leads"}`}
               className={cx('board-col', overStage === s && dragId && 'over')}
               onDragOver={(e) => onDragOver(e, s)}
               onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverStage(null) }}
