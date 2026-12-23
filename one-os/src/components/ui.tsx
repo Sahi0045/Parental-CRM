@@ -33,7 +33,8 @@ export function Row({ title, sub, meta, icon, tone, to, onClick }: { title: Reac
       {meta && <span className="meta">{meta}</span>}
     </>
   )
-  if (to) return <Link className="row" to={to}>{inner}</Link>
+  // Only in-app paths: "//site" or "https:" would make <Link> an outside link.
+  if (to && /^\/(?![/\\])/.test(to)) return <Link className="row" to={to}>{inner}</Link>
   if (onClick) return <button className="row" style={{ width: '100%' }} onClick={onClick}>{inner}</button>
   return <div className="row">{inner}</div>
 }

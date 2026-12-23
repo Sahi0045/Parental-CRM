@@ -1,0 +1,70 @@
+-- Proofs for src/lib.rt. NOT YET CHECKED: written without a Rattle compiler to run them, so expect the first real
+-- build to name a few goals that still need an answer here (see README.md for how to finish).
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.oneos_rules.specs use overdue, step, shown, shows_update, version_code, allowed_after, release_allowed, newer
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from std.Path use ap, subst, sym, ◌∙◌
+
+-- shown_amount computes (n + s / 2) / s as n / s, plus one when the remainder is s / 2 or more, for each fixed step
+-- s. omega divides by constants, so each step gets its own pair of lemmas (one per branch of the inner `if`).
+pub up-100 : (n : ℕ) → 50 ≤ n % 100 → n / 100 + 1 ≡ (n + 50) / 100
+up-100 n big = omega
+pub down-100 : (n : ℕ) → n % 100 < 50 → n / 100 + 0 ≡ (n + 50) / 100
+down-100 n small = omega
+pub up-1000 : (n : ℕ) → 500 ≤ n % 1000 → n / 1000 + 1 ≡ (n + 500) / 1000
+up-1000 n big = omega
+pub down-1000 : (n : ℕ) → n % 1000 < 500 → n / 1000 + 0 ≡ (n + 500) / 1000
+down-1000 n small = omega
+pub up-10000 : (n : ℕ) → 5000 ≤ n % 10000 → n / 10000 + 1 ≡ (n + 5000) / 10000
+up-10000 n big = omega
+pub down-10000 : (n : ℕ) → n % 10000 < 5000 → n / 10000 + 0 ≡ (n + 5000) / 10000
+down-10000 n small = omega
+pub up-1000000 : (n : ℕ) → 500000 ≤ n % 1000000 → n / 1000000 + 1 ≡ (n + 500000) / 1000000
+up-1000000 n big = omega
+pub down-1000000 : (n : ℕ) → n % 1000000 < 500000 → n / 1000000 + 0 ≡ (n + 500000) / 1000000
+down-1000000 n small = omega
+pub up-10000000 : (n : ℕ) → 5000000 ≤ n % 10000000 → n / 10000000 + 1 ≡ (n + 5000000) / 10000000
+up-10000000 n big = omega
+pub down-10000000 : (n : ℕ) → n % 10000000 < 5000000 → n / 10000000 + 0 ≡ (n + 5000000) / 10000000
+down-10000000 n small = omega
+
+-- Half a step either way (shown_amount's `close`), for each step. Division by a constant again, so omega.
+pub near-1 : (n : ℕ) → ((n + 0) / 1 * 1 ≤ n + 0) × (n + 0 < (n + 0) / 1 * 1 + 1)
+near-1 n = (omega, omega)
+pub near-100 : (n : ℕ) → ((n + 50) / 100 * 100 ≤ n + 50) × (n + 50 < (n + 50) / 100 * 100 + 100)
+near-100 n = (omega, omega)
+pub near-1000 : (n : ℕ) → ((n + 500) / 1000 * 1000 ≤ n + 500) × (n + 500 < (n + 500) / 1000 * 1000 + 1000)
+near-1000 n = (omega, omega)
+pub near-10000 : (n : ℕ) → ((n + 5000) / 10000 * 10000 ≤ n + 5000) × (n + 5000 < (n + 5000) / 10000 * 10000 + 10000)
+near-10000 n = (omega, omega)
+pub near-1000000 : (n : ℕ) → ((n + 500000) / 1000000 * 1000000 ≤ n + 500000) × (n + 500000 < (n + 500000) / 1000000 * 1000000 + 1000000)
+near-1000000 n = (omega, omega)
+pub near-10000000 : (n : ℕ) → ((n + 5000000) / 10000000 * 10000000 ≤ n + 5000000) × (n + 5000000 < (n + 5000000) / 10000000 * 10000000 + 10000000)
+near-10000000 n = (omega, omega)
+
+-- Build numbers keep version order: a newer version (minor and patch at most 99) always gets a larger build
+-- number. So "refuse when the build number isn't above the last one" refuses exactly the versions that aren't newer.
+pub code-keeps-order : (a b c x y z : ℕ) → b ≤ 99 → c ≤ 99 → y ≤ 99 → z ≤ 99 → newer a b c x y z
+  → x * 10000 + y * 100 + z < a * 10000 + b * 100 + c
+code-keeps-order a b c x y z hb hc hy hz n = elim n [
+  inl major ↦ omega
+| inr same ↦ elim same.1 [
+    inl minor ↦ omega (same.0)
+  | inr rest ↦ omega (same.0, rest.0, rest.1) ] ]
+
+-- release_allowed's `banner`: an allowed release's build number is above `prev`, which is what the bar tests.
+pub allowed-shows : (prev : ℕ) (code : Option ℕ) → allowed_after prev code ≡ true → shows_update code (Some prev) None ≡ true
+allowed-shows prev None no = no
+allowed-shows prev (Some c) yes = yes
+
+pub ruleset default_tactic =
+  (auto, up-100, down-100, up-1000, down-1000, up-10000, down-10000, up-1000000, down-1000000,
+   up-10000000, down-10000000, near-1, near-100, near-1000, near-10000, near-1000000, near-10000000, allowed-shows)

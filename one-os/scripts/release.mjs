@@ -14,6 +14,8 @@ const die = (m) => { console.error(`\n✗ ${m}`); process.exit(1) }
 if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) die('Give a version like 1.1.0, then one note per change in quotes.')
 const [maj, min, pat] = version.split('.').map(Number)
 if (min > 99 || pat > 99) die('Minor and patch must be 0–99.')
+if (maj > 209999) die('Major must be at most 209999 (Android build numbers stop at 2,100,000,000).')
+// The same rule, with proofs that newer versions always get larger build numbers: verified/src/lib.rt version_code.
 const code = maj * 10000 + min * 100 + pat
 
 const run = (cmd, argv, cwd = '.') => execFileSync(cmd, argv, { cwd, stdio: 'inherit' })

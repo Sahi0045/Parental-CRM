@@ -1,0 +1,58 @@
+-- What the four ONE OS app rules mean, as mathematics. Each Rattle function in src/lib.rt promises to match one.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from std.Path use ap, subst, sym, ◌∙◌
+
+-- 1. A task is overdue when it isn't done, has a due time, and that time is before now
+--    (one-os/src/screens/Tasks.tsx). Times are milliseconds since 1970.
+abbrev pub overdue : Bool → Option ℕ → ℕ → Bool
+overdue _ None _ = false
+overdue done (Some due) now = cond done false (ltb due now)
+
+-- 2. Money (one-os/src/lib/live.ts, inr). The step the app rounds to, in rupees:
+--      below ₹1,000          1            (₹840)
+--      below ₹10,000         100          (₹1.2K, tenths of a thousand)
+--      below ₹1,00,000       1,000        (₹12K)
+--      below ₹1,00,00,000    10,000       (₹12.5L, tenths of a lakh)
+--      below ₹100 crore      10,00,000    (₹4.5Cr, tenths of a crore)
+--      from ₹100 crore       1,00,00,000  (₹412Cr)
+abbrev pub step : ℕ → ℕ
+step r = cond (ltb r 1000) 1
+  (cond (ltb r 10000) 100
+  (cond (ltb r 100000) 1000
+  (cond (ltb r 10000000) 10000
+  (cond (ltb r 1000000000) 1000000 10000000))))
+
+--    The number of steps shown: the nearest whole number of steps, halves going up (₹1,15,000 shows as ₹1.2L).
+abbrev pub shown : ℕ → ℕ
+shown r = (r + step r / 2) / step r
+
+-- 3. The update bar (one-os/src/screens/Download.tsx, UpdateBar) shows only in the Android app (an installed build
+--    is known), once the newest release is known, when that release's build number is above the installed one, and
+--    the bar wasn't closed for that release.
+abbrev pub shows_update : Option ℕ → Option ℕ → Option ℕ → Bool
+shows_update None _ _ = false
+shows_update (Some _) None _ = false
+shows_update (Some latest) (Some installed) None = ltb installed latest
+shows_update (Some latest) (Some installed) (Some hidden) = cond (eqb hidden latest) false (ltb installed latest)
+
+-- 4. Releases (one-os/scripts/release.mjs). A version's Android build number, when it has one.
+abbrev pub version_code : ℕ → ℕ → ℕ → Option ℕ
+version_code major minor patch =
+  cond (ltb 99 minor || ltb 99 patch || ltb 209999 major) None (Some (major * 10000 + minor * 100 + patch))
+
+--    A release may go out when its version has a build number above the previous release's.
+abbrev pub allowed_after : ℕ → Option ℕ → Bool
+allowed_after _ None = false
+allowed_after prev (Some code) = ltb prev code
+
+abbrev pub release_allowed : ℕ → ℕ → ℕ → ℕ → Bool
+release_allowed prev major minor patch = allowed_after prev (version_code major minor patch)
+
+--    Version a.b.c is newer than x.y.z, comparing major, then minor, then patch.
+abbrev pub newer : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+newer a b c x y z = (x < a) ⊎ ((x ≡ a) × ((y < b) ⊎ ((y ≡ b) × (z < c))))

@@ -6,6 +6,7 @@ import { BUSINESSES, WORKSPACES, toneVars, wsFromPath, type WsId } from '../data
 import { useStore, CONFIRM_EMAIL } from '../store'
 import { supabase, fire, errText } from '../lib/supabase'
 import { tap } from '../native'
+import { Consent } from './Legal'
 
 const DEMO_NOTE = 'Demo build: illustrative data, no real accounts are contacted.'
 
@@ -154,13 +155,14 @@ export function SignIn() {
               <button type="button" className="pw-eye" onClick={() => setShow(v => !v)} aria-label={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eye' : 'lock'} size={20} /></button></div></div>
           <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
           <button className="btn block" type="submit" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}</button>
+          {mode === 'up' && <Consent action="creating an account" />}
         </form>
         )}
         {(mode === 'in' || mode === 'code') && <button className="t-strong" onClick={() => { setMode(m => (m === 'code' ? 'in' : 'code')); setErr(''); setSent(false) }}>{mode === 'code' ? 'Use my password instead' : 'Email me a sign-in code instead'}</button>}
         {open && (mode === 'in' || mode === 'up') && <button className="t-strong" onClick={() => { setMode(m => (m === 'in' ? 'up' : 'in')); setErr('') }}>{mode === 'in' ? 'First time? Create the first account' : 'I already have an account'}</button>}
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <Link to="/recover" className="t-strong">Forgot password?</Link>
-          <Link to="/welcome" className="muted">Back</Link>
+          <span className="t-cap"><Link to="/privacy" className="muted">Privacy</Link> · <Link to="/terms" className="muted">Terms</Link> · <Link to="/welcome" className="muted">Back</Link></span>
         </div>
       </section>
     </div>
@@ -365,6 +367,7 @@ export function Join() {
               <span className="t-cap muted">At least 8 characters. Only you will know it.</span></div>
             <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
             <button className="btn block" disabled={busy}>{busy ? 'Creating…' : 'Create account and join'}</button>
+            <Consent action="creating an account" />
           </form>
         ) : (
           <form className="auth-form" onSubmit={e => { e.preventDefault(); void confirm() }} noValidate>

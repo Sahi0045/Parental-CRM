@@ -388,6 +388,8 @@ export function Settings() {
     { id: 'about', title: 'About', icon: 'info', tone: 'hq', items: [
       { key: 'version', el: <SRow icon="info" label="Version" value={appVersionLabel()} /> },
       { key: 'data mode', el: <SRow icon="file" label="Data" value={live ? 'Your Supabase project' : 'Demo on this device'} /> },
+      { key: 'privacy notice data protection dpdp', el: <SRow icon="shield" label="Privacy notice" sub="What ONE OS collects and your rights" to="/privacy" /> },
+      { key: 'terms of use', el: <SRow icon="file" label="Terms of use" to="/terms" /> },
       ...(!live ? [{ key: 'reset demo data clear', el: <SRow icon="history" tone="warning" label="Reset demo data" sub="Clears your edits on this device" onClick={() => setReset(true)} /> }] : []),
     ] },
   ]

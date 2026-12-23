@@ -1,0 +1,9 @@
+"""Proven versions of four ONE OS app rules, written in Rattle. Not yet checked: see README.md."""
+
+module(name = "oneos_rules")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "../../../ai-tools/rattle/rattle",  # Rattle's rattle/ folder, once the full repository is checked out.
+)

@@ -1,0 +1,98 @@
+#![targets("x86_64-linux")]
+
+// Proven versions of four rules the ONE OS app runs in TypeScript. Each contract says the function computes
+// exactly the rule in specs/Lib.antt, for every input. NOT YET CHECKED: Rattle's compiler isn't built on this
+// machine, so no proof here has been verified. See README.md.
+
+/// Is a task overdue? (one-os/src/screens/Tasks.tsx: open, has a due time, and it is before now.)
+/// `due` and `now` are milliseconds since 1970.
+#[total]
+pub fn is_overdue(done: bool, due: Option<u64>, now: u64) -> bool
+    ensures { result ≡ specs.overdue done due now }
+{
+    match due {
+        None => false,
+        Some(d) => !done && d < now,
+    }
+}
+
+/// How the app shows an amount of whole rupees (one-os/src/lib/live.ts, `inr` and `scaled`): as `count` steps of
+/// `step` rupees, rounded to the nearest step with halves going up. The steps are a tenth of a thousand (₹1.2K),
+/// a thousand (₹12K), a tenth of a lakh (₹1.2L), a tenth of a crore (₹1.2Cr) and a crore (₹120Cr); below ₹1,000 the
+/// step is one rupee. The app first rounds paise to whole rupees with Math.round.
+/// `close` says the figure shown is never more than half a step off.
+#[total]
+pub fn shown_amount(rupees: u64) -> (u64, u64)
+    ensures count { result.0 ≡ specs.shown rupees }
+    ensures unit { result.1 ≡ specs.step rupees }
+    ensures close { (result.0 * result.1 ≤ rupees + result.1 / 2) × (rupees + result.1 / 2 < result.0 * result.1 + result.1) }
+{
+    // Each branch is (rupees + step / 2) / step without the addition, so nothing can overflow.
+    if rupees < 1000 {
+        (rupees, 1)
+    } else if rupees < 10000 {
+        let up = if rupees % 100 >= 50 { 1 } else { 0 };
+        (rupees / 100 + up, 100)
+    } else if rupees < 100000 {
+        let up = if rupees % 1000 >= 500 { 1 } else { 0 };
+        (rupees / 1000 + up, 1000)
+    } else if rupees < 10000000 {
+        let up = if rupees % 10000 >= 5000 { 1 } else { 0 };
+        (rupees / 10000 + up, 10000)
+    } else if rupees < 1000000000 {
+        let up = if rupees % 1000000 >= 500000 { 1 } else { 0 };
+        (rupees / 1000000 + up, 1000000)
+    } else {
+        let up = if rupees % 10000000 >= 5000000 { 1 } else { 0 };
+        (rupees / 10000000 + up, 10000000)
+    }
+}
+
+/// Does the Android app show the "update available" bar? (one-os/src/screens/Download.tsx, UpdateBar, and
+/// lib/release.ts.) Versions are build numbers. `latest` is None until the release list loads, `installed` is None
+/// on the web, and `hidden` is the version whose bar was closed with ✕ (one build number per version string).
+#[total]
+pub fn shows_update(latest: Option<u32>, installed: Option<u32>, hidden: Option<u32>) -> bool
+    ensures { result ≡ specs.shows_update latest installed hidden }
+{
+    match latest {
+        None => false,
+        Some(l) => match installed {
+            None => false,
+            Some(i) => {
+                let closed = match hidden {
+                    None => false,
+                    Some(h) => h == l,
+                };
+                !closed && i < l
+            }
+        },
+    }
+}
+
+/// The Android build number for version major.minor.patch (one-os/scripts/release.mjs): major × 10000 +
+/// minor × 100 + patch. None when minor or patch is over 99, or the number would pass Android's limit of
+/// 2,100,000,000. (The script checks minor and patch; the major limit is the one Android sets.)
+#[total]
+pub fn version_code(major: u32, minor: u32, patch: u32) -> Option<u32>
+    ensures exact { result ≡ specs.version_code major minor patch }
+{
+    if minor > 99 || patch > 99 || major > 209999 {
+        None
+    } else {
+        Some(major * 10000 + minor * 100 + patch)
+    }
+}
+
+/// May this version be released after the one whose build number is `prev`? (release.mjs refuses to go
+/// backwards.) `banner` says that when it may, every phone on the previous release shows the update bar.
+#[total]
+pub fn release_allowed(prev: u32, major: u32, minor: u32, patch: u32) -> bool
+    ensures exact { result ≡ specs.release_allowed prev major minor patch }
+    ensures banner { result ≡ true → specs.shows_update (specs.version_code major minor patch) (Some prev) None ≡ true }
+{
+    match version_code(major, minor, patch) {
+        None => false,
+        Some(c) => prev < c,
+    }
+}
