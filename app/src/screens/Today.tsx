@@ -4,11 +4,13 @@ import { Icon } from '../components/Icon'
 import { CardHead, Chip, EmptyState, HatchBar, IconButton, Kpi, PageHead, Ticks } from '../components/ui'
 import { useOverlay } from '../components/overlay'
 import { inr, lakh, type Stage } from '../data'
-import { useStore, seatBonusOf, parseDates, advisorsOf, seatsFilledBy, clock, type StoredSquad } from '../store'
+import { useStore, seatBonusOf, parseDates, advisorsOf, seatsFilledBy, clock, isOverdue, type StoredSquad } from '../store'
 import { useAuth } from '../auth'
 
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening' }
 import './Today.css'
+import { TaskRow } from './Tasks'
+import '../screens/Tasks.css'
 
 /* Season seats gauge: a 270° arc with an outer tick ring, as in the Figma file. */
 function Gauge({ value, total }: { value: number; total: number }) {
@@ -215,6 +217,7 @@ export default function Today() {
 
         {/* Column C */}
         <div className="stack">
+          <MyTasksCard />
           <section className="card">
             <CardHead title="Follow-ups" sub={follows.length ? `${follows.length} open ${follows.length === 1 ? 'lead' : 'leads'}` : 'Nothing due'} to="/leads" />
             {follow.length ? (
@@ -258,5 +261,25 @@ export default function Today() {
         </div>
       </div>
     </>
+  )
+}
+
+/* Your open tasks, soonest first (overdue on top), with a shortcut to add one. */
+function MyTasksCard() {
+  const { state } = useStore()
+  const { user } = useAuth()
+  const { open } = useOverlay()
+  const mine = state.tasks.filter((t) => t.assigneeId === user?.id && t.status !== 'done')
+    .sort((a, b) => (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999'))
+  const late = mine.filter(isOverdue).length
+  return (
+    <section className="card">
+      <CardHead title="Your tasks" sub={mine.length ? `${mine.length} open${late ? ` · ${late} overdue` : ''}` : 'Nothing on your list'} to="/tasks" />
+      {mine.length ? (
+        <ul className="task-list task-inline" style={{ marginTop: 10 }}>{mine.slice(0, 4).map((t) => <TaskRow key={t.id} t={t} showWho={false} />)}</ul>
+      ) : state.loaded && (
+        <div style={{ marginTop: 14 }}><Chip size="sm" variant="soft" icon="plus" onClick={() => open('task')}>Add a task</Chip></div>
+      )}
+    </section>
   )
 }

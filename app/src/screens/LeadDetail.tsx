@@ -6,6 +6,8 @@ import { useToast } from '../components/overlay'
 import { stages, inr, type Stage } from '../data'
 import { useStore, depositOf, type State, type StoredLead, type StoredSquad } from '../store'
 import './LeadDetail.css'
+import { LinkedTasks } from './Tasks'
+import './Tasks.css'
 
 type Msg = { from: 'them' | 'us'; text: string; time: string }
 type Activity = { at: string; when: string; what: string }
@@ -43,6 +45,29 @@ const localInput = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinut
 const at = (days: number, h: number, m = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d }
 const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(10, 0, 0, 0); return d }
 const fmtRem = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/* Who works this lead. Changing it emails the new person (assignment email). */
+function AssignCard({ lead }: { lead: StoredLead }) {
+  const { state, actions } = useStore()
+  const toast = useToast()
+  const team = state.people.filter((p) => p.role === 'team'), advisors = state.people.filter((p) => p.role === 'advisor')
+  const change = (id: string) => {
+    const p = state.people.find((x) => x.id === id)
+    actions.updateLead(lead.id, { advisorId: p?.id, advisor: p?.name })
+    toast(p ? `${lead.name} is now with ${p.name}. They’ll get an email` : 'Lead unassigned')
+  }
+  return (
+    <section className="card" aria-labelledby="as-h">
+      <h2 className="t-title" id="as-h">Assigned to</h2>
+      <div className="t-caption muted" style={{ margin: '4px 0 12px' }}>Whoever has this lead gets the reminders and follow-up emails</div>
+      <select className="input" value={lead.advisorId ?? ''} onChange={(e) => change(e.target.value)} aria-label="Assigned to">
+        <option value="">Nobody yet</option>
+        {team.length > 0 && <optgroup label="Team">{team.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
+        {advisors.length > 0 && <optgroup label="Advisors">{advisors.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup>}
+      </select>
+    </section>
+  )
+}
 
 /* Follow-up reminder: at the chosen time the assigned person gets an email (and an in-app notification). */
 function ReminderCard({ lead }: { lead: StoredLead }) {
@@ -335,7 +360,9 @@ function LeadView({ lead }: { lead: StoredLead }) {
         </section>
 
         <div className="stack">
+          <AssignCard lead={lead} />
           <ReminderCard lead={lead} />
+          <LinkedTasks leadId={lead.id} assigneeId={lead.advisorId} />
           <section className="card">
             <CardHead title={lead.quote ? 'Quote sent' : 'Quote draft'} sub={squad ? `${squad.name} · ${squad.dates}` : 'No open squad yet'} to={quoteUrl} />
             <div className="stack md" style={{ marginTop: 18 }}>

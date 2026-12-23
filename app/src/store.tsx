@@ -61,6 +61,12 @@ export type Person = {
   id: string; name: string; email: string; phone: string; role: Role; teamRole?: TeamRole; city: string; niche?: string; createdAt: string
 }
 export type TeamInvite = { email: string; name: string; teamRole: TeamRole; createdAt: string }
+export type TaskStatus = 'todo' | 'doing' | 'done'
+export type TaskPriority = 'low' | 'normal' | 'high'
+export type Task = {
+  id: string; title: string; notes?: string; assigneeId?: string; dueAt?: string; priority: TaskPriority; status: TaskStatus
+  leadId?: string; squadId?: string; remindedAt?: string; doneAt?: string; createdBy?: string; createdAt: string
+}
 export type Audience = 'advisors' | 'clients' | 'team'
 export type Broadcast = {
   id: string; subject: string; preheader?: string; body: string; audience: Audience
@@ -82,8 +88,9 @@ export type State = {
   people: Person[]
   teamInvites: TeamInvite[]
   broadcasts: Broadcast[]
+  tasks: Task[]
 }
-const empty = (): State => ({ loaded: false, leads: [], squads: [], clients: [], posts: [], campaigns: [], invites: [], notifications: [], settings: {}, people: [], teamInvites: [], broadcasts: [] })
+const empty = (): State => ({ loaded: false, leads: [], squads: [], clients: [], posts: [], campaigns: [], invites: [], notifications: [], settings: {}, people: [], teamInvites: [], broadcasts: [], tasks: [] })
 
 /* ---------- helpers ---------- */
 export const newId = () => crypto.randomUUID()
@@ -152,6 +159,11 @@ const toBroadcast = (r: Row<'broadcasts'>): Broadcast => ({
   id: r.id, subject: r.subject, preheader: und(r.preheader), body: r.body, audience: r.audience as Audience, status: r.status as Broadcast['status'],
   recipients: r.recipients, scheduledAt: und(r.scheduled_at), sentAt: und(r.sent_at), error: und(r.error), createdAt: r.created_at,
 })
+const toTask = (r: Row<'tasks'>): Task => ({
+  id: r.id, title: r.title, notes: und(r.notes), assigneeId: und(r.assignee_id), dueAt: und(r.due_at), priority: r.priority as TaskPriority,
+  status: r.status as TaskStatus, leadId: und(r.lead_id), squadId: und(r.squad_id), remindedAt: und(r.reminded_at), doneAt: und(r.done_at),
+  createdBy: und(r.created_by), createdAt: r.created_at,
+})
 const toPerson = (p: Row<'profiles'>): Person => ({
   id: p.id, name: p.name, email: p.email, phone: p.phone ?? '', role: p.role as Role, teamRole: und(p.team_role) as TeamRole | undefined,
   city: p.city, niche: und(p.niche), createdAt: p.created_at,
@@ -171,12 +183,13 @@ async function fetchAll(userId: string): Promise<State> {
     supabase.from('profiles').select('*').order('created_at'),
     supabase.from('team_invites').select('*').order('created_at'),
     supabase.from('broadcasts').select('*').order('created_at', { ascending: false }),
+    supabase.from('tasks').select('*').order('created_at', { ascending: false }),
   ] as const)
   const failed = q.find((r) => r.error)
   if (failed?.error) throw failed.error
-  const [leads, squads, clients, posts, campaigns, apps, notes, reads, settings, people, teamInvites, broadcasts] = q.map((r) => r.data ?? []) as [
+  const [leads, squads, clients, posts, campaigns, apps, notes, reads, settings, people, teamInvites, broadcasts, tasks] = q.map((r) => r.data ?? []) as [
     LeadRow[], SquadRow[], Row<'clients'>[], Row<'posts'>[], Row<'campaigns'>[], Row<'advisor_applications'>[], Row<'notifications'>[],
-    { notification_id: string }[], Row<'app_settings'>[], Row<'profiles'>[], Row<'team_invites'>[], Row<'broadcasts'>[],
+    { notification_id: string }[], Row<'app_settings'>[], Row<'profiles'>[], Row<'team_invites'>[], Row<'broadcasts'>[], Row<'tasks'>[],
   ]
   const read = new Set(reads.map((r) => r.notification_id))
   return {
@@ -186,6 +199,7 @@ async function fetchAll(userId: string): Promise<State> {
     settings: Object.fromEntries(settings.map((s) => [s.key, s.value])), people: people.map(toPerson),
     teamInvites: teamInvites.map((t) => ({ email: t.email, name: t.name, teamRole: t.team_role as TeamRole, createdAt: t.created_at })),
     broadcasts: broadcasts.map(toBroadcast),
+    tasks: tasks.map(toTask),
   }
 }
 
@@ -424,6 +438,34 @@ function makeActions(update: Update, get: () => State, me: () => string | undefi
       return save(supabase.from('profiles').update({ role: teamRole ? 'team' : 'advisor', team_role: teamRole }).eq('id', profileId))
     },
 
+    /* tasks (the assignee gets an email when assigned and when due) */
+    addTask(input: Omit<Task, 'id' | 'createdAt' | 'status' | 'priority'> & { status?: TaskStatus; priority?: TaskPriority }): Task {
+      const t: Task = { id: newId(), createdAt: nowIso(), status: 'todo', priority: 'normal', createdBy: me(), ...input }
+      update((s) => ({ ...s, tasks: [t, ...s.tasks] }))
+      save(supabase.from('tasks').insert({
+        id: t.id, title: t.title, notes: t.notes ?? null, assignee_id: t.assigneeId ?? null, due_at: t.dueAt ?? null,
+        priority: t.priority, status: t.status, lead_id: t.leadId ?? null, squad_id: t.squadId ?? null,
+      }))
+      return t
+    },
+    updateTask(id: string, patch: Partial<Omit<Task, 'id' | 'createdAt'>>) {
+      update((s) => ({ ...s, tasks: s.tasks.map((t) => (t.id === id ? { ...t, ...patch, ...(patch.status ? { doneAt: patch.status === 'done' ? nowIso() : undefined } : {}), ...('dueAt' in patch ? { remindedAt: undefined } : {}) } : t)) }))
+      const r: Tables['tasks']['Update'] = {}
+      if ('title' in patch) r.title = patch.title!
+      if ('notes' in patch) r.notes = patch.notes ?? null
+      if ('assigneeId' in patch) r.assignee_id = patch.assigneeId ?? null
+      if ('dueAt' in patch) r.due_at = patch.dueAt ?? null
+      if ('priority' in patch) r.priority = patch.priority!
+      if ('status' in patch) r.status = patch.status!
+      if ('leadId' in patch) r.lead_id = patch.leadId ?? null
+      if ('squadId' in patch) r.squad_id = patch.squadId ?? null
+      save(supabase.from('tasks').update(r).eq('id', id))
+    },
+    deleteTask(id: string) {
+      update((s) => ({ ...s, tasks: s.tasks.filter((t) => t.id !== id) }))
+      save(supabase.from('tasks').delete().eq('id', id))
+    },
+
     /* email broadcasts (sent by the `broadcast` edge function through Resend) */
     /** Save a draft (new or edited); resolves once it's in the database, or null if the save failed. */
     async saveBroadcast(input: Pick<Broadcast, 'subject' | 'body' | 'audience'> & { id?: string; preheader?: string; scheduledAt?: string }): Promise<Broadcast | null> {
@@ -458,7 +500,7 @@ function makeActions(update: Update, get: () => State, me: () => string | undefi
   }
 }
 
-const TABLES = ['leads', 'lead_messages', 'squads', 'travellers', 'clients', 'posts', 'campaigns', 'advisor_applications', 'notifications', 'app_settings', 'profiles', 'team_invites', 'broadcasts'] as const
+const TABLES = ['leads', 'lead_messages', 'squads', 'travellers', 'clients', 'posts', 'campaigns', 'advisor_applications', 'notifications', 'app_settings', 'profiles', 'team_invites', 'broadcasts', 'tasks'] as const
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -520,6 +562,8 @@ export const audienceCount = (s: State, a: Audience) =>
   a === 'clients' ? s.clients.filter((c) => c.email).length : s.people.filter((p) => p.email && p.role === (a === 'team' ? 'team' : 'advisor')).length
 
 /* ---------- handy selectors ---------- */
+export const isOverdue = (t: Task) => t.status !== 'done' && !!t.dueAt && new Date(t.dueAt).getTime() < Date.now()
+export const openTasksFor = (s: State, personId: string) => s.tasks.filter((t) => t.assigneeId === personId && t.status !== 'done')
 const num = (v: unknown, fallback: number) => { const n = Number(String(v ?? '').replace(/[^\d.]/g, '')); return n > 0 ? n : fallback }
 /** Deposit per seat from Settings (₹9,750 by default). */
 export const depositOf = (s: State) => num(s.settings.deposit, 9750)

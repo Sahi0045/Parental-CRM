@@ -3,7 +3,9 @@ import { Icon } from '../components/Icon'
 import { ArrowButton, Avatar, Chip, IconButton } from '../components/ui'
 import { useToast } from '../components/overlay'
 import { inr } from '../data'
-import { useStore, seatBonusOf, seatsFilledBy } from '../store'
+import { useStore, seatBonusOf, seatsFilledBy, isOverdue } from '../store'
+import { dueLabel } from '../screens/Tasks'
+import '../screens/Tasks.css'
 import { useAuth } from '../auth'
 import { PhoneShell, Ruler, firstName, seatsLeft, squadsToShare } from './PhoneShell'
 
@@ -35,6 +37,11 @@ export default function AppHome() {
       id: l.id, name: l.name, phone: l.phone,
       sub: `${l.kind} · ${l.seats} ${l.seats === 1 ? 'person' : 'people'} · ${l.next.replace(/^Call\s+/i, '')}`,
     }))
+
+  // Tasks the team gave them: open ones first by due time, then the last few done.
+  const mine = state.tasks.filter((t) => t.assigneeId === user?.id)
+  const openTasks = mine.filter((t) => t.status !== 'done').sort((a, b) => (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999'))
+  const tick = (id: string, title: string, done: boolean) => { actions.updateTask(id, { status: done ? 'todo' : 'done' }); toast(done ? 'Task reopened' : `Done: ${title}`) }
 
   const unread = state.notifications.filter((n) => n.unread)
   const bell = () => {
@@ -101,6 +108,24 @@ export default function AppHome() {
           </div>
         </section>
       )}
+
+      {openTasks.length > 0 && <>
+        <h2 className="app-section-title">My tasks · {openTasks.length}</h2>
+        {openTasks.slice(0, 5).map((t) => {
+          const late = isOverdue(t)
+          return (
+            <div key={t.id} className="app-row-card">
+              <button type="button" className="task-check" role="checkbox" aria-checked={false} aria-label={`Mark ${t.title} done`} onClick={() => tick(t.id, t.title, false)} />
+              <div className="grow" style={{ minWidth: 0 }}>
+                <div className="t-medium ellipsis">{t.title}</div>
+                <div className={`t-caption ellipsis ${late ? 'ember' : 'muted'}`}>
+                  {late ? 'Overdue · ' : ''}{dueLabel(t.dueAt)}{t.priority === 'high' ? ' · Urgent' : ''}{t.notes ? ` · ${t.notes}` : ''}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </>}
 
       <h2 className="app-section-title">Leads to call today</h2>
       {state.loaded && calls.length === 0 && (

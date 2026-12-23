@@ -6,6 +6,8 @@ import { useOverlay, useToast } from '../components/overlay'
 import { inr } from '../data'
 import { useStore, balanceDaysOf, depositOf, parseDates, type Person, type StoredSquad } from '../store'
 import './SquadDetail.css'
+import { LinkedTasks } from './Tasks'
+import './Tasks.css'
 
 type Stop = { name: string; time: string }
 
@@ -277,6 +279,7 @@ export default function SquadDetail() {
 
         {/* Right: money + contacts */}
         <div className="stack">
+          <LinkedTasks squadId={squad.id} />
           <section className="card sd-money-card">
             <div className="muted">Squad money</div>
             <div className="stack sm" style={{ marginTop: 14 }}>

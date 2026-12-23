@@ -17,6 +17,10 @@ async function summaryFor(p: Profile, since: string) {
   let squadsQ = admin.from('squads').select('id, name, seats, status, host_id, dates, travellers(paid)').not('status', 'in', '(Travelled,Travelling)')
   if (!isTeam) squadsQ = squadsQ.eq('host_id', p.id)
   const { data: squads = [] } = await squadsQ
+  const endOfToday = new Date(); endOfToday.setUTCHours(18, 29, 59, 999) // end of today in IST
+  const { data: myTasks } = await admin.from('tasks').select('title, due_at').eq('assignee_id', p.id).neq('status', 'done')
+  const tasksDue = (myTasks ?? []).filter((t) => t.due_at && t.due_at <= endOfToday.toISOString())
+  const overdue = tasksDue.filter((t) => t.due_at! < new Date().toISOString())
   const apps = isTeam ? ((await admin.from('advisor_applications').select('id').gte('created_at', since)).data ?? []) : []
 
   const fresh = (leads ?? []).filter((l) => l.created_at >= since)
@@ -26,6 +30,7 @@ async function summaryFor(p: Profile, since: string) {
   const depositsDue = (squads ?? []).reduce((a, s) => a + (s.travellers ?? []).filter((t: { paid: boolean }) => !t.paid).length, 0)
 
   const rows: Row[] = [
+    { label: 'Your tasks due today', value: `${tasksDue.length}${overdue.length ? ` · ${overdue.length} overdue` : ''}`, href: `${env.appUrl}${isTeam ? '/tasks' : '/app'}` },
     { label: 'New leads since yesterday', value: String(fresh.length), href: `${env.appUrl}${isTeam ? '/leads' : '/app/leads'}` },
     { label: 'Leads to follow up', value: String(open.length) },
     { label: 'Quotes waiting for a reply', value: `${quoted.length}${quoted.length ? ` · ${inr(quoted.reduce((a, l) => a + l.value, 0))}` : ''}` },
@@ -33,9 +38,10 @@ async function summaryFor(p: Profile, since: string) {
     { label: 'Deposits still due', value: String(depositsDue) },
     ...(isTeam ? [{ label: 'New advisor applications', value: String(apps.length), href: `${env.appUrl}/advisors` }] : []),
   ]
-  const busy = fresh.length + open.length + depositsDue + apps.length > 0
+  const busy = fresh.length + open.length + depositsDue + apps.length + tasksDue.length > 0
   const names = fresh.slice(0, 5).map((l) => l.name).join(', ')
-  return { busy, rows, intro: fresh.length ? `New since yesterday: ${names}${fresh.length > 5 ? ` and ${fresh.length - 5} more` : ''}.` : 'Here’s where things stand this morning.' }
+  const taskLine = tasksDue.length ? ` Due today: ${tasksDue.slice(0, 3).map((t) => t.title).join(', ')}${tasksDue.length > 3 ? '…' : ''}.` : ''
+  return { busy, rows, intro: (fresh.length ? `New since yesterday: ${names}${fresh.length > 5 ? ` and ${fresh.length - 5} more` : ''}.` : 'Here’s where things stand this morning.') + taskLine }
 }
 
 serve(async (req) => {

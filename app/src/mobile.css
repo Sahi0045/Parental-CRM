@@ -18,6 +18,8 @@
   }
   html body .topnav::-webkit-scrollbar { display: none; }
   html body .topnav > .chip { flex: none; scroll-snap-align: start; }
+  /* bottom bar: Content lives in the top tabs on phones, so Tasks fits */
+  html body .rail a[href="/content"] { display: none; }
   html body .topnav .end { margin-left: 8px; }
 
   /* stat cards: two per row, compact */

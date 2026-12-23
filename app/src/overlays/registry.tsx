@@ -11,6 +11,7 @@ const AddClient = lazy(() => import('./AddClient'))
 const Search = lazy(() => import('./Search'))
 const Share = lazy(() => import('./Share'))
 const NewBroadcast = lazy(() => import('./NewBroadcast'))
+const TaskEditor = lazy(() => import('./TaskEditor'))
 
 // ?modal=<key> opens the overlay. Every overlay gets onClose.
 export const overlays: Record<string, ComponentType<{ onClose: () => void }>> = {
@@ -25,6 +26,7 @@ export const overlays: Record<string, ComponentType<{ onClose: () => void }>> = 
   search: Search,                 // new
   share: Share,                   // new
   'new-broadcast': NewBroadcast,  // new · Resend email broadcast
+  task: TaskEditor,               // new · add or edit a task
 }
 
 export function OverlayHost() {

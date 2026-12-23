@@ -14,6 +14,7 @@ const rail: { to: string; icon: IconName; label: string; match: string[] }[] = [
   { to: '/clients', icon: 'user', label: 'Clients and leads', match: ['/clients', '/leads'] },
   { to: '/content', icon: 'camera', label: 'Content', match: ['/content'] },
   { to: '/campaigns', icon: 'megaphone', label: 'Campaigns', match: ['/campaigns'] },
+  { to: '/tasks', icon: 'check', label: 'Tasks', match: ['/tasks'] },
 ]
 
 const tabs = [
@@ -23,6 +24,7 @@ const tabs = [
   { to: '/advisors', label: 'Advisors', match: ['/advisors'] },
   { to: '/content', label: 'Content', match: ['/content'] },
   { to: '/campaigns', label: 'Campaigns', match: ['/campaigns'] },
+  { to: '/tasks', label: 'Tasks', match: ['/tasks'] },
 ]
 
 function isActive(path: string, match: string[]) {

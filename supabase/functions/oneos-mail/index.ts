@@ -15,7 +15,7 @@ const ready = () => emailReady() && !!FROM
 const PREFS_FOOTER = `You can change which emails you receive in ONE OS → Settings → Notifications.`
 
 type Kind = 'reply' | 'member_added' | 'approval_requested' | 'approval_decided' | 'test' | 'welcome' | 'signin_code' | 'signin_alert'
-  | 'task_assigned' | 'task_done' | 'reminder_task' | 'reminder_event' | 'reminder_approval'
+  | 'task_assigned' | 'task_done' | 'reminder_task' | 'reminder_event' | 'reminder_approval' | 'invite'
 type Person = { id: string; email: string; name: string; prefs: Record<string, unknown> }
 
 async function log(kind: Kind, workspace: string | null, recipient: string | null, subject: string | null, status: 'sent' | 'skipped' | 'failed', detail?: string, providerId?: string) {
@@ -217,6 +217,24 @@ async function reminders() {
   return json({ tasks, events, approvals: approvalsN })
 }
 
+/* ---------------- Invitations ---------------- */
+async function invite(id: string) {
+  const { data: i } = await admin.from('invites_oneos').select('*').eq('id', id).maybeSingle()
+  if (!i || i.status !== 'pending') return json({ skipped: 'not open' })
+  const ws = NAME[i.workspace] ?? i.workspace
+  const [by] = i.invited_by ? await people([i.invited_by]) : []
+  const greet = i.name ? `Dear ${first(i.name)},` : 'Hello,'
+  const r = await send('invite', i.workspace, i.email, `${by?.name ?? 'Your founder'} invited you to join ${ws} on ONE OS`, {
+    title: `You are invited to join ${ws}`, greeting: greet, workspace: i.workspace,
+    intro: `${by?.name ?? 'The founder'} has invited you to join ${ws} on ONE OS, where the team shares tasks, approvals, calendar and messages.`,
+    rows: [{ label: 'Business', value: ws }, { label: 'Your role', value: i.role }, { label: 'Invited by', value: by?.name ?? '—' }, { label: 'Valid until', value: ist(i.expires_at) }],
+    cta: { label: 'Accept invitation', href: `${APP}/join/${i.token}` },
+    after: 'You will choose your own password and confirm your email with a 6-digit code. If you already have a Jetsetterss studio account, sign in with it instead and the invitation is applied automatically.',
+    footer: 'You are receiving this because someone invited this email address to ONE OS. If you were not expecting it, you can ignore this email.',
+  }, by?.email)
+  return json({ sent: r.ok })
+}
+
 /* ---------------- Account emails ---------------- */
 async function signinCode(emailRaw: string) {
   const email = emailRaw.trim().toLowerCase()
@@ -306,6 +324,7 @@ serve(async (req, body) => {
     case 'task_assigned': return task(String(body.task_id ?? ''), false)
     case 'task_done': return task(String(body.task_id ?? ''), true)
     case 'reminders': return reminders()
+    case 'invite': return invite(String(body.invite_id ?? ''))
     default: return fail('Unknown kind')
   }
 })

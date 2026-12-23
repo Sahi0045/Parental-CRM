@@ -25,6 +25,7 @@ const NotFound = lazy(() => import('./screens/NotFound'))
 import SignUp from './screens/Welcome'
 const Profile = lazy(() => import('./screens/Profile'))
 const GetApp = lazy(() => import('./screens/GetApp'))
+const Tasks = lazy(() => import('./screens/Tasks'))
 const AppHome = lazy(() => import('./app/AppHome'))
 const AppShare = lazy(() => import('./app/AppShare'))
 const AppLeads = lazy(() => import('./app/AppLeads'))
@@ -55,6 +56,7 @@ const router = createBrowserRouter([
       { path: '/clients', element: <Clients /> },                // 10
       { path: '/settings', element: <Settings /> },              // new
       { path: '/profile', element: <Profile /> },                // new · my profile
+      { path: '/tasks', element: <Tasks /> },                    // new · tasks and team tracker
       { path: '*', element: <NotFound /> },
     ],
   },

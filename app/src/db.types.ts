@@ -85,6 +85,7 @@ export type Database = {
           id: string
           is_sample: boolean
           kind: string
+          reminded_at: string | null
           requested_by: string | null
           status: string
           sub: string
@@ -103,6 +104,7 @@ export type Database = {
           id?: string
           is_sample?: boolean
           kind?: string
+          reminded_at?: string | null
           requested_by?: string | null
           status?: string
           sub?: string
@@ -120,6 +122,7 @@ export type Database = {
           id?: string
           is_sample?: boolean
           kind?: string
+          reminded_at?: string | null
           requested_by?: string | null
           status?: string
           sub?: string
@@ -739,6 +742,7 @@ export type Database = {
           note: string | null
           owner_id: string
           people: string[]
+          reminded_at: string | null
           starts_at: string
           title: string
           workspace: string
@@ -754,6 +758,7 @@ export type Database = {
           note?: string | null
           owner_id?: string
           people?: string[]
+          reminded_at?: string | null
           starts_at: string
           title: string
           workspace: string
@@ -768,6 +773,7 @@ export type Database = {
           note?: string | null
           owner_id?: string
           people?: string[]
+          reminded_at?: string | null
           starts_at?: string
           title?: string
           workspace?: string
@@ -1967,6 +1973,133 @@ export type Database = {
           },
         ]
       }
+      tasks: {
+        Row: {
+          assignee_id: string | null
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          due_at: string | null
+          id: string
+          lead_id: string | null
+          notes: string | null
+          priority: string
+          reminded_at: string | null
+          squad_id: string | null
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          due_at?: string | null
+          id?: string
+          lead_id?: string | null
+          notes?: string | null
+          priority?: string
+          reminded_at?: string | null
+          squad_id?: string | null
+          status?: string
+          title: string
+        }
+        Update: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          due_at?: string | null
+          id?: string
+          lead_id?: string | null
+          notes?: string | null
+          priority?: string
+          reminded_at?: string | null
+          squad_id?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tasks_squad_id_fkey"
+            columns: ["squad_id"]
+            isOneToOne: false
+            referencedRelation: "squads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks_oneos: {
+        Row: {
+          assignee_id: string | null
+          created_at: string
+          created_by: string | null
+          detail: string
+          done_at: string | null
+          due_at: string | null
+          id: string
+          is_sample: boolean
+          priority: string
+          reminded_at: string | null
+          status: string
+          title: string
+          workspace: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          detail?: string
+          done_at?: string | null
+          due_at?: string | null
+          id?: string
+          is_sample?: boolean
+          priority?: string
+          reminded_at?: string | null
+          status?: string
+          title: string
+          workspace: string
+        }
+        Update: {
+          assignee_id?: string | null
+          created_at?: string
+          created_by?: string | null
+          detail?: string
+          done_at?: string | null
+          due_at?: string | null
+          id?: string
+          is_sample?: boolean
+          priority?: string
+          reminded_at?: string | null
+          status?: string
+          title?: string
+          workspace?: string
+        }
+        Relationships: []
+      }
       team_invites: {
         Row: {
           created_at: string
@@ -2235,6 +2368,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_id_oneos: { Args: { p_email: string }; Returns: string }
       add_member_oneos: {
         Args: { p_email: string; p_role: string; p_workspace: string }
         Returns: string
@@ -2258,10 +2392,6 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
-      clear_sample_data_oneos: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
       decide_approval_oneos: {
         Args: { p_decision: string; p_id: string; p_note?: string }
         Returns: {
@@ -2275,6 +2405,7 @@ export type Database = {
           id: string
           is_sample: boolean
           kind: string
+          reminded_at: string | null
           requested_by: string | null
           status: string
           sub: string
@@ -2303,6 +2434,10 @@ export type Database = {
         }
         Returns: Json
       }
+      in_workspace_oneos: {
+        Args: { p_user: string; ws: string }
+        Returns: boolean
+      }
       is_founder_oneos: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member_oneos: { Args: { ws: string }; Returns: boolean }
       is_team: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2318,15 +2453,19 @@ export type Database = {
           workspace: string
         }[]
       }
-      load_sample_data_oneos: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
       remove_member_oneos: {
         Args: { p_user: string; p_workspace: string }
         Returns: undefined
       }
       setup_open_oneos: { Args: Record<PropertyKey, never>; Returns: boolean }
+      workspace_people_oneos: {
+        Args: { ws: string }
+        Returns: {
+          name: string
+          role: string
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

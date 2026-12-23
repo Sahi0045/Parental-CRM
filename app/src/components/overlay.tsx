@@ -18,7 +18,7 @@ export function useOverlay() {
   const close = useCallback(() => {
     setParams((p) => {
       const n = new URLSearchParams(p)
-      n.delete('modal'); n.delete('advisor'); n.delete('b')
+      n.delete('modal'); for (const k of ['advisor', 'b', 't', 'lead', 'squad', 'assignee']) n.delete(k)
       return n
     })
   }, [setParams])
