@@ -7,9 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "android:sync": "npm run build && cap sync android",
+    "android:sync": "npm run build && node -e \"require('fs').rmSync('dist/downloads',{recursive:true,force:true})\" && cap sync android",
     "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
-    "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk"
+    "android:install": "adb install -r android/app/build/outputs/apk/debug/app-debug.apk",
+    "release:apk": "npm run android:apk && cp android/app/build/outputs/apk/debug/app-debug.apk public/downloads/ONE-OS.apk && cp public/downloads/ONE-OS.apk ../ONE-OS.apk"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",
