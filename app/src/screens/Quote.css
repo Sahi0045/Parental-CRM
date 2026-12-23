@@ -76,3 +76,6 @@
   .q-total .row.between { flex-direction: column; }
   .q-split { grid-template-columns: 1fr 1fr; }
 }
+
+.q-addon-form { display: grid; grid-template-columns: minmax(0, 1fr) 110px 130px auto; gap: 8px; align-items: center; margin-top: 8px; }
+@media (max-width: 640px) { .q-addon-form { grid-template-columns: 1fr 1fr; } .q-addon-form > :first-child { grid-column: 1 / -1; } }

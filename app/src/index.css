@@ -280,3 +280,5 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .auth-splash .avatar { animation: splash-pulse 1.2s ease-in-out infinite; }
 @keyframes splash-pulse { 50% { opacity: .55; transform: scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .auth-splash .avatar { animation: none; } }
+
+.screen-loading { min-height: 50vh; }

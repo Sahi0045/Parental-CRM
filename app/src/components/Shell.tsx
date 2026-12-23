@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { Suspense, useEffect, useRef } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
 import { Avatar, Chip, cx } from './ui'
@@ -99,7 +99,10 @@ export function Shell() {
     <div className="shell">
       <Rail />
       <main className="main">
-        <Outlet />
+        {/* the rail stays put while the next screen's code arrives */}
+        <Suspense fallback={<div className="screen-loading" role="status" aria-label="Loading" />}>
+          <Outlet />
+        </Suspense>
       </main>
       <OverlayHost />
     </div>

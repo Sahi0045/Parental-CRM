@@ -434,15 +434,16 @@ verify_jwt = false
 [functions.daily-summary]
 verify_jwt = false
 
-# Called from the app by signed-in team members.
+# Called from the app by signed-in team members. The gateway's JWT check doesn't accept this project's
+# asymmetric signing keys, so each function checks the caller itself (admin.auth.getUser + profile role).
 [functions.team-invite]
-verify_jwt = true
+verify_jwt = false
 
 [functions.broadcast]
-verify_jwt = true
+verify_jwt = false
 
 [functions.email-status]
-verify_jwt = true
+verify_jwt = false
 
 # ONE OS (unified CRM) mail function, deployed from the unified-crm repo; listed here so a full deploy keeps its setting.
 [functions.oneos-mail]

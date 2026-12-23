@@ -1,39 +1,41 @@
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { ToastProvider, useToast } from './components/overlay'
 import { StoreProvider, useStore } from './store'
-import { AuthProvider, RequireAuth } from './auth'
+import { AuthProvider, AuthSplash, RequireAuth } from './auth'
 import { OverlayHost } from './overlays/registry'
-import Today from './screens/Today'
-import Squads from './screens/Squads'
-import SquadDetail from './screens/SquadDetail'
-import Advisors from './screens/Advisors'
-import Content from './screens/Content'
-import Leads from './screens/Leads'
-import LeadDetail from './screens/LeadDetail'
-import Campaigns from './screens/Campaigns'
-import AdvisorProfile from './screens/AdvisorProfile'
-import Clients from './screens/Clients'
-import BecomeAdvisor from './screens/BecomeAdvisor'
+const Today = lazy(() => import('./screens/Today'))
+const Squads = lazy(() => import('./screens/Squads'))
+const SquadDetail = lazy(() => import('./screens/SquadDetail'))
+const Advisors = lazy(() => import('./screens/Advisors'))
+const Content = lazy(() => import('./screens/Content'))
+const Leads = lazy(() => import('./screens/Leads'))
+const LeadDetail = lazy(() => import('./screens/LeadDetail'))
+const Campaigns = lazy(() => import('./screens/Campaigns'))
+const AdvisorProfile = lazy(() => import('./screens/AdvisorProfile'))
+const Clients = lazy(() => import('./screens/Clients'))
+const BecomeAdvisor = lazy(() => import('./screens/BecomeAdvisor'))
 import SignIn from './screens/SignIn'
-import Quote from './screens/Quote'
-import TripReview from './screens/TripReview'
-import PublicSquad from './screens/PublicSquad'
-import Settings from './screens/Settings'
-import NotFound from './screens/NotFound'
+const Quote = lazy(() => import('./screens/Quote'))
+const TripReview = lazy(() => import('./screens/TripReview'))
+const PublicSquad = lazy(() => import('./screens/PublicSquad'))
+const Settings = lazy(() => import('./screens/Settings'))
+const NotFound = lazy(() => import('./screens/NotFound'))
 import SignUp from './screens/Welcome'
-import Profile from './screens/Profile'
-import GetApp from './screens/GetApp'
-import AppHome from './app/AppHome'
-import AppShare from './app/AppShare'
-import AppLeads from './app/AppLeads'
-import AppMe from './app/AppMe'
-import AppMeEdit from './app/AppMeEdit'
+const Profile = lazy(() => import('./screens/Profile'))
+const GetApp = lazy(() => import('./screens/GetApp'))
+const AppHome = lazy(() => import('./app/AppHome'))
+const AppShare = lazy(() => import('./app/AppShare'))
+const AppLeads = lazy(() => import('./app/AppLeads'))
+const AppMe = lazy(() => import('./app/AppMe'))
+const AppMeEdit = lazy(() => import('./app/AppMeEdit'))
 
 function Bare({ children }: { children: React.ReactNode }) {
-  return <>{children}<OverlayHost /></>
+  return <><Suspense fallback={<AuthSplash />}>{children}</Suspense><OverlayHost /></>
 }
+/* Screens load on demand (one small file each); this shows while one arrives. */
+const S = ({ children }: { children: React.ReactNode }) => <Suspense fallback={<AuthSplash />}>{children}</Suspense>
 
 const router = createBrowserRouter([
   {
@@ -60,13 +62,13 @@ const router = createBrowserRouter([
   { path: '/sign-in', element: <SignIn /> },                                // new (public)
   { path: '/sign-up', element: <SignUp /> },                                // new · create an account
   { path: '/welcome', element: <Navigate to="/sign-up" replace /> },
-  { path: '/get-app', element: <GetApp /> },                                // public · Android app download
+  { path: '/get-app', element: <S><GetApp /></S> },                                // public · Android app download
   { path: '/s/:slug', element: <Bare><PublicSquad /></Bare> },             // new (public)
-  { path: '/app', element: <RequireAuth role="advisor"><AppHome /></RequireAuth> },                                   // 14
-  { path: '/app/share', element: <RequireAuth role="advisor"><AppShare /></RequireAuth> },                            // 15
-  { path: '/app/leads', element: <RequireAuth role="advisor"><AppLeads /></RequireAuth> },                            // new
-  { path: '/app/me', element: <RequireAuth role="advisor"><AppMe /></RequireAuth> },                                   // new
-  { path: '/app/me/edit', element: <RequireAuth role="advisor"><AppMeEdit /></RequireAuth> },                         // new · edit profile
+  { path: '/app', element: <RequireAuth role="advisor"><S><AppHome /></S></RequireAuth> },                                   // 14
+  { path: '/app/share', element: <RequireAuth role="advisor"><S><AppShare /></S></RequireAuth> },                            // 15
+  { path: '/app/leads', element: <RequireAuth role="advisor"><S><AppLeads /></S></RequireAuth> },                            // new
+  { path: '/app/me', element: <RequireAuth role="advisor"><S><AppMe /></S></RequireAuth> },                                   // new
+  { path: '/app/me/edit', element: <RequireAuth role="advisor"><S><AppMeEdit /></S></RequireAuth> },                         // new · edit profile
 ])
 
 /* A save that Supabase rejected (offline, no permission…) shows as a toast; the store has already reloaded. */
@@ -77,12 +79,24 @@ function StoreErrors() {
   return null
 }
 
+/* Once someone is signed in, fetch their home screen's code in the background so it opens instantly. */
+function PrefetchHome() {
+  const { state } = useStore()
+  useEffect(() => {
+    if (!state.loaded) return
+    const t = setTimeout(() => { import('./screens/Today'); import('./screens/Leads'); import('./app/AppHome'); import('./app/AppLeads') }, 1200)
+    return () => clearTimeout(t)
+  }, [state.loaded])
+  return null
+}
+
 export default function App() {
   return (
     <AuthProvider>
       <StoreProvider>
         <ToastProvider>
           <StoreErrors />
+          <PrefetchHome />
           <RouterProvider router={router} />
         </ToastProvider>
       </StoreProvider>

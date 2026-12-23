@@ -29,11 +29,8 @@ function balanceDate(dates: string, days: number) {
   return isoDay(new Date(today.getTime() + days * 86400000))
 }
 
-const addOns = [
-  { id: 'bonfire', label: 'Bonfire night', price: 4000, per: 'group' as const },
-  { id: 'hotel', label: 'Extra hotel night', price: 1800, per: 'person' as const },
-  { id: 'kufri', label: 'Kufri snow point', price: 650, per: 'person' as const },
-]
+/* Add-ons are typed in per quote (e.g. a bonfire night or an extra hotel night) with your own price. */
+type AddOn = { id: string; label: string; price: number; per: 'group' | 'person' }
 
 const fmtDate = (iso: string) => {
   if (!iso) return 'to be confirmed'
@@ -74,14 +71,23 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
   const [seats, setSeats] = useState(lead.quote?.seats ?? lead.seats)
   const [orgFree, setOrgFree] = useState(true)
   const [price, setPrice] = useState(lead.quote?.pricePerPerson ?? trip.price ?? 0)
-  const [extras, setExtras] = useState<Set<string>>(new Set())
+  const [addOns, setAddOns] = useState<AddOn[]>([])
+  const [aoLabel, setAoLabel] = useState('')
+  const [aoPrice, setAoPrice] = useState('')
+  const [aoPer, setAoPer] = useState<AddOn['per']>('person')
   const [deposit, setDeposit] = useState(() => depositOf(state))
   const [balanceDue, setBalanceDue] = useState(() => balanceDate(trip.dates || lead.dates || '', balanceDaysOf(state)))
 
   const paid = Math.max(orgFree ? seats - 1 : seats, 0)
-  const lines = useMemo(() => addOns.filter((a) => extras.has(a.id)).map((a) => ({
+  const lines = useMemo(() => addOns.map((a) => ({
     ...a, total: a.per === 'group' ? a.price : a.price * seats,
-  })), [extras, seats])
+  })), [addOns, seats])
+  const addAddOn = () => {
+    const label = aoLabel.trim(), p = Math.round(Number(aoPrice.replace(/[^\d.]/g, '')))
+    if (!label || !(p > 0)) return
+    setAddOns((a) => [...a, { id: crypto.randomUUID(), label, price: p, per: aoPer }])
+    setAoLabel(''); setAoPrice('')
+  }
   const base = paid * price
   const addTotal = lines.reduce((s, l) => s + l.total, 0)
   const total = base + addTotal
@@ -90,11 +96,6 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
   // The squad's public page, where the group can see the trip and hold seats
   const link = trip.slug ? `${window.location.origin}/s/${trip.slug}` : ''
 
-  const toggleExtra = (x: string) => setExtras((p) => {
-    const n = new Set(p)
-    if (n.has(x)) n.delete(x); else n.add(x)
-    return n
-  })
 
   const pickTrip = (v: string) => {
     setTripId(v)
@@ -181,13 +182,26 @@ function QuoteBuilder({ lead }: { lead: StoredLead }) {
 
             <div className="field">
               <span className="field-label">Add-ons</span>
-              <div className="row wrap" style={{ gap: 8 }}>
-                {addOns.map((a) => (
-                  <button key={a.id} type="button" aria-pressed={extras.has(a.id)} className={cx('chip', extras.has(a.id) ? 'active' : 'soft')} onClick={() => toggleExtra(a.id)}>
-                    {extras.has(a.id) && <Icon name="check" size={16} />}
-                    {a.label} · {inr(a.price)}{a.per === 'person' ? '/person' : ''}
-                  </button>
-                ))}
+              {addOns.length > 0 && (
+                <div className="row wrap" style={{ gap: 8 }}>
+                  {addOns.map((a) => (
+                    <button key={a.id} type="button" className="chip active" title="Remove this add-on" aria-label={`Remove ${a.label}`}
+                      onClick={() => setAddOns((x) => x.filter((y) => y.id !== a.id))}>
+                      {a.label} · {inr(a.price)}{a.per === 'person' ? '/person' : ''}<Icon name="close" size={14} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="q-addon-form">
+                <input className="input" value={aoLabel} onChange={(e) => setAoLabel(e.target.value)} placeholder="Add-on, e.g. Bonfire night" aria-label="Add-on name"
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addAddOn() } }} />
+                <input className="input num" value={aoPrice} inputMode="numeric" onChange={(e) => setAoPrice(e.target.value)} placeholder="₹ price" aria-label="Add-on price in rupees"
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addAddOn() } }} />
+                <select className="input" value={aoPer} onChange={(e) => setAoPer(e.target.value as AddOn['per'])} aria-label="Priced per">
+                  <option value="person">per person</option>
+                  <option value="group">per group</option>
+                </select>
+                <Chip size="sm" variant="soft" icon="plus" onClick={addAddOn} disabled={!aoLabel.trim() || !aoPrice.trim()}>Add</Chip>
               </div>
             </div>
 

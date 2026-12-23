@@ -1,16 +1,16 @@
-import type { ComponentType } from 'react'
+import { lazy, Suspense, type ComponentType } from 'react'
 import { useOverlay } from '../components/overlay'
-import NewLead from './NewLead'
-import Notifications from './Notifications'
-import NewSquad from './NewSquad'
-import InviteAdvisor from './InviteAdvisor'
-import PlanPost from './PlanPost'
-import NewCampaign from './NewCampaign'
-import CollectDeposits from './CollectDeposits'
-import AddClient from './AddClient'
-import Search from './Search'
-import Share from './Share'
-import NewBroadcast from './NewBroadcast'
+const NewLead = lazy(() => import('./NewLead'))
+const Notifications = lazy(() => import('./Notifications'))
+const NewSquad = lazy(() => import('./NewSquad'))
+const InviteAdvisor = lazy(() => import('./InviteAdvisor'))
+const PlanPost = lazy(() => import('./PlanPost'))
+const NewCampaign = lazy(() => import('./NewCampaign'))
+const CollectDeposits = lazy(() => import('./CollectDeposits'))
+const AddClient = lazy(() => import('./AddClient'))
+const Search = lazy(() => import('./Search'))
+const Share = lazy(() => import('./Share'))
+const NewBroadcast = lazy(() => import('./NewBroadcast'))
 
 // ?modal=<key> opens the overlay. Every overlay gets onClose.
 export const overlays: Record<string, ComponentType<{ onClose: () => void }>> = {
@@ -30,5 +30,5 @@ export const overlays: Record<string, ComponentType<{ onClose: () => void }>> = 
 export function OverlayHost() {
   const { current, close } = useOverlay()
   const C = current ? overlays[current] : undefined
-  return C ? <C onClose={close} /> : null
+  return C ? <Suspense fallback={null}><C onClose={close} /></Suspense> : null
 }
