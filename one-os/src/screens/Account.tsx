@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Sheet, Toggle } from '../components/ui'
-import { useRelease } from '../lib/release'
+import { appVersionLabel, useRelease } from '../lib/release'
 import { WORKSPACES, toneVars, type Tone } from '../data/workspaces'
 import { useStore, type Theme } from '../store'
 import { useApprovals } from './Work'
@@ -133,7 +133,7 @@ export function Profile() {
         <Group title="Support">
           <SRow icon="help" tone="info" label="Help centre" onClick={() => toast('Help centre — coming soon')} />
           <SRow icon="lock" tone="personal" label="Privacy" sub="Personal workspace is never shared" onClick={() => toast('Privacy policy — coming soon')} />
-          <SRow icon="info" label="About ONE OS" value="3.0 · demo" />
+          <SRow icon="info" label="About ONE OS" value={appVersionLabel().replace('ONE OS ', '')} />
         </Group>
         <Group>
           <SRow icon="logout" label="Sign out" danger onClick={() => setOut(true)} />
@@ -386,7 +386,7 @@ export function Settings() {
       ] : []),
     ] }] : []),
     { id: 'about', title: 'About', icon: 'info', tone: 'hq', items: [
-      { key: 'version', el: <SRow icon="info" label="Version" value="ONE OS 3.0 · demo" /> },
+      { key: 'version', el: <SRow icon="info" label="Version" value={appVersionLabel()} /> },
       { key: 'data mode', el: <SRow icon="file" label="Data" value={live ? 'Your Supabase project' : 'Demo on this device'} /> },
       ...(!live ? [{ key: 'reset demo data clear', el: <SRow icon="history" tone="warning" label="Reset demo data" sub="Clears your edits on this device" onClick={() => setReset(true)} /> }] : []),
     ] },

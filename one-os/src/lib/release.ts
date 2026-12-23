@@ -51,3 +51,6 @@ export const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { 
 const DISMISS = 'one.update.dismissed'
 export const dismissedVersion = () => { try { return localStorage.getItem(DISMISS) } catch { return null } }
 export const dismissVersion = (v: string) => { try { localStorage.setItem(DISMISS, v) } catch { /* ignore */ } }
+
+/** "ONE OS 1.2.0 · Android" / "ONE OS 1.2.0 · web". */
+export const appVersionLabel = () => `ONE OS ${__APP_VERSION__} · ${Capacitor.isNativePlatform() ? 'Android' : 'web'}`
