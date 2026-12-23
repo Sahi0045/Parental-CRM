@@ -4,6 +4,7 @@ import { Badge, Card, CardHead, GTile, Hero, Progress, Row, Tile } from '../comp
 import { tap } from '../native'
 import { Group, SRow } from './Account'
 import { TodayEvents } from './Calendar'
+import { useKpis } from './SpecScreen'
 import { BUSINESSES, WORKSPACES, toneVars } from '../data/workspaces'
 import { useStore } from '../store'
 import { useApprovals } from './Work'
@@ -31,6 +32,7 @@ function QuickActions({ pending }: { pending: number }) {
 const MIX: [string, 'nivixpe' | 'jetsetterss' | 'vimex' | 'dine', number, string][] = [['NivixPe', 'nivixpe', 30, '₹3.4Cr'], ['Jetsetterss', 'jetsetterss', 25, '₹2.9Cr'], ['Vimex', 'vimex', 20, '₹2.3Cr'], ['Dine Space', 'dine', 25, '₹2.8Cr']]
 
 function Spotlight({ name, pending }: { name: string; pending: number }) {
+  const { live } = useStore()
   const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <section className="spotlight" aria-label="Group summary">
@@ -38,7 +40,7 @@ function Spotlight({ name, pending }: { name: string; pending: number }) {
         <div><h1 className="sp-hello">{greeting()}, {name}</h1><span className="sp-date">{date}</span></div>
         <Link to="/analytics" className="sp-link" aria-label="Open analytics"><Icon name="arrow" size={20} /></Link>
       </div>
-      <span className="t-micro sp-label">Group revenue · December</span>
+      <span className="t-micro sp-label">Group revenue · December{live && <span className="sample-tag">Sample</span>}</span>
       <div className="sp-big"><span className="num">₹11.4Cr</span><span className="sp-delta"><Icon name="trend" size={16} stroke={2} />16% vs Nov</span></div>
       <div className="sp-bar" role="img" aria-label={MIX.map(m => `${m[0]} ${m[3]}`).join(', ')}>{MIX.map(m => <i key={m[1]} style={{ ...toneVars(m[1]), flex: m[2] }} />)}</div>
       <div className="sp-legend">{MIX.map(m => <span key={m[1]} style={toneVars(m[1])}><i />{m[0]} <b className="num">{m[3]}</b></span>)}</div>
@@ -52,23 +54,25 @@ function Spotlight({ name, pending }: { name: string; pending: number }) {
 
 export function BizCard({ id }: { id: string }) {
   const w = WORKSPACES.find(x => x.id === id)!
+  const { roleIn } = useStore()
+  const kpis = useKpis(w.home, w.id, BIZ_KPI[id].map(([l, v]) => [l, v] as [string, string]))?.slice(0, 2)
   return (
     <Link to={w.home} className="card bizcard" style={toneVars(w.id)} onClick={() => tap()}>
-      <div className="card-head"><span className="bz-mark">{w.short}</span><span className="txt"><span className="t-title">{w.name}</span><span className="t-cap">{w.role}</span></span><span className="bz-go" aria-hidden><Icon name="arrow" size={20} /></span></div>
-      <div className="bz-kpis">{BIZ_KPI[id].map(([l, v]) => <div key={l}><div className="bz-v num">{v}</div><div className="t-cap">{l}</div></div>)}</div>
+      <div className="card-head"><span className="bz-mark">{w.short}</span><span className="txt"><span className="t-title">{w.name}</span><span className="t-cap">{roleIn(w.id) ?? w.role}</span></span><span className="bz-go" aria-hidden><Icon name="arrow" size={20} /></span></div>
+      <div className="bz-kpis">{!kpis && <span className="t-cap muted">No key numbers yet</span>}{kpis?.map(([l, v]) => <div key={l}><div className="bz-v num">{v}</div><div className="t-cap">{l}</div></div>)}</div>
     </Link>
   )
 }
 
 export function Hq() {
-  const { profile } = useStore()
+  const { profile, live, canSee } = useStore()
   const { pending } = useApprovals()
   return (
     <>
       <Spotlight name={profile.name} pending={pending.length} />
       <div className="phone-only"><QuickActions pending={pending.length} /></div>
       <div className="section-h"><h2 className="t-title">Your businesses</h2><Link to="/businesses" className="t-strong muted">See all</Link></div>
-      <div className="biz4">{BUSINESSES.map(b => <BizCard key={b.id} id={b.id} />)}</div>
+      <div className="biz4">{BUSINESSES.filter(b => canSee(b.id)).map(b => <BizCard key={b.id} id={b.id} />)}</div>
       <div className="bh-grid">
         <div className="bh-col">
           <Group title={`Needs you · ${pending.length}`}>
@@ -83,7 +87,7 @@ export function Hq() {
         </div>
         <div className="bh-col">
           <Card kind="deep">
-            <span className="t-micro" style={{ opacity: .8 }}>ONE AI briefing</span>
+            <span className="t-micro" style={{ opacity: .8 }}>ONE AI briefing{live && <span className="sample-tag">Sample</span>}</span>
             <h2 className="t-title">Three things need you today</h2>
             <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <li>Aurora’s term sheet v3 — counsel’s redlines are in. Decide on the 1× preference.</li>
@@ -93,10 +97,10 @@ export function Hq() {
             <div><Link className="chip soft" to="/ai">Ask a follow-up</Link></div>
           </Card>
           <Group title="Shortcuts">
-            <SRow icon="inbox" tone="jetsetterss" label="Inbox" value="2 unread" to="/inbox" />
-            <SRow icon="zap" tone="vimex" label="Flow automations" value="3 running" to="/flow" />
-            <SRow icon="users" tone="nivixpe" label="CRM" value="146 deals" to="/crm" />
-            <SRow icon="rupee" tone="good" label="Group finance" value="₹86Cr cash" to="/finance" />
+            <SRow icon="inbox" tone="jetsetterss" label="Inbox" value={live ? undefined : "2 unread"} to="/inbox" />
+            <SRow icon="zap" tone="vimex" label="Flow automations" value={live ? undefined : "3 running"} to="/flow" />
+            <SRow icon="users" tone="nivixpe" label="CRM" value={live ? undefined : "146 deals"} to="/crm" />
+            <SRow icon="rupee" tone="good" label="Group finance" value={live ? undefined : "₹86Cr cash"} to="/finance" />
             <SRow icon="user" tone="personal" label="Personal" sub="Goals, journal, travel" to="/me" />
           </Group>
         </div>
@@ -106,10 +110,11 @@ export function Hq() {
 }
 
 export function Businesses() {
+  const { canSee } = useStore()
   return (
     <>
       <Hero title="Businesses" sub="Switch workspace. Each opens with your role there." />
-      <div className="biz4 list">{BUSINESSES.map(b => <BizCard key={b.id} id={b.id} />)}</div>
+      <div className="biz4 list">{BUSINESSES.filter(b => canSee(b.id)).map(b => <BizCard key={b.id} id={b.id} />)}</div>
       <Group title="Also yours">
         <SRow icon="grid" tone="hq" label="HQ" sub="All four businesses at a glance" to="/hq" />
         <SRow icon="user" tone="personal" label="Personal" sub="Only you can see this" to="/me" />

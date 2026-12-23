@@ -3,3 +3,6 @@ dist
 .vercel
 android/app/build
 android/build
+
+# local env overrides (never commit)
+.env*.local

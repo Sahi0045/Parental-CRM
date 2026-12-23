@@ -7,6 +7,8 @@ import { useStore, type Theme } from '../store'
 import { useApprovals } from './Work'
 import { deviceName } from './Auth'
 import { tap } from '../native'
+import { supabase, fire, errText } from '../lib/supabase'
+import { invalidateAll } from '../lib/live'
 
 /* =========================================================
    Grouped list building blocks
@@ -147,7 +149,7 @@ export function ProfileEdit() {
   const [p, setP] = useState(profile)
   const [err, setErr] = useState('')
   const dirty = JSON.stringify(p) !== JSON.stringify(profile)
-  const save = () => { if (!p.name.trim()) { setErr('Name can’t be empty.'); return } setProfile({ ...p, name: p.name.trim() }); tap('success'); toast('Profile saved'); nav('/profile') }
+  const save = async () => { if (!p.name.trim()) { setErr('Name can’t be empty.'); return } const e = await setProfile({ ...p, name: p.name.trim() }); if (e) { setErr(e); return } tap('success'); toast('Profile saved'); nav('/profile') }
   const field = (k: keyof typeof p, label: string, opts: { type?: string; multi?: boolean; hint?: string } = {}) => (
     <label className="sg-field">
       <span className="sg-sub">{label}</span>
@@ -160,7 +162,7 @@ export function ProfileEdit() {
   return (
     <div className="pg-narrow">
       <PageHead title="Edit profile" back="/profile" />
-      <form onSubmit={e => { e.preventDefault(); save() }} className="pg-form">
+      <form onSubmit={e => { e.preventDefault(); void save() }} className="pg-form">
         <div className="pf-av pf-av-lg" style={toneVars('personal')}><span>{(p.name || '?')[0]}</span>
           <button type="button" className="pf-cam" aria-label="Change photo" onClick={() => toast('Photo picker — demo')}><Icon name="camera" size={16} weight="fill" /></button></div>
         <Group title="About you">{field('name', 'Name')}{field('title', 'Title')}{field('bio', 'About', { multi: true, hint: 'Shown to people in your workspaces.' })}</Group>
@@ -205,15 +207,15 @@ export function ProfileSecurity() {
 }
 
 export function ProfileWorkspaces() {
-  const { toast } = useStore()
+  const { toast, live, session, canSee } = useStore()
   const [home, setHome] = useState(localStorage.getItem('one.home') || '/hq')
   return (
     <div className="pg-narrow">
       <PageHead title="Workspaces" sub="Your role in each, and where the app opens" back="/profile" />
       <Group title="Start page" foot="ONE OS opens here after you sign in.">
-        {WORKSPACES.map(w => (
+        {WORKSPACES.filter(w => canSee(w.id)).map(w => (
           <SRow key={w.id} icon={w.icon} tone={w.id} label={w.name} sub={w.role} check={home === w.home}
-            onClick={() => { setHome(w.home); localStorage.setItem('one.home', w.home); toast(`${w.name} is now your start page`) }} />
+            onClick={() => { setHome(w.home); localStorage.setItem('one.home', w.home); if (live && session?.userId) fire(supabase.from('profiles_oneos').update({ home_path: w.home }).eq('id', session.userId)); toast(`${w.name} is now your start page`) }} />
         ))}
       </Group>
       <Group title="Alerts by workspace">
@@ -274,7 +276,8 @@ export function Connect() {
    ========================================================= */
 type Item = { key: string; el: ReactNode }
 export function Settings() {
-  const { theme, setTheme, signOut, toast } = useStore()
+  const { theme, setTheme, signOut, toast, live, isFounder, session } = useStore()
+  const [sampleAct, setSampleAct] = useState<'load' | 'clear' | null>(null)
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [out, setOut] = useState(false)
@@ -306,10 +309,18 @@ export function Settings() {
       { key: 'connected apps', el: <SRow icon="link" tone="info" label="Connected apps" to="/profile/connections" /> },
       { key: 'admin roles audit', el: <SRow icon="lock" tone="nivixpe" label="Roles and audit log" sub="Founder only" to="/admin/security" /> },
     ] },
+    ...(live ? [{ id: 'data', title: 'Data and access', icon: 'folder', tone: 'vimex' as Tone, foot: 'Sample rows are marked and only the founder can add or remove them.', items: [
+      { key: 'account signed in live', el: <SRow icon="user" tone="good" label="Signed in" sub={session?.email} value={<span className="mode-pill" style={toneVars('good')}><i />Live</span>} /> },
+      ...(isFounder ? [
+        { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="People and access" sub="Who can open which business" to="/settings/people" /> },
+        { key: 'load sample data', el: <SRow icon="folder" tone="info" label="Load sample data" sub="Fill every screen with illustrative rows" onClick={() => setSampleAct('load')} /> },
+        { key: 'remove sample data', el: <SRow icon="trash" tone="warning" label="Remove sample data" sub="Keeps everything you added yourself" onClick={() => setSampleAct('clear')} /> },
+      ] : []),
+    ] }] : []),
     { id: 'about', title: 'About', icon: 'info', tone: 'hq', items: [
       { key: 'version', el: <SRow icon="info" label="Version" value="ONE OS 3.0 · demo" /> },
-      { key: 'data sample', el: <SRow icon="file" label="Data" value="Illustrative sample" /> },
-      { key: 'reset demo data clear', el: <SRow icon="history" tone="warning" label="Reset demo data" sub="Clears your edits on this device" onClick={() => setReset(true)} /> },
+      { key: 'data mode', el: <SRow icon="file" label="Data" value={live ? 'Your Supabase project' : 'Demo on this device'} /> },
+      ...(!live ? [{ key: 'reset demo data clear', el: <SRow icon="history" tone="warning" label="Reset demo data" sub="Clears your edits on this device" onClick={() => setReset(true)} /> }] : []),
     ] },
   ]
   const ql = q.trim().toLowerCase()
@@ -346,6 +357,14 @@ export function Settings() {
         {!ql && <Group><SRow icon="logout" label="Sign out" danger onClick={() => setOut(true)} /></Group>}
       </div>
       {out && <Confirm title="Sign out?" body="You’ll be signed out of every workspace on this device. Queued approvals are kept." cta="Sign out" danger onClose={() => setOut(false)} onYes={() => { signOut(); nav('/signed-out') }} />}
+      {sampleAct && <Confirm title={sampleAct === 'load' ? 'Load sample data?' : 'Remove sample data?'}
+        body={sampleAct === 'load' ? 'Adds illustrative rows to every business, flagged as samples. Anyone with access to a business will see them.' : 'Deletes every sample row. Records you or your team added stay.'}
+        cta={sampleAct === 'load' ? 'Load' : 'Remove'} danger={sampleAct === 'clear'} onClose={() => setSampleAct(null)}
+        onYes={async () => {
+          const { error } = await supabase.rpc(sampleAct === 'load' ? 'load_sample_data_oneos' : 'clear_sample_data_oneos')
+          setSampleAct(null)
+          if (error) toast(errText(error)); else { invalidateAll(); toast(sampleAct === 'load' ? 'Sample data loaded' : 'Sample data removed') }
+        }} />}
       {reset && <Confirm title="Reset demo data?" body="This clears your profile edits, start page, chat history and added events on this device. You stay signed in." cta="Reset" danger onClose={() => setReset(false)}
         onYes={() => { try { ['one.profile', 'one.home'].forEach(k => localStorage.removeItem(k)); sessionStorage.clear() } catch { /* ignore */ } location.reload() }} />}
     </div>

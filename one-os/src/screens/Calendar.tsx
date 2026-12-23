@@ -5,6 +5,8 @@ import { Badge, Card, Chip, Hero, Sheet } from '../components/ui'
 import { ws, toneVars, type WsId } from '../data/workspaces'
 import { useStore } from '../store'
 import { tap } from '../native'
+import { supabase, errText } from '../lib/supabase'
+import { useLive, invalidate } from '../lib/live'
 
 /* ---------- Data (illustrative) ---------- */
 interface Ev { id: string; day: number; start: string; mins: number; title: string; ws: WsId; where: string; people: string[]; note?: string; call?: boolean }
@@ -30,6 +32,22 @@ const SEED: Ev[] = [
   { id: 'e19', day: -1, start: '15:00', mins: 60, title: 'Coupon leak review', ws: 'jetsetterss', where: 'Google Meet', people: ['Growth team'], call: true },
   { id: 'e20', day: -2, start: '11:00', mins: 45, title: 'Merchant pilot — UrbanKart', ws: 'nivixpe', where: 'Bengaluru', people: ['Sales'] },
 ]
+/* ---------- Live (Supabase) mapping: times are shown in India time ---------- */
+const istParts = (iso: string) => { const p = new Date(iso).toLocaleString('en-CA', { timeZone: 'Asia/Kolkata', hour12: false }); const [d, t] = p.split(', '); return { d, t: t.slice(0, 5).replace(/^24/, '00') } }
+const todayIst = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+const dayDiff = (a: string, b: string) => Math.round((Date.parse(a + 'T00:00:00Z') - Date.parse(b + 'T00:00:00Z')) / 86400000)
+type EvRow = { id: string; workspace: WsId; title: string; starts_at: string; minutes: number; location: string; people: string[]; note: string | null; is_call: boolean }
+function toEv(r: EvRow): Ev { const { d, t } = istParts(r.starts_at); return { id: r.id, day: dayDiff(d, todayIst()), start: t, mins: r.minutes, title: r.title, ws: r.workspace, where: r.location || 'No location', people: r.people ?? [], note: r.note ?? undefined, call: r.is_call } }
+function toStartsAt(day: number, start: string) { const base = new Date(Date.parse(todayIst() + 'T00:00:00Z') + day * 86400000).toISOString().slice(0, 10); return `${base}T${start}:00+05:30` }
+function useEvents() {
+  const { live } = useStore()
+  const q = useLive('events', () => {
+    const from = toStartsAt(-21, '00:00'), to = toStartsAt(120, '23:59')
+    return supabase.from('events_oneos').select('*').gte('starts_at', from).lte('starts_at', to).order('starts_at')
+  }, { tables: ['events_oneos'], enabled: live, realtime: true })
+  return { live, rows: (q.rows as EvRow[]).map(toEv), loaded: q.loaded, error: q.error }
+}
+
 const FILTERS: (WsId | 'all')[] = ['all', 'nivixpe', 'jetsetterss', 'vimex', 'dine', 'personal', 'hq']
 
 /* ---------- Date helpers ---------- */
@@ -46,14 +64,30 @@ const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 export function Calendar() {
   const today = startOfDay(new Date())
   const { toast } = useStore()
-  const [events, setEvents] = useState<Ev[]>(() => { try { const s = sessionStorage.getItem('one.events'); return s ? JSON.parse(s) : SEED } catch { return SEED } })
+  const [local, setEvents] = useState<Ev[]>(() => { try { const s = sessionStorage.getItem('one.events'); return s ? JSON.parse(s) : SEED } catch { return SEED } })
+  const liveEv = useEvents()
+  const { canSee } = useStore()
+  const events = liveEv.live ? liveEv.rows : local
   const [sel, setSel] = useState(today)
   const [filter, setFilter] = useState<WsId | 'all'>('all')
   const [open, setOpen] = useState<Ev | null>(null)
   const [adding, setAdding] = useState(false)
   const [now, setNow] = useState(new Date())
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t) }, [])
-  useEffect(() => { try { sessionStorage.setItem('one.events', JSON.stringify(events)) } catch { /* ignore */ } }, [events])
+  useEffect(() => { if (!liveEv.live) try { sessionStorage.setItem('one.events', JSON.stringify(local)) } catch { /* ignore */ } }, [local, liveEv.live])
+  const removeEv = async (e: Ev) => {
+    if (liveEv.live) { const { error } = await supabase.from('events_oneos').delete().eq('id', e.id); if (error) { toast(errText(error)); return } invalidate('events_oneos') }
+    else setEvents(es => es.filter(x => x.id !== e.id))
+    setOpen(null); toast('Event removed')
+  }
+  const addEv = async (e: Ev) => {
+    if (liveEv.live) {
+      const { error } = await supabase.from('events_oneos').insert({ workspace: e.ws, title: e.title, starts_at: toStartsAt(e.day, e.start), minutes: e.mins, location: e.where === 'No location' ? '' : e.where })
+      if (error) { toast(errText(error)); return }
+      invalidate('events_oneos')
+    } else setEvents(es => [...es, e])
+    setAdding(false); setSel(addDays(today, e.day)); toast(`Added: ${e.title}`); tap('success')
+  }
 
   const dateOf = (e: Ev) => addDays(today, e.day)
   const visible = events.filter(e => filter === 'all' || e.ws === filter)
@@ -85,7 +119,7 @@ export function Calendar() {
         })}
       </div>
 
-      <div className="cv-filters">{FILTERS.map(f => <Chip key={f} kind={filter === f ? undefined : 'soft'} active={filter === f} onClick={() => setFilter(f)}>{f !== 'all' && <i className="cv-dot" style={toneVars(f)} />}{f === 'all' ? 'All' : ws(f).name}</Chip>)}</div>
+      <div className="cv-filters">{FILTERS.filter(f => f === 'all' || canSee(f)).map(f => <Chip key={f} kind={filter === f ? undefined : 'soft'} active={filter === f} onClick={() => setFilter(f)}>{f !== 'all' && <i className="cv-dot" style={toneVars(f)} />}{f === 'all' ? 'All' : ws(f).name}</Chip>)}</div>
 
       <div className="cv-layout">
         {/* Desktop side panel */}
@@ -109,8 +143,8 @@ export function Calendar() {
         </Card>
       </div>
 
-      {open && <EventSheet e={open} date={dateOf(open)} onClose={() => setOpen(null)} onDelete={() => { setEvents(es => es.filter(x => x.id !== open.id)); setOpen(null); toast('Event removed') }} />}
-      {adding && <NewEvent date={sel} today={today} onClose={() => setAdding(false)} onAdd={e => { setEvents(es => [...es, e]); setAdding(false); setSel(addDays(today, e.day)); toast(`Added: ${e.title}`); tap('success') }} />}
+      {open && <EventSheet e={open} date={dateOf(open)} onClose={() => setOpen(null)} onDelete={() => void removeEv(open)} />}
+      {adding && <NewEvent date={sel} today={today} onClose={() => setAdding(false)} onAdd={e => void addEv(e)} allowed={w => canSee(w)} />}
     </>
   )
 }
@@ -222,9 +256,9 @@ function EventSheet({ e, date, onClose, onDelete }: { e: Ev; date: Date; onClose
   )
 }
 
-function NewEvent({ date, today, onClose, onAdd }: { date: Date; today: Date; onClose: () => void; onAdd: (e: Ev) => void }) {
+function NewEvent({ date, today, onClose, onAdd, allowed }: { date: Date; today: Date; onClose: () => void; onAdd: (e: Ev) => void; allowed: (w: WsId) => boolean }) {
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  const [f, setF] = useState({ title: '', ws: 'hq' as WsId, date: iso(date), start: '10:00', mins: 30, where: '' })
+  const [f, setF] = useState({ title: '', ws: (allowed('hq') ? 'hq' : 'personal') as WsId, date: iso(date), start: '10:00', mins: 30, where: '' })
   const [err, setErr] = useState('')
   const submit = () => {
     if (!f.title.trim()) { setErr('Give the event a title.'); return }
@@ -239,7 +273,7 @@ function NewEvent({ date, today, onClose, onAdd }: { date: Date; today: Date; on
         <div className="input"><label htmlFor="ev-t">Title</label><input id="ev-t" autoFocus value={f.title} onChange={e => { setF({ ...f, title: e.target.value }); setErr('') }} placeholder="e.g. Call with Priya" aria-invalid={!!err} />
           {err && <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)' }}>{err}</span>}</div>
         <div className="input"><label>Calendar</label>
-          <div className="cv-wspick">{FILTERS.filter(x => x !== 'all').map(w => <Chip key={w} active={f.ws === w} kind={f.ws === w ? undefined : 'soft'} onClick={() => setF({ ...f, ws: w as WsId })}><i className="cv-dot" style={toneVars(w as WsId)} />{ws(w as WsId).name}</Chip>)}</div></div>
+          <div className="cv-wspick">{FILTERS.filter(x => x !== 'all' && allowed(x as WsId)).map(w => <Chip key={w} active={f.ws === w} kind={f.ws === w ? undefined : 'soft'} onClick={() => setF({ ...f, ws: w as WsId })}><i className="cv-dot" style={toneVars(w as WsId)} />{ws(w as WsId).name}</Chip>)}</div></div>
         <div className="cv-row3">
           <div className="input"><label htmlFor="ev-d">Date</label><input id="ev-d" type="date" value={f.date} onChange={e => setF({ ...f, date: e.target.value })} /></div>
           <div className="input"><label htmlFor="ev-s">Start</label><input id="ev-s" type="time" value={f.start} onChange={e => setF({ ...f, start: e.target.value })} /></div>
@@ -255,8 +289,10 @@ function NewEvent({ date, today, onClose, onAdd }: { date: Date; today: Date; on
 /** Today's events (optionally for one workspace) — used on HQ and business home pages. */
 export function TodayEvents({ only, limit = 4 }: { only?: WsId; limit?: number }) {
   const nav = useNavigate()
+  const liveEv = useEvents()
   let events: Ev[] = SEED
-  try { const s = sessionStorage.getItem('one.events'); if (s) events = JSON.parse(s) } catch { /* ignore */ }
+  if (liveEv.live) events = liveEv.rows
+  else try { const s = sessionStorage.getItem('one.events'); if (s) events = JSON.parse(s) } catch { /* ignore */ }
   const evs = events.filter(e => e.day === 0 && (!only || e.ws === only)).sort((a, b) => toMin(a.start) - toMin(b.start)).slice(0, limit)
   const n = new Date()
   return <Agenda evs={evs} isToday nowMin={n.getHours() * 60 + n.getMinutes()} onOpen={() => nav('/calendar')} compact />

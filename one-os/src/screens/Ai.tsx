@@ -4,6 +4,7 @@ import { Icon } from '../components/Icon'
 import { Card, Hero } from '../components/ui'
 import { toneVars } from '../data/workspaces'
 import { tap } from '../native'
+import { supabase, fire } from '../lib/supabase'
 import { useStore } from '../store'
 
 type Msg = { id: number; me: boolean; text: string; at: number; links?: [string, string][] }
@@ -34,20 +35,27 @@ function Rich({ text }: { text: string }) {
 }
 
 export function Ai() {
-  const { profile, toast } = useStore()
-  const [msgs, setMsgs] = useState<Msg[]>(() => { try { return JSON.parse(sessionStorage.getItem('one.chat') || '[]') } catch { return [] } })
+  const { profile, toast, live, session } = useStore()
+  const [msgs, setMsgs] = useState<Msg[]>(() => { if (live) return []; try { return JSON.parse(sessionStorage.getItem('one.chat') || '[]') } catch { return [] } })
+  useEffect(() => {
+    if (!live) return
+    supabase.from('chat_messages_oneos').select('*').order('created_at', { ascending: false }).limit(40).then(({ data }) => {
+      if (data) setMsgs(m => m.length ? m : data.reverse().map((r, i) => ({ id: Date.parse(r.created_at) + i, me: r.role === 'user', text: r.body, at: Date.parse(r.created_at), links: r.links?.length ? r.links : undefined })))
+    })
+  }, [live])
+  const save = (role: 'user' | 'assistant', body: string, links?: [string, string][]) => { if (live) fire(supabase.from('chat_messages_oneos').insert({ role, body, links: links ?? [] })) }
   const [q, setQ] = useState('')
   const [typing, setTyping] = useState(false)
   const end = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => { try { sessionStorage.setItem('one.chat', JSON.stringify(msgs.slice(-40))) } catch { /* ignore */ } }, [msgs])
+  useEffect(() => { if (!live) try { sessionStorage.setItem('one.chat', JSON.stringify(msgs.slice(-40))) } catch { /* ignore */ } }, [msgs, live])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [msgs, typing])
   const ask = (text: string) => {
     const t = text.trim(); if (!t || typing) return
     tap()
-    setMsgs(m => [...m, { id: Date.now(), me: true, text: t, at: Date.now() }]); setQ(''); setTyping(true)
+    setMsgs(m => [...m, { id: Date.now(), me: true, text: t, at: Date.now() }]); setQ(''); setTyping(true); save('user', t)
     if (input.current) input.current.style.height = ''
-    setTimeout(() => { setTyping(false); const r = ANSWERS.find(([re]) => re.test(t))?.[1] ?? FALLBACK; setMsgs(m => [...m, { id: Date.now() + 1, me: false, at: Date.now(), ...r }]) }, 900)
+    setTimeout(() => { setTyping(false); const r = ANSWERS.find(([re]) => re.test(t))?.[1] ?? FALLBACK; setMsgs(m => [...m, { id: Date.now() + 1, me: false, at: Date.now(), ...r }]); save('assistant', r.text, r.links) }, 900)
   }
   useEffect(() => { const p = sessionStorage.getItem('one.ask'); if (p) { sessionStorage.removeItem('one.ask'); ask(p) } }, [])
   const copy = (t: string) => { navigator.clipboard?.writeText(t.replace(/• /g, '- ')).then(() => toast('Copied'), () => toast('Couldn’t copy')) }
@@ -59,7 +67,7 @@ export function Ai() {
           <span className="gtile" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '44px' }}><Icon name="sparkle" size={24} duo /></span>
           <span className="txt"><b>ONE AI</b><span className="t-cap muted"><i className="ch-online" />Online · drafts only</span></span>
           <Link className="iconbtn" to="/voice" aria-label="Talk"><Icon name="mic" /></Link>
-          <button className="iconbtn" aria-label="New chat" onClick={() => { setMsgs([]); toast('New chat') }} disabled={!msgs.length}><Icon name="plus" /></button>
+          <button className="iconbtn" aria-label="New chat" onClick={() => { setMsgs([]); if (live && session?.userId) fire(supabase.from('chat_messages_oneos').delete().eq('user_id', session.userId)); toast('New chat') }} disabled={!msgs.length}><Icon name="plus" /></button>
         </header>
 
         <div className="ch-msgs" aria-live="polite">

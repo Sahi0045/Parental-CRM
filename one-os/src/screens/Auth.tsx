@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Tile } from '../components/ui'
-import { BUSINESSES, WORKSPACES, toneVars } from '../data/workspaces'
+import { BUSINESSES, WORKSPACES, toneVars, wsFromPath } from '../data/workspaces'
 import { useStore } from '../store'
+import { supabase, fire, errText } from '../lib/supabase'
+import { tap } from '../native'
 
 const DEMO_NOTE = 'Demo build: illustrative data, no real accounts are contacted.'
 
@@ -37,16 +39,16 @@ export function Welcome() {
       <HeroSide title="Four companies. One sign-in." body="NivixPe, Jetsetterss, Vimex and Dine Space in one place, with a private space that’s only yours."><BizPills /></HeroSide>
       <section className="side">
         <h2 className="t-heading">Welcome</h2>
-        <p className="muted" style={{ margin: 0 }}>Sign in once with your phone and passkey. Every business opens with the role you hold there.</p>
+        <p className="muted" style={{ margin: 0 }}>Sign in once. Every business opens with the role you hold there — the same account works in the Jetsetterss studio.</p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
-          {[['shield', 'Passkey and fingerprint', 'No passwords to remember'], ['sparkle', 'ONE AI on your Pixel', 'Drafts and briefs; you approve every send'], ['lock', 'Personal stays personal', 'Your journal and goals are never shared']].map(([i, t, s]) => (
+          {[['shield', 'Only what you’re allowed to see', 'Each business shows only to its own team'], ['sparkle', 'ONE AI on your Pixel', 'Drafts and briefs; you approve every send'], ['lock', 'Personal stays personal', 'Your journal and goals are never shared']].map(([i, t, s]) => (
             <div className="row" key={t}><span className="ic"><Icon name={i} size={20} /></span><span className="txt"><span className="t-strong">{t}</span><span className="t-cap muted">{s}</span></span></div>
           ))}
         </div>
         <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {session ? <Link className="btn block" to="/hq">Continue as {session.name}</Link> : <Link className="btn block" to="/sign-in">Get started</Link>}
+          {session ? <Link className="btn block" to={session.mode === 'live' ? '/start' : '/hq'}>Continue as {session.name}</Link> : <Link className="btn block" to="/sign-in">Sign in</Link>}
           <Link className="btn secondary block" to="/invite/demo-invite">I have an invite</Link>
-          <span className="t-cap muted" style={{ textAlign: 'center' }}>{DEMO_NOTE}</span>
+          {session?.mode !== 'live' && <span className="t-cap muted" style={{ textAlign: 'center' }}>Or explore the demo from the sign-in page — sample data only.</span>}
         </div>
       </section>
     </div>
@@ -74,39 +76,110 @@ function Passkey({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
 
 export function SignIn() {
   const nav = useNavigate()
-  const { signIn, profile } = useStore()
-  const [phone, setPhone] = useState('')
+  const { signIn, signInLive, signUpLive, profile, session } = useStore()
+  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [pw, setPw] = useState('')
+  const [show, setShow] = useState(false)
   const [err, setErr] = useState('')
-  const [pk, setPk] = useState(false)
-  const digits = phone.replace(/\D/g, '')
-  const send = () => {
-    if (digits.length !== 10) { setErr('Enter your 10-digit mobile number.'); return }
-    sessionStorage.setItem('one.phone', digits); nav('/sign-in/verify')
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => { supabase.rpc('setup_open_oneos').then(({ data }) => setOpen(!!data), () => setOpen(false)) }, [])
+  useEffect(() => { if (session?.mode === 'live') nav('/start', { replace: true }) }, [session, nav])
+  const submit = async () => {
+    setErr('')
+    if (mode === 'up' && name.trim().length < 2) { setErr('Add your name.'); return }
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Enter a valid email address.'); return }
+    if (pw.length < (mode === 'up' ? 8 : 1)) { setErr(mode === 'up' ? 'Use at least 8 characters for the password.' : 'Enter your password.'); return }
+    setBusy(true)
+    const e = mode === 'in' ? await signInLive(email, pw) : await signUpLive(name, email, pw)
+    setBusy(false)
+    if (e) setErr(e)
   }
   return (
     <div className="auth">
-      <HeroSide title="Good to see you." body="One sign-in opens every workspace you belong to, with the right role in each."><BizPills /></HeroSide>
+      <HeroSide title="Good to see you." body="One sign-in opens every workspace you belong to, with the right role in each. It’s the same account you use for the Jetsetterss studio."><BizPills /></HeroSide>
       <section className="side">
-        <h2 className="t-heading">Sign in</h2>
-        <button className="btn block" onClick={() => setPk(true)}><Icon name="finger" size={20} />Continue with passkey</button>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }} className="muted t-cap"><hr style={{ flex: 1, border: 0, borderTop: '1px solid var(--one-line)' }} />or get a code by SMS<hr style={{ flex: 1, border: 0, borderTop: '1px solid var(--one-line)' }} /></div>
-        <form className="input" onSubmit={e => { e.preventDefault(); send() }} noValidate>
-          <label htmlFor="phone">Mobile number</label>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <input value="+91" readOnly aria-label="Country code" style={{ width: 72 }} />
-            <input id="phone" inputMode="numeric" autoComplete="tel-national" placeholder="98765 43210" value={phone} maxLength={11}
-              onChange={e => { setPhone(e.target.value); setErr('') }} aria-invalid={!!err} aria-describedby="phone-err" style={{ flex: 1 }} />
-          </div>
-          <span id="phone-err" className="t-cap" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
-          <button className="btn secondary block" type="submit">Send code</button>
+        <h2 className="t-heading">{mode === 'in' ? 'Sign in' : 'Create the first account'}</h2>
+        {mode === 'up' && <p className="muted" style={{ margin: 0 }}>ONE OS isn’t set up yet. This account becomes the owner, and you can claim the founder role next.</p>}
+        <form className="auth-form" onSubmit={e => { e.preventDefault(); void submit() }} noValidate>
+          {mode === 'up' && <div className="input"><label htmlFor="nm">Your name</label><input id="nm" autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></div>}
+          <div className="input"><label htmlFor="em">Email</label><input id="em" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setErr('') }} placeholder="you@company.com" /></div>
+          <div className="input"><label htmlFor="pw">Password</label>
+            <div className="pw-wrap"><input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={e => { setPw(e.target.value); setErr('') }} />
+              <button type="button" className="pw-eye" onClick={() => setShow(v => !v)} aria-label={show ? 'Hide password' : 'Show password'}><Icon name={show ? 'eye' : 'lock'} size={20} /></button></div></div>
+          <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
+          <button className="btn block" type="submit" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}</button>
         </form>
+        {open && <button className="t-strong" onClick={() => { setMode(m => (m === 'in' ? 'up' : 'in')); setErr('') }}>{mode === 'in' ? 'First time? Create the first account' : 'I already have an account'}</button>}
+        <div className="auth-or"><hr />or<hr /></div>
+        <button className="btn secondary block" onClick={() => { signIn({ name: profile.name, phone: 'demo', device: deviceName() }); nav('/choose-workspace') }}><Icon name="sparkle" size={18} />Explore the demo</button>
+        <span className="t-cap muted">The demo runs on sample data on this device only.</span>
         <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <Link to="/recover" className="t-strong">Can’t sign in?</Link>
+          <Link to="/recover" className="t-strong">Forgot password?</Link>
           <Link to="/welcome" className="muted">Back</Link>
         </div>
-        <span className="t-cap muted">{DEMO_NOTE}</span>
       </section>
-      {pk && <Passkey onCancel={() => setPk(false)} onDone={() => { signIn({ name: profile.name, phone: 'passkey', device: deviceName() }); nav('/choose-workspace') }} />}
+    </div>
+  )
+}
+
+/** After a live sign-in: claim founder, wait to be added, or continue. */
+export function Start() {
+  const nav = useNavigate()
+  const { session, live, accessLoaded, members, refreshAccess, signOut, toast, homePath, canSee } = useStore()
+  const [status, setStatus] = useState<{ has_founder: boolean; can_claim: boolean } | null>(null)
+  const [step, setStep] = useState<'check' | 'claim' | 'sample' | 'wait'>('check')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  useEffect(() => { if (!session) nav('/sign-in', { replace: true }) }, [session, nav])
+  useEffect(() => {
+    if (!live || !accessLoaded) return
+    if (members.length && step === 'check') { const h = localStorage.getItem('one.home'); nav(h && h.startsWith('/') && canSee(wsFromPath(h)) ? h : homePath, { replace: true }); return }
+    if (!members.length) supabase.rpc('founder_status_oneos').then(({ data }) => { setStatus(data as typeof status); setStep(data?.can_claim ? 'claim' : 'wait') })
+  }, [live, accessLoaded, members.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  const claim = async () => {
+    setBusy(true); setErr('')
+    const { error } = await supabase.rpc('claim_founder_oneos')
+    setBusy(false)
+    if (error) { setErr(errText(error)); return }
+    await refreshAccess(); tap('success'); setStep('sample')
+  }
+  const sample = async (load: boolean) => {
+    setBusy(true)
+    if (load) { const { error } = await supabase.rpc('load_sample_data_oneos'); if (error) { setBusy(false); setErr(errText(error)); return } toast('Sample data loaded') }
+    setBusy(false); nav('/choose-workspace', { replace: true })
+  }
+  return (
+    <div className="auth center">
+      <div className="box" style={{ width: 'min(560px, 100%)' }}>
+        <Brand />
+        {step === 'check' && <><span className="fp busy"><Icon name="shield" size={40} /></span><h1 className="t-title">Checking your access…</h1></>}
+        {step === 'claim' && <>
+          <span className="fp"><Icon name="key" size={40} /></span>
+          <h1 className="t-heading">Set up ONE OS</h1>
+          <p className="muted" style={{ margin: 0 }}>You’re the owner of this account, so you can become the ONE OS founder. You’ll get every workspace — HQ, NivixPe, Jetsetterss, Vimex and Dine Space — and can add your teams after.</p>
+          <button className="btn block" onClick={() => void claim()} disabled={busy}>{busy ? 'Setting up…' : 'Become the founder'}</button>
+        </>}
+        {step === 'sample' && <>
+          <span className="fp" style={{ background: 'var(--one-good-soft)', color: 'var(--one-good)' }}><Icon name="check" size={40} /></span>
+          <h1 className="t-heading">You’re the founder</h1>
+          <p className="muted" style={{ margin: 0 }}>Start empty and add your real data, or load sample data to see every screen filled in. Sample rows are marked and can be removed any time from Settings.</p>
+          <div style={{ display: 'flex', gap: 10, width: '100%', flexWrap: 'wrap' }}>
+            <button className="btn secondary" style={{ flex: 1 }} onClick={() => void sample(false)} disabled={busy}>Start empty</button>
+            <button className="btn" style={{ flex: 1 }} onClick={() => void sample(true)} disabled={busy}>{busy ? 'Loading…' : 'Load sample data'}</button>
+          </div>
+        </>}
+        {step === 'wait' && <>
+          <span className="fp" style={{ background: 'var(--one-vimex-soft)', color: 'var(--one-vimex)' }}><Icon name="clock" size={40} /></span>
+          <h1 className="t-heading">Almost there</h1>
+          <p className="muted" style={{ margin: 0 }}>You’re signed in as <b>{session?.email}</b>, but you haven’t been added to a workspace yet. {status?.has_founder ? 'Ask your founder to add you in Settings → People and access.' : 'ONE OS is waiting for its owner to finish setting it up.'}</p>
+          <button className="btn block" onClick={() => void refreshAccess().then(() => setStep('check'))}>Check again</button>
+          <button className="btn secondary block" onClick={() => void signOut().then(() => nav('/sign-in'))}>Sign out</button>
+        </>}
+        {err && <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)' }}>{err}</span>}
+      </div>
     </div>
   )
 }
@@ -160,18 +233,18 @@ export function Verify() {
 
 export function ChooseWorkspace() {
   const nav = useNavigate()
-  const { session } = useStore()
+  const { session, canSee, roleIn } = useStore()
   return (
     <div className="auth center">
       <div style={{ width: 'min(1040px, 100%)', display: 'flex', flexDirection: 'column', gap: 20 }}>
         <Brand />
         <div><h1 className="t-heading">Where do you want to start{session ? `, ${session.name}` : ''}?</h1><p className="muted" style={{ margin: '6px 0 0' }}>You can switch any time from the rail or the Businesses tab.</p></div>
         <div className="wsgrid">
-          {WORKSPACES.map(w => (
-            <button key={w.id} className="card" style={{ ...toneVars(w.id), textAlign: 'left', gap: 12 }} onClick={() => { localStorage.setItem('one.home', w.home); nav(w.home) }}>
+          {WORKSPACES.filter(w => canSee(w.id)).map(w => (
+            <button key={w.id} className="card" style={{ ...toneVars(w.id), textAlign: 'left', gap: 12 }} onClick={() => { localStorage.setItem('one.home', w.home); if (session?.mode === 'live' && session.userId) fire(supabase.from('profiles_oneos').update({ home_path: w.home }).eq('id', session.userId)); nav(w.home) }}>
               <Tile tone={w.id}>{w.id === 'hq' ? <Icon name="grid" /> : w.id === 'personal' ? <Icon name="user" /> : w.short}</Tile>
               <span className="t-title">{w.name}</span>
-              <span className="badge" style={toneVars(w.id)}><i />{w.role}</span>
+              <span className="badge" style={toneVars(w.id)}><i />{roleIn(w.id) ?? w.role}</span>
               <span className="muted t-cap">{w.line}</span>
             </button>
           ))}
@@ -183,17 +256,34 @@ export function ChooseWorkspace() {
 }
 
 export function Recover() {
-  const { toast } = useStore()
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const send = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Enter the email you sign in with.'); return }
+    setBusy(true); setErr('')
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase())
+    setBusy(false)
+    if (error) setErr(errText(error)); else setSent(true)
+  }
   return (
     <div className="auth center">
       <div className="box" style={{ alignItems: 'stretch', textAlign: 'left' }}>
         <Brand />
-        <h1 className="t-heading">Get back in</h1>
-        <p className="muted" style={{ margin: 0 }}>Pick whichever you still have. We never ask for a password.</p>
-        {[['phone', 'A trusted device', 'Approve from your Pixel or laptop', 'Request sent to your trusted devices'], ['file', 'A recovery code', 'One of the 10 codes you saved at set-up', 'Recovery code form opened (demo)'], ['users', 'A recovery contact', 'Your co-founder can vouch for you', 'Recovery contact notified (demo)']].map(([i, t, s, m]) => (
-          <button key={t} className="row" onClick={() => toast(m)} style={{ width: '100%' }}><span className="ic"><Icon name={i} size={20} /></span><span className="txt"><span className="t-strong">{t}</span><span className="t-cap muted">{s}</span></span><Icon name="arrow" size={20} /></button>
-        ))}
-        <Link to="/sign-in" className="btn secondary block">Back to sign in</Link>
+        <h1 className="t-heading">Reset your password</h1>
+        {sent ? <>
+          <p className="muted" style={{ margin: 0 }}>If an account uses <b>{email}</b>, a reset link is on its way. The link opens the Jetsetterss studio, where you set a new password — it works for ONE OS too.</p>
+          <Link to="/sign-in" className="btn block">Back to sign in</Link>
+        </> : <>
+          <p className="muted" style={{ margin: 0 }}>ONE OS and the Jetsetterss studio share one account, so one reset covers both.</p>
+          <form className="auth-form" onSubmit={e => { e.preventDefault(); void send() }} noValidate>
+            <div className="input"><label htmlFor="rem">Email</label><input id="rem" type="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setErr('') }} /></div>
+            <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
+            <button className="btn block" disabled={busy}>{busy ? 'Sending…' : 'Send reset link'}</button>
+          </form>
+          <Link to="/sign-in" className="btn secondary block">Back to sign in</Link>
+        </>}
       </div>
     </div>
   )

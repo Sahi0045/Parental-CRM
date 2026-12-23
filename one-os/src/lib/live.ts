@@ -1,0 +1,92 @@
+// Shared live queries: one fetch per key, cached, refreshed by Supabase Realtime when a table changes.
+import { useEffect, useSyncExternalStore } from 'react'
+import type { RealtimeChannel } from '@supabase/supabase-js'
+import { supabase, errText } from './supabase'
+
+type Row = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
+type Fetcher = () => PromiseLike<{ data: Row[] | null; error: unknown }>
+interface Entry { rows: Row[]; loading: boolean; error: string | null; loaded: boolean; fetcher: Fetcher; listeners: Set<() => void>; refs: number; channel?: RealtimeChannel; tables: string[]; snap: Snap }
+interface Snap { rows: Row[]; loading: boolean; error: string | null; loaded: boolean }
+
+const cache = new Map<string, Entry>()
+const EMPTY: Snap = { rows: [], loading: false, error: null, loaded: false }
+
+function emit(e: Entry) { e.snap = { rows: e.rows, loading: e.loading, error: e.error, loaded: e.loaded }; e.listeners.forEach(l => l()) }
+
+async function run(e: Entry) {
+  e.loading = true; emit(e)
+  try {
+    const { data, error } = await e.fetcher()
+    if (error) throw error
+    e.rows = data ?? []; e.error = null
+  } catch (err) { e.error = errText(err) }
+  e.loading = false; e.loaded = true; emit(e)
+}
+
+/** Re-run every cached query that reads one of these tables (after a write). */
+export function invalidate(...tables: string[]) {
+  cache.forEach(e => { if (e.tables.some(t => tables.includes(t))) void run(e) })
+}
+/** Re-run every cached query (after bulk changes such as loading sample data). */
+export function invalidateAll() { cache.forEach(e => void run(e)) }
+/** Forget everything (on sign-out or account switch). */
+export function clearLive() {
+  cache.forEach(e => { if (e.channel) void supabase.removeChannel(e.channel) })
+  cache.clear()
+}
+
+/**
+ * useLive('vehicles', () => supabase.from('vehicles_vimex').select('*'), { tables: ['vehicles_vimex'], enabled: live })
+ * `tables` also subscribes to Realtime for those tables (only the ones in the realtime publication send events).
+ */
+export function useLive(key: string, fetcher: Fetcher, opts: { tables: string[]; enabled: boolean; realtime?: boolean }) {
+  const { tables, enabled, realtime = false } = opts
+  const k = enabled ? key : ''
+  useEffect(() => {
+    if (!k) return
+    let e = cache.get(k)
+    if (!e) {
+      e = { rows: [], loading: false, error: null, loaded: false, fetcher, listeners: new Set(), refs: 0, tables, snap: EMPTY }
+      cache.set(k, e); void run(e)
+    } else { e.fetcher = fetcher }
+    e.refs++
+    if (realtime && !e.channel) {
+      const ch = supabase.channel(`live:${k}`)
+      tables.forEach(t => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => { const x = cache.get(k); if (x) void run(x) }))
+      e.channel = ch.subscribe()
+    }
+    return () => {
+      const x = cache.get(k); if (!x) return
+      x.refs--
+      if (x.refs <= 0 && x.channel) { void supabase.removeChannel(x.channel); x.channel = undefined }
+    }
+  }, [k]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const snap = useSyncExternalStore(
+    cb => { if (!k) return () => {}; const e = cache.get(k); if (!e) return () => {}; e.listeners.add(cb); return () => e.listeners.delete(cb) },
+    () => (k ? cache.get(k)?.snap ?? EMPTY : EMPTY),
+  )
+  return { ...snap, reload: () => { const e = cache.get(k); if (e) void run(e) } }
+}
+
+/* ---------- Formatting helpers for live rows ---------- */
+export function inr(v: number | string | null | undefined): string {
+  if (v == null || v === '') return '—'
+  const n = Number(v)
+  if (!isFinite(n)) return '—'
+  if (n >= 1e7) return `₹${(n / 1e7).toFixed(n >= 1e9 ? 0 : 1).replace(/\.0$/, '')}Cr`
+  if (n >= 1e5) return `₹${(n / 1e5).toFixed(1).replace(/\.0$/, '')}L`
+  if (n >= 1e3) return `₹${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, '')}K`
+  return `₹${n.toLocaleString('en-IN')}`
+}
+export const num = (v: number | null | undefined) => (v == null ? '—' : Number(v).toLocaleString('en-IN'))
+export function shortDate(d: string | null | undefined): string {
+  if (!d) return '—'
+  const x = new Date(d.length === 10 ? d + 'T00:00:00' : d)
+  return x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+}
+export function ago(d: string): string {
+  const s = (Date.now() - new Date(d).getTime()) / 1000
+  if (s < 60) return 'now'; if (s < 3600) return `${Math.floor(s / 60)} min`; if (s < 86400) return `${Math.floor(s / 3600)} h`
+  return `${Math.floor(s / 86400)} d`
+}

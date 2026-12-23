@@ -23,7 +23,7 @@ export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
 export function Chip({ children, active, kind, onClick, to }: { children: ReactNode; active?: boolean; kind?: 'primary' | 'soft'; onClick?: () => void; to?: string }) {
   const cls = `chip ${active ? 'active' : ''} ${kind ?? ''}`
   if (to) return <Link className={cls} to={to} aria-current={active ? 'page' : undefined}>{children}</Link>
-  return <button className={cls} onClick={onClick} aria-pressed={active}>{children}</button>
+  return <button type="button" className={cls} onClick={onClick} aria-pressed={active}>{children}</button>
 }
 export function Row({ title, sub, meta, icon, tone, to, onClick }: { title: ReactNode; sub?: ReactNode; meta?: ReactNode; icon?: string; tone?: Tone; to?: string; onClick?: () => void }) {
   const inner = (

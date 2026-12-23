@@ -192,6 +192,11 @@ export const SPECS: Record<string, Spec> = {
       [{ t: 'rows', title: 'Audit log', items: [['You approved commission run', 'Jetsetterss · fingerprint', '2h', 'shield', 'good'], ['Kavya exported city report', 'Dine Space', '5h', 'file', 'info'], ['ONE AI drafted 3 replies', 'Not sent — awaiting you', '6h', 'sparkle', 'info']] }]] },
 }
 
+/** The spec key a path resolves to (e.g. /vimex/trips/vx-2291 → /vimex/trips/:id). */
+export function specKey(path: string): string | undefined {
+  if (SPECS[path]) return path
+  return Object.keys(SPECS).find(k => k.includes(':') && new RegExp('^' + k.replace(/:[^/]+/g, '[^/]+') + '$').test(path))
+}
 export function matchSpec(path: string): Spec | undefined {
   if (SPECS[path]) return SPECS[path]
   for (const k of Object.keys(SPECS)) {

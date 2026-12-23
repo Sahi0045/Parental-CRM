@@ -817,3 +817,23 @@ a.sg-row:active, button.sg-row:active { transform: scale(.985); }
   .mh-title .pg-back { width: 38px; height: 38px; }
 }
 .bh-acts .chip.primary { background: var(--c); color: var(--one-on-accent); }
+
+/* =========================================================
+   Live data states
+   ========================================================= */
+.sample-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; margin-left: 8px; border-radius: 999px; vertical-align: middle;
+  font: 600 10.5px/1 var(--one-font); letter-spacing: .03em; text-transform: uppercase; color: var(--one-text-secondary); box-shadow: inset 0 0 0 1px var(--one-line); background: var(--one-card); }
+.card.accent .sample-tag, .card.deep .sample-tag { color: inherit; background: rgba(255,255,255,.14); box-shadow: none; }
+.card-head .sample-tag { margin: 6px 0 0; flex: none; }
+.live-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 24px 12px; color: var(--one-text-secondary); }
+.live-empty b { color: var(--one-text); font: var(--one-type-body-strong); }
+.bh-nokpi { grid-column: 1 / -1; padding: 0 20px; }
+.boot { min-height: 100dvh; display: grid; place-items: center; }
+.auth-form { display: flex; flex-direction: column; gap: 14px; }
+.pw-wrap { position: relative; display: flex; }
+.pw-wrap input { flex: 1; padding-right: 52px; }
+.pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--one-text-secondary); }
+.auth-or { display: flex; align-items: center; gap: 12px; color: var(--one-text-secondary); font: var(--one-type-caption); }
+.auth-or hr { flex: 1; border: 0; border-top: 1px solid var(--one-line); }
+.mode-pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 999px; font: 600 11px/1 var(--one-font); background: var(--s); color: var(--c); }
+.mode-pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }

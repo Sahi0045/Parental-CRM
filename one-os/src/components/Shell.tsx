@@ -4,16 +4,16 @@ import { Icon } from './Icon'
 import { Badge, Chip, Sheet, Tile } from './ui'
 import { tap } from '../native'
 import { useApprovals } from '../screens/Work'
-import { WORKSPACES, ws, wsFromPath, toneVars, SHARED_TABS, type WsId } from '../data/workspaces'
+import { WORKSPACES, ws, wsFromPath, toneVars, SHARED_TABS, type Tab, type WsId } from '../data/workspaces'
 import { SPECS } from '../data/specs'
 import { useStore } from '../store'
 
 function Rail({ current }: { current: WsId }) {
-  const { profile } = useStore()
+  const { profile, canSee, homePath } = useStore()
   return (
     <nav className="rail" aria-label="Workspaces">
-      <Link to="/hq" className="logo" aria-label="ONE OS home">ONE</Link>
-      {WORKSPACES.map(w => (
+      <Link to={homePath} className="logo" aria-label="ONE OS home">ONE</Link>
+      {WORKSPACES.filter(w => canSee(w.id)).map(w => (
         <NavLink key={w.id} to={w.home} className="ws" style={toneVars(w.id)} title={`${w.name} — ${w.role}`} aria-label={w.name} aria-current={current === w.id ? 'page' : undefined}>
           {w.id === 'hq' ? <Icon name="grid" size={20} /> : w.id === 'personal' ? <Icon name="user" size={20} /> : w.short}
         </NavLink>
@@ -32,15 +32,16 @@ function Rail({ current }: { current: WsId }) {
 
 function WorkspaceSheet({ current, onClose }: { current: WsId; onClose: () => void }) {
   const nav = useNavigate()
+  const { canSee, roleIn } = useStore()
   const go = (to: string) => { tap(); onClose(); nav(to) }
   return (
     <Sheet onClose={onClose} label="Switch workspace">
       <h2 className="t-title" style={{ alignSelf: 'flex-start' }}>Switch workspace</h2>
       <div className="sheet-list">
-        {WORKSPACES.map(w => (
+        {WORKSPACES.filter(w => canSee(w.id)).map(w => (
           <button key={w.id} className={`wsrow ${current === w.id ? 'on' : ''}`} style={toneVars(w.id)} onClick={() => go(w.home)}>
             <Tile tone={w.id} size={44}>{w.id === 'hq' ? <Icon name="grid" size={20} /> : w.id === 'personal' ? <Icon name="user" size={20} /> : w.short}</Tile>
-            <span className="txt"><span className="t-strong">{w.name}</span><span className="t-cap muted">{w.role} · {w.line}</span></span>
+            <span className="txt"><span className="t-strong">{w.name}</span><span className="t-cap muted">{roleIn(w.id) ?? w.role} · {w.line}</span></span>
             {current === w.id && <span className="tick"><Icon name="check" size={18} /></span>}
           </button>
         ))}
@@ -56,12 +57,16 @@ function WorkspaceSheet({ current, onClose }: { current: WsId; onClose: () => vo
 
 function TopBar({ current }: { current: WsId }) {
   const { pathname } = useLocation()
-  const { setSearchOpen } = useStore()
+  const { setSearchOpen, roleIn, live, canSee } = useStore()
   const { pending } = useApprovals()
   const [sheet, setSheet] = useState(false)
   const tabsRef = useRef<HTMLDivElement>(null)
   const w = ws(current)
-  const tabs = current === 'hq' && !w.tabs.some(t => t[1] === pathname) ? [...w.tabs, ...SHARED_TABS] : w.tabs
+  const hqOk = canSee('hq')
+  const blockedWs = current !== 'hq' && !canSee(current)
+  const tabs = current === 'hq' && !hqOk ? [['Approvals', '/approvals', 'checksq'] as Tab, ...SHARED_TABS]
+    : current === 'hq' && !w.tabs.some(t => t[1] === pathname) ? [...w.tabs, ...SHARED_TABS] : blockedWs ? [] : w.tabs
+  const badgeRole = blockedWs ? 'No access' : current === 'hq' && !hqOk ? (live ? 'Your workspaces' : w.role) : roleIn(current) ?? w.role
   const parent = (to: string) => to.split('/').length > 3 ? to.replace(/\/[^/]+$/, '') : null
   const activeTab = tabs.find(t => t[1] === pathname) ?? tabs.find(t => { const p = parent(t[1]); return p && pathname.startsWith(p + '/') })
   useEffect(() => {
@@ -75,7 +80,7 @@ function TopBar({ current }: { current: WsId }) {
       <div className="mbar">
         <button className="wsbtn" onClick={() => { tap(); setSheet(true) }} aria-label={`Workspace: ${w.name}. Switch workspace`} aria-haspopup="dialog">
           <Tile tone={current} size={38}>{current === 'hq' ? <Icon name="grid" size={18} /> : current === 'personal' ? <Icon name="user" size={18} /> : w.short}</Tile>
-          <span className="txt"><span className="t-strong">{w.name}</span><span className="t-cap muted">{w.role}</span></span>
+          <span className="txt"><span className="t-strong">{current === 'hq' && !hqOk ? 'ONE OS' : w.name}</span><span className="t-cap muted">{badgeRole}{live ? '' : ' · demo'}</span></span>
           <Icon name="down" size={18} />
         </button>
         <div className="right">
@@ -87,7 +92,7 @@ function TopBar({ current }: { current: WsId }) {
         {tabs.map(([label, to]) => <Chip key={to} to={to} active={activeTab?.[1] === to}>{label}</Chip>)}
       </div>
       <div className="right desk">
-        <Badge tone={current}>{w.name} · {w.role}</Badge>
+        <Badge tone={current}>{current === 'hq' && !hqOk ? 'ONE OS' : w.name} · {badgeRole}{live ? '' : ' · demo'}</Badge>
         <button className="iconbtn" aria-label="Search (Ctrl K)" onClick={() => setSearchOpen(true)}><Icon name="search" /></button>
         <Link className="iconbtn" to="/notifications" aria-label="Notifications"><Icon name="bell" /></Link>
       </div>
@@ -98,9 +103,10 @@ function TopBar({ current }: { current: WsId }) {
 
 function BottomNav() {
   const { pathname } = useLocation()
+  const { homePath } = useStore()
   const { pending } = useApprovals()
   const items: [string, string, string, (p: string) => boolean, number?][] = [
-    ['Home', '/hq', 'home', p => p === '/hq' || p === '/approvals' || p === '/flow'],
+    ['Home', homePath, 'home', p => p === homePath || p === '/approvals' || p === '/flow'],
     ['Businesses', '/businesses', 'grid', p => p === '/businesses' || ['/nivixpe', '/jetsetterss', '/vimex', '/dine'].some(b => p.startsWith(b))],
     ['ONE AI', '/ai', 'sparkle', p => p.startsWith('/ai') || p === '/voice' || p === '/scan'],
     ['Inbox', '/inbox', 'inbox', p => p === '/inbox' || p === '/calendar' || p === '/notifications', 4],

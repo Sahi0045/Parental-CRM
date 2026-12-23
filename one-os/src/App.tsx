@@ -2,7 +2,11 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { useStore } from './store'
-import { ChooseWorkspace, Invite, Recover, SignedOut, SignIn, Setup, Verify, Welcome } from './screens/Auth'
+import { ChooseWorkspace, Invite, Recover, SignedOut, SignIn, Setup, Start, Verify, Welcome } from './screens/Auth'
+import { People } from './screens/People'
+import { wsFromPath } from './data/workspaces'
+import { Empty } from './components/ui'
+import { Link } from 'react-router-dom'
 import { Businesses, Hq, Personal } from './screens/Hq'
 import { Approvals, Flow, Inbox, Notifications } from './screens/Work'
 import { Calendar } from './screens/Calendar'
@@ -11,25 +15,34 @@ import { Connect, Profile, ProfileConnections, ProfileEdit, ProfileSecurity, Pro
 import { SpecScreen } from './screens/SpecScreen'
 import { BusinessHome } from './screens/Business'
 
+/** Pages that belong to HQ itself. Shared pages (approvals, inbox, calendar, AI, settings, profile) show your own workspaces' data. */
+const HQ_ONLY = ['/hq', '/flow', '/crm', '/projects', '/finance', '/people', '/documents', '/analytics', '/admin']
+
 function Guard({ children }: { children: ReactNode }) {
-  const { session } = useStore()
+  const { session, authReady, live, accessLoaded, members, canSee } = useStore()
   const loc = useLocation()
+  if (!authReady && !session) return <div className="boot" aria-busy="true"><span className="fp busy" /></div>
   if (!session) return <Navigate to="/welcome" replace state={{ from: loc.pathname }} />
-  return <Shell>{children}</Shell>
+  if (live && !accessLoaded) return <div className="boot" aria-busy="true"><span className="fp busy" /></div>
+  if (live && members.length === 0) return <Navigate to="/start" replace />
+  const ws = wsFromPath(loc.pathname)
+  const p = loc.pathname
+  const blocked = ws !== 'hq' ? !canSee(ws) : HQ_ONLY.some(x => p === x || p.startsWith(x + '/')) && !canSee('hq')
+  return <Shell>{blocked ? <Empty icon="lock" title="No access to this workspace" body="You haven’t been added here. Ask your founder to add you in Settings → People and access." cta={<Link className="btn" to="/businesses">Your workspaces</Link>} /> : children}</Shell>
 }
 
 const APP: [string, ReactNode][] = [
   ['/hq', <Hq />], ['/nivixpe', <BusinessHome id="nivixpe" />], ['/jetsetterss', <BusinessHome id="jetsetterss" />], ['/vimex', <BusinessHome id="vimex" />], ['/dine', <BusinessHome id="dine" />], ['/businesses', <Businesses />], ['/me', <Personal />],
   ['/approvals', <Approvals />], ['/flow', <Flow />], ['/inbox', <Inbox />], ['/calendar', <Calendar />], ['/notifications', <Notifications />],
   ['/ai', <Ai />], ['/voice', <Voice />], ['/scan', <Scan />], ['/connect', <Connect />], ['/settings', <Settings />],
-  ['/profile', <Profile />], ['/profile/edit', <ProfileEdit />], ['/profile/security', <ProfileSecurity />], ['/profile/workspaces', <ProfileWorkspaces />], ['/profile/connections', <ProfileConnections />],
+  ['/profile', <Profile />], ['/settings/people', <People />], ['/profile/edit', <ProfileEdit />], ['/profile/security', <ProfileSecurity />], ['/profile/workspaces', <ProfileWorkspaces />], ['/profile/connections', <ProfileConnections />],
 ]
 
 export default function App() {
-  const { session } = useStore()
+  const { session, authReady } = useStore()
   return (
     <Routes>
-      <Route path="/" element={<Navigate to={session ? (localStorage.getItem('one.home') || '/hq') : '/welcome'} replace />} />
+      <Route path="/" element={!authReady ? <div className="boot" /> : <Navigate to={session ? (session.mode === 'live' ? '/start' : (localStorage.getItem('one.home')?.startsWith('/') ? localStorage.getItem('one.home')! : '/hq')) : '/welcome'} replace />} />
       <Route path="/welcome" element={<Welcome />} />
       <Route path="/sign-in" element={<SignIn />} />
       <Route path="/sign-in/verify" element={<Verify />} />
@@ -38,6 +51,7 @@ export default function App() {
       <Route path="/signed-out" element={<SignedOut />} />
       <Route path="/invite/:token" element={<Invite />} />
       <Route path="/setup" element={<Setup />} />
+      <Route path="/start" element={<Start />} />
       {APP.map(([p, el]) => <Route key={p} path={p} element={<Guard>{el}</Guard>} />)}
       <Route path="*" element={<Guard><SpecScreen /></Guard>} />
     </Routes>
