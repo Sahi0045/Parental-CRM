@@ -443,3 +443,7 @@ verify_jwt = true
 
 [functions.email-status]
 verify_jwt = true
+
+# ONE OS (unified CRM) mail function, deployed from the unified-crm repo; listed here so a full deploy keeps its setting.
+[functions.oneos-mail]
+verify_jwt = false

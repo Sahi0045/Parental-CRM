@@ -79,16 +79,21 @@ Alerts and the daily summary go to people who turned on email notifications in t
 (password reset, email change, password changed) also go through Resend with the branded templates in
 `supabase/templates`.
 
-**Turn it on** (once you've verified your sending domain at https://resend.com/domains):
+**Now:** email is on, sending as `Jetsetterss <hello@updates.sangavo.com>` (the verified Resend domain). To move to
+a Jetsetterss domain, verify it in Resend and run the script again with the new `EMAIL_FROM`.
+
+**Turn it on** after verifying your sending domain at https://resend.com/domains and signing in to the
+Supabase CLI with `supabase login`. Run from the repository root:
 
 ```bash
 bash supabase/setup-email.sh
 ```
 
 It asks for `RESEND_API_KEY` (a Full access key, needed for broadcasts), `EMAIL_FROM`
-(e.g. `Jetsetterss <hello@jetsetterss.com>`) and an optional `EMAIL_REPLY_TO`. It checks the domain is
-verified, stores the keys as Supabase secrets, and switches sign-in emails to Resend SMTP. The keys are never
-written to the repo. Optional secret `APP_URL` changes where email links point.
+(e.g. `Jetsetterss <hello@jetsetterss.com>`) and an optional `EMAIL_REPLY_TO`. It checks that the domain can
+send in Resend, applies the branded Supabase SMTP settings, and stores the Edge Function secrets. The key is
+entered at a hidden prompt and kept out of the repository. After activation, use Settings → Email →
+Send me today's summary to check delivery. Optional secret `APP_URL` changes where email links point.
 
 The database calls the functions through `public.call_edge_function`, using a URL and shared secret kept in
 Supabase Vault (`project_url`, `functions_secret`, already set). Redeploy functions after editing them:
