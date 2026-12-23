@@ -26,6 +26,12 @@ interface Store {
   signIn: (s: Omit<Session, 'signedInAt' | 'mode'>) => void       // demo
   signInLive: (email: string, password: string) => Promise<string | null>
   signUpLive: (name: string, email: string, password: string) => Promise<string | null>
+  /** Email an 8-digit sign-in code (ONE OS mail). Returns an error, or null when sent. */
+  sendSignInCode: (email: string) => Promise<string | null>
+  verifySignInCode: (email: string, code: string) => Promise<string | null>
+  /** New accounts confirm their email with a 6-digit code before they can sign in. */
+  verifySignUpCode: (email: string, code: string) => Promise<string | null>
+  resendSignUpCode: (email: string) => Promise<string | null>
   signOut: () => Promise<void>
   theme: Theme
   setTheme: (t: Theme) => void
@@ -42,6 +48,12 @@ const ALL: Member[] = (['hq', 'nivixpe', 'jetsetterss', 'vimex', 'dine'] as cons
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) as T : d } catch { return d } }
 const write = (k: string, v: unknown) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)) } catch { /* storage unavailable */ } }
 const device = () => { const m = navigator.userAgent.match(/Android [\d.]+; ([^;)]+)/); return m ? m[1].replace(/ Build.*/, '') : /Mac/.test(navigator.userAgent) ? 'Mac' : /Windows/.test(navigator.userAgent) ? 'Windows PC' : 'This device' }
+
+/** Returned by signUpLive when the account needs its email code. */
+export const CONFIRM_EMAIL = 'confirm-email'
+
+/** Security email for each new sign-in (the server skips repeats within 10 minutes). */
+const afterSignIn = () => { setTimeout(() => fire(supabase.functions.invoke('oneos-mail', { body: { kind: 'signin_alert', device: `${device()} · ${navigator.userAgent.includes('Android') ? 'Android app' : 'Web'}` } }) as unknown as PromiseLike<unknown>), 400) }
 
 const Ctx = createContext<Store>(null!)
 export const useStore = () => useContext(Ctx)
@@ -134,14 +146,34 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     signIn: s => { const v: Session = { ...s, mode: 'demo', signedInAt: Date.now() }; setSession(v); write('one.session', v) },
     signInLive: async (email, password) => {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password })
+      if (error) return errText(error)
+      afterSignIn(); return null
+    },
+    sendSignInCode: async email => {
+      const { data, error } = await supabase.functions.invoke('oneos-mail', { body: { kind: 'signin_code', email: email.trim().toLowerCase() } })
+      if (error) return errText(error)
+      return (data as { ok?: boolean; error?: string })?.ok === false ? (data as { error?: string }).error ?? 'Couldn’t send a code' : null
+    },
+    verifySignUpCode: async (email, code) => {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.replace(/\D/g, ''), type: 'signup' })
+      if (error) return /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Send a new one.' : errText(error)
+      afterSignIn(); return null
+    },
+    resendSignUpCode: async email => {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase() })
       return error ? errText(error) : null
+    },
+    verifySignInCode: async (email, code) => {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.replace(/\D/g, ''), type: 'email' })
+      if (error) return /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Ask for a new one.' : errText(error)
+      afterSignIn(); return null
     },
     signUpLive: async (name, email, password) => {
       const { data: open } = await supabase.rpc('setup_open_oneos')
       if (!open) return 'ONE OS is already set up. Ask your founder to add you.'
       const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password, options: { data: { name: name.trim() } } })
       if (error) return errText(error)
-      if (!data.session) return 'Check your inbox to confirm your email, then sign in.'
+      if (!data.session) return CONFIRM_EMAIL   // a 6-digit code is on its way; the welcome email follows confirmation
       return null
     },
     signOut: async () => {

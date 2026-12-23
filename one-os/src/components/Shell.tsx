@@ -22,6 +22,7 @@ function Rail({ current }: { current: WsId }) {
       <NavLink to="/ai" className="nav" title="ONE AI" aria-label="ONE AI">{({ isActive }) => <Icon name="sparkle" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
       <NavLink to="/inbox" className="nav" title="Inbox" aria-label="Inbox">{({ isActive }) => <Icon name="inbox" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
       <NavLink to="/calendar" className="nav" title="Calendar" aria-label="Calendar">{({ isActive }) => <Icon name="cal" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
+      <NavLink to="/tasks" className="nav" title="Tasks" aria-label="Tasks">{({ isActive }) => <Icon name="target" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
       <NavLink to="/approvals" className="nav" title="Approvals" aria-label="Approvals">{({ isActive }) => <Icon name="checksq" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
       <div className="spacer" />
       <NavLink to="/settings" className="nav" title="Settings" aria-label="Settings">{({ isActive }) => <Icon name="sliders" weight={isActive ? 'fill' : 'regular'} />}</NavLink>
@@ -47,7 +48,7 @@ function WorkspaceSheet({ current, onClose }: { current: WsId; onClose: () => vo
         ))}
       </div>
       <div className="sheet-quick">
-        {([['inbox', 'Inbox', '/inbox'], ['cal', 'Calendar', '/calendar'], ['checksq', 'Approvals', '/approvals'], ['sliders', 'Settings', '/settings']] as const).map(([i, l, to]) => (
+        {([['target', 'Tasks', '/tasks'], ['inbox', 'Inbox', '/inbox'], ['checksq', 'Approvals', '/approvals'], ['sliders', 'Settings', '/settings']] as const).map(([i, l, to]) => (
           <button key={to} onClick={() => go(to)}><span className="c"><Icon name={i} duo /></span>{l}</button>
         ))}
       </div>
@@ -106,7 +107,7 @@ function BottomNav() {
   const { homePath } = useStore()
   const { pending } = useApprovals()
   const items: [string, string, string, (p: string) => boolean, number?][] = [
-    ['Home', homePath, 'home', p => p === homePath || p === '/approvals' || p === '/flow'],
+    ['Home', homePath, 'home', p => p === homePath || p === '/approvals' || p === '/flow' || p === '/tasks'],
     ['Businesses', '/businesses', 'grid', p => p === '/businesses' || ['/nivixpe', '/jetsetterss', '/vimex', '/dine'].some(b => p.startsWith(b))],
     ['ONE AI', '/ai', 'sparkle', p => p.startsWith('/ai') || p === '/voice' || p === '/scan'],
     ['Inbox', '/inbox', 'inbox', p => p === '/inbox' || p === '/calendar' || p === '/notifications', 4],
@@ -126,7 +127,7 @@ function BottomNav() {
 }
 
 const EXTRA: [string, string, string][] = [
-  ['HQ', '/hq', 'All businesses'], ['Approvals', '/approvals', 'Money, contracts, access'], ['ONE AI', '/ai', 'Ask anything'], ['Flow', '/flow', 'Automations'],
+  ['HQ', '/hq', 'All businesses'], ['Approvals', '/approvals', 'Money, contracts, access'], ['Tasks', '/tasks', 'Assigned to you and your team'], ['ONE AI', '/ai', 'Ask anything'], ['Flow', '/flow', 'Automations'],
   ['Connect', '/connect', 'Pixel, Gemini, Wear OS'], ['Inbox', '/inbox', 'All messages'], ['Calendar', '/calendar', 'This week'], ['Notifications', '/notifications', 'Alerts'],
   ['Settings', '/settings', 'Appearance, privacy'], ['Profile', '/profile', 'You'], ['Security', '/profile/security', 'Passkeys and devices'], ['Personal', '/me', 'Private workspace'],
   ['Voice', '/voice', 'Talk to ONE AI'], ['Scan', '/scan', 'Receipts and documents'], ['Businesses', '/businesses', 'Switch workspace'],

@@ -8,7 +8,7 @@ export interface Workspace { id: WsId; name: string; short: string; role: string
 
 export const WORKSPACES: Workspace[] = [
   { id: 'hq', name: 'HQ', short: 'H', role: 'Founder view', line: 'All four businesses at a glance', icon: 'grid', home: '/hq',
-    tabs: [['HQ', '/hq', 'grid'], ['Approvals', '/approvals', 'checksq', '5 waiting'], ['Flow', '/flow', 'zap', '3 running'], ['CRM', '/crm', 'users', '146 open deals'], ['Projects', '/projects', 'folder', '4 initiatives'],
+    tabs: [['HQ', '/hq', 'grid'], ['Approvals', '/approvals', 'checksq', '5 waiting'], ['Tasks', '/tasks', 'target', 'Assigned work'], ['Flow', '/flow', 'zap', '3 running'], ['CRM', '/crm', 'users', '146 open deals'], ['Projects', '/projects', 'folder', '4 initiatives'],
       ['Finance', '/finance', 'rupee', '₹86Cr cash'], ['People', '/people', 'users', '612 people'], ['Documents', '/documents', 'file', '4 recent'], ['Analytics', '/analytics', 'trend', '+16% MoM']] },
   { id: 'nivixpe', name: 'NivixPe', short: 'N', role: 'Founder & CEO', line: 'Payments infrastructure', icon: 'bank', home: '/nivixpe',
     tabs: [['Overview', '/nivixpe', 'grid'], ['Investors', '/nivixpe/investors/aurora-ventures', 'users', 'Series A · ₹98Cr in talks'], ['Regulatory', '/nivixpe/regulatory', 'shield', '4 open filings'],
@@ -40,4 +40,4 @@ export function wsFromPath(path: string): WsId {
 }
 export const toneVars = (t: Tone): React.CSSProperties => ({ ['--c' as string]: `var(--one-${t})`, ['--s' as string]: `var(--one-${t}-soft)` })
 
-export const SHARED_TABS: Tab[] = [['Inbox', '/inbox', 'inbox'], ['Calendar', '/calendar', 'cal'], ['ONE AI', '/ai', 'sparkle'], ['Notifications', '/notifications', 'bell']]
+export const SHARED_TABS: Tab[] = [['Tasks', '/tasks', 'checksq'], ['Inbox', '/inbox', 'inbox'], ['Calendar', '/calendar', 'cal'], ['ONE AI', '/ai', 'sparkle'], ['Notifications', '/notifications', 'bell']]

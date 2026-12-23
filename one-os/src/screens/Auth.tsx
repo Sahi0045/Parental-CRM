@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Tile } from '../components/ui'
 import { BUSINESSES, WORKSPACES, toneVars, wsFromPath } from '../data/workspaces'
-import { useStore } from '../store'
+import { useStore, CONFIRM_EMAIL } from '../store'
 import { supabase, fire, errText } from '../lib/supabase'
 import { tap } from '../native'
 
@@ -76,8 +76,31 @@ function Passkey({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
 
 export function SignIn() {
   const nav = useNavigate()
-  const { signIn, signInLive, signUpLive, profile, session } = useStore()
-  const [mode, setMode] = useState<'in' | 'up'>('in')
+  const { signIn, signInLive, signUpLive, sendSignInCode, verifySignInCode, verifySignUpCode, resendSignUpCode, profile, session } = useStore()
+  const [mode, setMode] = useState<'in' | 'up' | 'code' | 'confirm'>('in')
+  const [code, setCode] = useState('')
+  const [sent, setSent] = useState(false)
+  const [left, setLeft] = useState(0)
+  useEffect(() => { if (left <= 0) return; const t = setTimeout(() => setLeft(l => l - 1), 1000); return () => clearTimeout(t) }, [left])
+  const sendCode = async () => {
+    setErr('')
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) { setErr('Enter a valid email address.'); return }
+    setBusy(true); const e = await sendSignInCode(email); setBusy(false)
+    if (e) { setErr(e); return }
+    setSent(true); setLeft(60); setCode('')
+  }
+  const confirmSignUp = async () => {
+    setErr('')
+    if (code.replace(/\D/g, '').length < 6) { setErr('Enter the 6-digit code from the email.'); return }
+    setBusy(true); const e = await verifySignUpCode(email, code); setBusy(false)
+    if (e) setErr(e)
+  }
+  const checkCode = async () => {
+    setErr('')
+    if (code.replace(/\D/g, '').length < 6) { setErr('Enter the code from the email.'); return }
+    setBusy(true); const e = await verifySignInCode(email, code); setBusy(false)
+    if (e) setErr(e)
+  }
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [pw, setPw] = useState('')
@@ -95,14 +118,35 @@ export function SignIn() {
     setBusy(true)
     const e = mode === 'in' ? await signInLive(email, pw) : await signUpLive(name, email, pw)
     setBusy(false)
+    if (e === CONFIRM_EMAIL) { setMode('confirm'); setCode(''); setLeft(60); return }
     if (e) setErr(e)
   }
   return (
     <div className="auth">
       <HeroSide title="Good to see you." body="One sign-in opens every workspace you belong to, with the right role in each. It’s the same account you use for the Jetsetterss studio."><BizPills /></HeroSide>
       <section className="side">
-        <h2 className="t-heading">{mode === 'in' ? 'Sign in' : 'Create the first account'}</h2>
+        <h2 className="t-heading">{mode === 'in' ? 'Sign in' : mode === 'code' ? 'Sign in with a code' : mode === 'confirm' ? 'Confirm your email' : 'Create the first account'}</h2>
         {mode === 'up' && <p className="muted" style={{ margin: 0 }}>ONE OS isn’t set up yet. This account becomes the owner, and you can claim the founder role next.</p>}
+        {mode === 'confirm' ? (
+          <form className="auth-form" onSubmit={e => { e.preventDefault(); void confirmSignUp() }} noValidate>
+            <p className="muted" style={{ margin: 0 }}>We sent a 6-digit code to <b>{email.trim()}</b>. Enter it to confirm your email and finish creating your account.</p>
+            <div className="input"><label htmlFor="otp2">Code</label><input id="otp2" className="otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={10} autoFocus value={code} onChange={e => { setCode(e.target.value.replace(/[^0-9]/g, '')); setErr('') }} placeholder="••••••" /></div>
+            <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
+            <button className="btn block" type="submit" disabled={busy}>{busy ? 'Confirming…' : 'Confirm and continue'}</button>
+            <div className="otp-links"><button type="button" className="t-strong" disabled={left > 0 || busy} style={{ opacity: left > 0 ? .5 : 1 }} onClick={async () => { setErr(''); const e = await resendSignUpCode(email); if (e) setErr(e); else setLeft(60) }}>{left > 0 ? `Resend in 0:${String(left).padStart(2, '0')}` : 'Send a new code'}</button>
+              <span className="t-cap muted">Check spam if it doesn’t arrive.</span></div>
+          </form>
+        ) : mode === 'code' ? (
+          <form className="auth-form" onSubmit={e => { e.preventDefault(); void (sent ? checkCode() : sendCode()) }} noValidate>
+            <p className="muted" style={{ margin: 0 }}>{sent ? `We sent a sign-in code to ${email.trim()}. It expires in one hour.` : 'We’ll email you a one-time code — no password needed.'}</p>
+            <div className="input"><label htmlFor="em2">Email</label><input id="em2" type="email" inputMode="email" autoComplete="email" value={email} disabled={sent} onChange={e => { setEmail(e.target.value); setErr('') }} placeholder="you@company.com" /></div>
+            {sent && <div className="input"><label htmlFor="otp">Code</label><input id="otp" className="otp-input" inputMode="numeric" autoComplete="one-time-code" maxLength={10} autoFocus value={code} onChange={e => { setCode(e.target.value.replace(/[^0-9]/g, '')); setErr('') }} placeholder="••••••••" /></div>}
+            <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
+            <button className="btn block" type="submit" disabled={busy}>{busy ? 'One moment…' : sent ? 'Sign in' : 'Send code'}</button>
+            {sent && <div className="otp-links"><button type="button" className="t-strong" disabled={left > 0 || busy} style={{ opacity: left > 0 ? .5 : 1 }} onClick={() => void sendCode()}>{left > 0 ? `Resend in 0:${String(left).padStart(2, '0')}` : 'Send a new code'}</button>
+              <button type="button" className="muted" onClick={() => { setSent(false); setCode(''); setErr('') }}>Use a different email</button></div>}
+          </form>
+        ) : (
         <form className="auth-form" onSubmit={e => { e.preventDefault(); void submit() }} noValidate>
           {mode === 'up' && <div className="input"><label htmlFor="nm">Your name</label><input id="nm" autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></div>}
           <div className="input"><label htmlFor="em">Email</label><input id="em" type="email" inputMode="email" autoComplete="email" value={email} onChange={e => { setEmail(e.target.value); setErr('') }} placeholder="you@company.com" /></div>
@@ -112,7 +156,9 @@ export function SignIn() {
           <span className="t-cap" role="alert" style={{ color: 'var(--one-critical)', minHeight: 17 }}>{err}</span>
           <button className="btn block" type="submit" disabled={busy}>{busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}</button>
         </form>
-        {open && <button className="t-strong" onClick={() => { setMode(m => (m === 'in' ? 'up' : 'in')); setErr('') }}>{mode === 'in' ? 'First time? Create the first account' : 'I already have an account'}</button>}
+        )}
+        {(mode === 'in' || mode === 'code') && <button className="t-strong" onClick={() => { setMode(m => (m === 'code' ? 'in' : 'code')); setErr(''); setSent(false) }}>{mode === 'code' ? 'Use my password instead' : 'Email me a sign-in code instead'}</button>}
+        {open && (mode === 'in' || mode === 'up') && <button className="t-strong" onClick={() => { setMode(m => (m === 'in' ? 'up' : 'in')); setErr('') }}>{mode === 'in' ? 'First time? Create the first account' : 'I already have an account'}</button>}
         <div className="auth-or"><hr />or<hr /></div>
         <button className="btn secondary block" onClick={() => { signIn({ name: profile.name, phone: 'demo', device: deviceName() }); nav('/choose-workspace') }}><Icon name="sparkle" size={18} />Explore the demo</button>
         <span className="t-cap muted">The demo runs on sample data on this device only.</span>

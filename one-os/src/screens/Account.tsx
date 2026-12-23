@@ -317,10 +317,11 @@ export function Settings() {
   const [testing, setTesting] = useState(false)
   const prefsQ = useLive('myprefs', () => supabase.from('profiles_oneos').select('prefs').eq('id', session?.userId ?? ''), { tables: ['profiles_oneos'], enabled: live && !!session?.userId })
   const logQ = useLive('maillog', () => supabase.from('email_log_oneos').select('status, kind, detail, created_at').order('created_at', { ascending: false }).limit(1), { tables: ['email_log_oneos'], enabled: live && isFounder })
-  const prefs = (prefsQ.rows[0]?.prefs ?? {}) as { email_alerts?: boolean }
+  const prefs = (prefsQ.rows[0]?.prefs ?? {}) as { email_alerts?: boolean; signin_alerts?: boolean; reminders?: boolean }
   const lastMail = logQ.rows[0] as { status: string; detail: string | null; created_at: string } | undefined
   const mailStatus = !lastMail ? 'Not used yet' : lastMail.status === 'sent' ? 'Working' : lastMail.status === 'skipped' ? 'Not set up' : 'Last email failed'
-  const setEmailPref = (v: boolean) => { if (session?.userId) fire(supabase.from('profiles_oneos').update({ prefs: { ...prefs, email_alerts: v } }).eq('id', session.userId)) }
+  const setPref = (k: 'email_alerts' | 'signin_alerts' | 'reminders') => (v: boolean) => { if (session?.userId) { const next = { ...prefs, [k]: v }; fire(supabase.from('profiles_oneos').update({ prefs: next }).eq('id', session.userId)); prefsQ.reload() } }
+  const setEmailPref = setPref('email_alerts')
   const testMail = async () => {
     setTesting(true)
     const { data, error } = await supabase.functions.invoke('oneos-mail', { body: { kind: 'test' } })
@@ -340,7 +341,11 @@ export function Settings() {
       { key: 'daily brief 8:00', el: <SToggle icon="sun" tone="vimex" label="Daily brief at 8:00" sub="From ONE AI" /> },
       { key: 'quiet hours night', el: <SToggle icon="moon" tone="personal" label="Quiet hours" sub="22:00–7:00 · only P1 alerts break through" /> },
       { key: 'wear os watch mirroring', el: <SToggle icon="watch" tone="info" label="Mirror to watch" sub="Approvals and alerts on Wear OS" init={false} /> },
-      ...(live && prefsQ.loaded ? [{ key: 'email me approvals access', el: <SToggle icon="msg" tone="jetsetterss" label="Email me" sub="When I’m added to a business, or an approval needs me" init={prefs.email_alerts !== false} onChange={setEmailPref} /> }] : []),
+      ...(live && prefsQ.loaded ? [
+        { key: 'email me approvals access tasks', el: <SToggle icon="msg" tone="jetsetterss" label="Email me" sub="Tasks assigned to me, approvals, access" init={prefs.email_alerts !== false} onChange={setEmailPref} /> },
+        { key: 'reminders email due meeting', el: <SToggle icon="clock" tone="vimex" label="Reminder emails" sub="Tasks due in a day, meetings in 30 min, waiting approvals" init={prefs.reminders !== false} onChange={setPref('reminders')} /> },
+        { key: 'sign-in alerts security email', el: <SToggle icon="shield" tone="good" label="Sign-in alerts" sub="Email me when my account signs in" init={prefs.signin_alerts !== false} onChange={setPref('signin_alerts')} /> },
+      ] : []),
     ] },
     { id: 'ai', title: 'ONE AI', icon: 'sparkle', tone: 'jetsetterss', foot: 'ONE AI never moves money and never sends anything without your OK.', items: [
       { key: 'read business data', el: <SToggle icon="grid" tone="hq" label="Read business data" sub="Summaries and briefs" /> },

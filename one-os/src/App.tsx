@@ -12,7 +12,7 @@ import { Link } from 'react-router-dom'
 const load = {
   hq: () => import('./screens/Hq'), work: () => import('./screens/Work'), calendar: () => import('./screens/Calendar'),
   ai: () => import('./screens/Ai'), account: () => import('./screens/Account'), people: () => import('./screens/People'),
-  spec: () => import('./screens/SpecScreen'), business: () => import('./screens/Business'),
+  spec: () => import('./screens/SpecScreen'), business: () => import('./screens/Business'), tasks: () => import('./screens/Tasks'),
 }
 const Hq = lazy(() => load.hq().then(m => ({ default: m.Hq })))
 const Businesses = lazy(() => load.hq().then(m => ({ default: m.Businesses })))
@@ -34,6 +34,7 @@ const ProfileWorkspaces = lazy(() => load.account().then(m => ({ default: m.Prof
 const Settings = lazy(() => load.account().then(m => ({ default: m.Settings })))
 const People = lazy(() => load.people().then(m => ({ default: m.People })))
 const SpecScreen = lazy(() => load.spec().then(m => ({ default: m.SpecScreen })))
+const Tasks = lazy(() => load.tasks().then(m => ({ default: m.Tasks })))
 const BusinessHome = lazy(() => load.business().then(m => ({ default: m.BusinessHome })))
 export function prefetchScreens() { Object.values(load).forEach(f => { void f().catch(() => {}) }) }
 
@@ -57,7 +58,7 @@ function Guard({ children }: { children: ReactNode }) {
 
 const APP: [string, ReactNode][] = [
   ['/hq', <Hq />], ['/nivixpe', <BusinessHome id="nivixpe" />], ['/jetsetterss', <BusinessHome id="jetsetterss" />], ['/vimex', <BusinessHome id="vimex" />], ['/dine', <BusinessHome id="dine" />], ['/businesses', <Businesses />], ['/me', <Personal />],
-  ['/approvals', <Approvals />], ['/flow', <Flow />], ['/inbox', <Inbox />], ['/calendar', <Calendar />], ['/notifications', <Notifications />],
+  ['/approvals', <Approvals />], ['/tasks', <Tasks />], ['/flow', <Flow />], ['/inbox', <Inbox />], ['/calendar', <Calendar />], ['/notifications', <Notifications />],
   ['/ai', <Ai />], ['/voice', <Voice />], ['/scan', <Scan />], ['/connect', <Connect />], ['/settings', <Settings />],
   ['/profile', <Profile />], ['/settings/people', <People />], ['/profile/edit', <ProfileEdit />], ['/profile/security', <ProfileSecurity />], ['/profile/workspaces', <ProfileWorkspaces />], ['/profile/connections', <ProfileConnections />],
 ]
