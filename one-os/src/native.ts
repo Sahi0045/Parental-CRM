@@ -23,6 +23,9 @@ export function setupNative(navigate: (to: number) => void) {
   App.addListener('backButton', ({ canGoBack }) => {
     const open = document.querySelector('.scrim, .sheet-scrim')
     if (open) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); (open as HTMLElement).click(); return }
+    // Full-screen inbox conversation on phones: Back returns to the list, not the previous page.
+    const back = document.querySelector<HTMLElement>('.ib-thread .ib-back')
+    if (back && back.offsetParent !== null) { back.click(); return }
     if (!canGoBack || ROOTS.includes(location.pathname)) App.exitApp(); else navigate(-1)
   })
   syncBars()
