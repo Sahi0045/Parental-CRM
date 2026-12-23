@@ -67,7 +67,7 @@ export function People() {
             {list.map(r => (
               <SRow key={r.user_id + r.workspace} icon={r.is_founder ? 'key' : 'user'} tone={w.id}
                 label={<>{r.name || r.email}{Number(r.overdue_tasks) > 0 && <span className="tk-high">{r.overdue_tasks} overdue</span>}</>}
-                sub={`${r.is_founder ? 'Founder' : r.role} · ${r.open_tasks} open · ${r.done_7d} done this week`}
+                sub={`${r.is_founder ? (r.role && r.role !== 'Founder' ? `Founder · ${r.role}` : 'Founder') : r.role} · ${r.open_tasks} open · ${r.done_7d} done this week`}
                 control={<span className="tm-btns">
                   <button className="sg-btn primary" onClick={() => nav(`/tasks?assign=${r.user_id}&ws=${w.id}`)}>Assign task</button>
                   {!r.is_founder && <button className="sg-btn" onClick={() => setRemoving(r)}>Remove</button>}
