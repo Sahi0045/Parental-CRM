@@ -1,0 +1,10 @@
+.update-banner {
+  position: fixed; z-index: 90; left: 12px; right: 12px; top: 8px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 12px 12px 18px; border-radius: 22px;
+  background: var(--ink, #333); color: #fff;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .18);
+}
+.update-banner .ub-sub { color: rgba(255, 255, 255, .72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.update-banner .ub-later { background: rgba(255, 255, 255, .12); color: #fff; flex: none; }
+.update-banner .ub-get { background: #fff; color: var(--ink, #333); flex: none; gap: 6px; text-decoration: none; }

@@ -118,8 +118,23 @@ npm run android:install   # installs it on a phone connected with USB debugging 
 ```
 
 Anyone can install it from https://jetsetterss-advisor-studio.vercel.app/get-app (linked from sign-in and
-Become an advisor). To update that download, run `npm run android:publish` (builds the APK and copies it to
-`app/public/downloads/jetsetterss.apk`), then commit and push; Vercel deploys it.
+Become an advisor).
+
+**Releasing an update** (from `app/`, with a clean working tree):
+
+```bash
+npm run android:release -- "First change" "Second change"
+```
+
+This raises the version (1.2.2 → 1.2.3), builds the APK into `app/public/downloads/jetsetterss.apk`, commits and
+pushes (Vercel deploys it), waits until the website serves the new file, then calls
+`announce_app_release()`. Everyone with an account gets an in-app alert, everyone with email on gets an
+"app is ready" email from Resend with the download link, and older apps show an **Update** banner at the top.
+Each version is announced once. Options: `VERSION=1.3.0` picks the version; `NO_ANNOUNCE=1` releases quietly
+(announce later with `npm run android:announce`); `npm run android:announce -- test you@example.com` sends one
+test copy and records nothing. Releases are in the `app_releases` table.
+
+`npm run android:publish` alone just rebuilds the APK into the download folder, with no version change or emails.
 
 The APK lands at `app/android/app/build/outputs/apk/debug/app-debug.apk`. Needs Java 21 and the Android SDK
 (`ANDROID_HOME`). The Android back button closes an open sheet or modal first, then goes back, and leaves the

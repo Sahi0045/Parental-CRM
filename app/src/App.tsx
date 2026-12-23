@@ -5,6 +5,7 @@ import { ToastProvider, useToast } from './components/overlay'
 import { StoreProvider, useStore } from './store'
 import { AuthProvider, AuthSplash, RequireAuth } from './auth'
 import { OverlayHost } from './overlays/registry'
+import { UpdateBanner } from './components/UpdateBanner'
 const Today = lazy(() => import('./screens/Today'))
 const Squads = lazy(() => import('./screens/Squads'))
 const SquadDetail = lazy(() => import('./screens/SquadDetail'))
@@ -99,6 +100,7 @@ export default function App() {
         <ToastProvider>
           <StoreErrors />
           <PrefetchHome />
+          <UpdateBanner />
           <RouterProvider router={router} />
         </ToastProvider>
       </StoreProvider>

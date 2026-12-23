@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "17.2"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       advisor_applications: {
@@ -51,6 +76,37 @@ export type Database = {
           phone?: string
           source?: string
           status?: string
+        }
+        Relationships: []
+      }
+      app_releases: {
+        Row: {
+          code: number
+          notes: string
+          notified_at: string | null
+          notified_count: number | null
+          released_at: string
+          size: string | null
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          code: number
+          notes?: string
+          notified_at?: string | null
+          notified_count?: number | null
+          released_at?: string
+          size?: string | null
+          version: string
+        }
+        Update: {
+          code?: number
+          notes?: string
+          notified_at?: string | null
+          notified_count?: number | null
+          released_at?: string
+          size?: string | null
+          version?: string
         }
         Relationships: []
       }
@@ -938,6 +994,49 @@ export type Database = {
           next_step?: string
           stage?: string
           ticket_inr?: number | null
+        }
+        Relationships: []
+      }
+      invites_oneos: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          name: string
+          role: string
+          status: string
+          token: string
+          workspace: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          name?: string
+          role: string
+          status?: string
+          token?: string
+          workspace: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          name?: string
+          role?: string
+          status?: string
+          token?: string
+          workspace?: string
         }
         Relationships: []
       }
@@ -2368,9 +2467,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_invites_oneos: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       account_id_oneos: { Args: { p_email: string }; Returns: string }
       add_member_oneos: {
         Args: { p_email: string; p_role: string; p_workspace: string }
+        Returns: string
+      }
+      announce_app_release: {
+        Args: {
+          p_code: number
+          p_notes?: string
+          p_size?: string
+          p_version: string
+        }
         Returns: string
       }
       apply_as_advisor: {
@@ -2438,6 +2550,16 @@ export type Database = {
         Args: { p_user: string; ws: string }
         Returns: boolean
       }
+      invite_info_oneos: { Args: { p_token: string }; Returns: Json }
+      invite_member_oneos: {
+        Args: {
+          p_email: string
+          p_name: string
+          p_role: string
+          p_workspace: string
+        }
+        Returns: Json
+      }
       is_founder_oneos: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_member_oneos: { Args: { ws: string }; Returns: boolean }
       is_team: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -2457,7 +2579,23 @@ export type Database = {
         Args: { p_user: string; p_workspace: string }
         Returns: undefined
       }
+      resend_invite_oneos: { Args: { p_id: string }; Returns: undefined }
+      revoke_invite_oneos: { Args: { p_id: string }; Returns: undefined }
       setup_open_oneos: { Args: Record<PropertyKey, never>; Returns: boolean }
+      team_tracker_oneos: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          done_7d: number
+          email: string
+          is_founder: boolean
+          name: string
+          open_tasks: number
+          overdue_tasks: number
+          role: string
+          user_id: string
+          workspace: string
+        }[]
+      }
       workspace_people_oneos: {
         Args: { ws: string }
         Returns: {
@@ -2594,6 +2732,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

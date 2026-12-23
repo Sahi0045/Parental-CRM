@@ -1,6 +1,6 @@
 // ONE OS emails through Resend.
 //  From database triggers / cron (x-functions-secret): reply, member_added, approval_requested, approval_decided,
-//    task_assigned, task_done, reminders.
+//    task_assigned, task_done, reminders, invite, app_update.
 //  From the app, signed in (JWT): test, welcome, signin_alert.
 //  From the app, signed out: signin_code (8-digit one-time code; never reveals whether an account exists).
 // Every attempt is written to email_log_oneos.
@@ -15,7 +15,7 @@ const ready = () => emailReady() && !!FROM
 const PREFS_FOOTER = `You can change which emails you receive in ONE OS → Settings → Notifications.`
 
 type Kind = 'reply' | 'member_added' | 'approval_requested' | 'approval_decided' | 'test' | 'welcome' | 'signin_code' | 'signin_alert'
-  | 'task_assigned' | 'task_done' | 'reminder_task' | 'reminder_event' | 'reminder_approval' | 'invite'
+  | 'task_assigned' | 'task_done' | 'reminder_task' | 'reminder_event' | 'reminder_approval' | 'invite' | 'app_update'
 type Person = { id: string; email: string; name: string; prefs: Record<string, unknown> }
 
 async function log(kind: Kind, workspace: string | null, recipient: string | null, subject: string | null, status: 'sent' | 'skipped' | 'failed', detail?: string, providerId?: string) {
@@ -235,6 +235,35 @@ async function invite(id: string) {
   return json({ sent: r.ok })
 }
 
+/* ---------------- New Android app version ---------------- */
+async function appUpdate(id: string) {
+  const { data: r } = await admin.from('app_releases_oneos').select('*').eq('id', id).maybeSingle()
+  if (!r) return json({ skipped: 'no release' })
+  if (r.notified_at) return json({ skipped: 'already sent' })
+  await admin.from('app_releases_oneos').update({ notified_at: new Date().toISOString() }).eq('id', id)
+  const { data: mem } = await admin.from('members_oneos').select('user_id')
+  const list = await people((mem ?? []).map((m) => m.user_id as string))
+  const notes = String(r.notes ?? '').split('\n').map((l) => l.replace(/^[-•*]\s*/, '').trim()).filter(Boolean)
+  const apk = `${r.apk_url}?v=${r.version}`
+  const size = r.size_bytes ? `${(Number(r.size_bytes) / 1048576).toFixed(1)} MB` : ''
+  let sent = 0
+  for (const p of list) {
+    if (!wants(p, 'app_updates')) { await log('app_update', null, p.email, null, 'skipped', 'Turned off app update emails'); continue }
+    const res = await send('app_update', null, p.email, `ONE OS ${r.version} for Android is ready to install`, {
+      title: `ONE OS ${r.version} is available`, greeting: `Dear ${first(p.name)},`,
+      intro: 'A new version of the ONE OS Android app is ready. Download it on your phone and install it over the current app — you stay signed in and nothing is lost.',
+      html: notes.length ? `<p style="margin:0 0 8px;font-size:15px;font-weight:500;color:#1F1F1F;">What’s new</p><ul style="margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.65;color:#3A3A3A;">${notes.map((n) => `<li>${n.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))}</li>`).join('')}</ul>` : '',
+      rows: [{ label: 'Version', value: r.version }, { label: 'Released', value: ist(r.created_at) }, ...(size ? [{ label: 'Download size', value: size }] : [])],
+      cta: { label: 'Download the update', href: apk },
+      after: `On your phone: tap the button, open the downloaded file and choose Update. If Android asks, allow installs from your browser. You can also get it any time at ${APP}/download.`,
+      footer: 'You are receiving this because you are on a ONE OS team. You can turn off app update emails in ONE OS → Settings → Notifications.',
+      apps: false,
+    })
+    if (res.ok) sent++
+  }
+  return json({ sent, of: list.length })
+}
+
 /* ---------------- Account emails ---------------- */
 async function signinCode(emailRaw: string) {
   const email = emailRaw.trim().toLowerCase()
@@ -325,6 +354,7 @@ serve(async (req, body) => {
     case 'task_done': return task(String(body.task_id ?? ''), true)
     case 'reminders': return reminders()
     case 'invite': return invite(String(body.invite_id ?? ''))
+    case 'app_update': return appUpdate(String(body.release_id ?? ''))
     default: return fail('Unknown kind')
   }
 })
