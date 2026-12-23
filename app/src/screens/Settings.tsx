@@ -1,10 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { TopNav } from '../components/Shell'
 import { Icon, type IconName } from '../components/Icon'
 import { Avatar, Chip, IconButton, PageHead, cx } from '../components/ui'
 import { useToast } from '../components/overlay'
-import { teamOf, useStore } from '../store'
+import { callFunction, teamOf, useStore } from '../store'
 import { emailOk, useAuth } from '../auth'
 import './Settings.css'
 
@@ -93,6 +93,62 @@ export default function Settings() {
   return <SettingsForm key={state.loaded ? 'ready' : 'loading'} />
 }
 
+type EmailStatus = { configured: boolean; missing: string[]; from: string | null; replyTo: string | null; recent: { kind: string; recipient: string | null; subject: string | null; status: string; detail: string | null; created_at: string }[] }
+
+/* Email (Resend): is it set up, who it sends as, the latest sends, and test buttons. */
+function EmailSection() {
+  const toast = useToast()
+  const { user } = useAuth()
+  const [st, setSt] = useState<EmailStatus | null>(null)
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const load = () => callFunction<EmailStatus>('email-status').then((r) => (r.error ? setErr(r.error) : setSt(r)))
+  useEffect(() => { load() }, [])
+  const testSummary = async () => {
+    setBusy(true)
+    const r = await callFunction<{ sent: number; reason?: string }>('daily-summary')
+    setBusy(false); load()
+    toast(r.error || r.reason || (r.sent ? `Summary sent to ${user?.email}` : 'Nothing was sent'))
+  }
+  const admin = user?.teamRole === 'Owner' || user?.teamRole === 'Admin'
+  return (
+    <Section title="Email" sub="Invites, alerts, the 9:00 daily summary and broadcasts, sent through Resend">
+      {err && <p className="t-caption ember" style={{ margin: 0 }}>Couldn’t check email: {err}</p>}
+      {!st && !err && <p className="t-caption muted" style={{ margin: 0 }}>Checking…</p>}
+      {st && (
+        <div className="stack" style={{ gap: 12 }}>
+          <div className="set-row">
+            <span className="icon-btn soft sm" aria-hidden="true"><Icon name="mail" size={18} /></span>
+            <div className="grow">
+              <div className="t-medium">{st.configured ? 'Email is on' : 'Email isn’t set up yet'}</div>
+              <div className="t-caption muted">{st.configured ? `Sends as ${st.from}${st.replyTo ? ` · replies to ${st.replyTo}` : ''}` : `Missing ${st.missing.join(' and ')}. Run bash supabase/setup-email.sh with your Resend key.`}</div>
+            </div>
+            <span className={cx('tag', st.configured ? 'teal' : 'ember')}>{st.configured ? 'On' : 'Off'}</span>
+          </div>
+          {st.configured && (
+            <div className="row wrap" style={{ gap: 8 }}>
+              <Chip size="sm" variant="soft" icon="mail" onClick={testSummary} disabled={busy}>{busy ? 'Sending…' : 'Send me today’s summary'}</Chip>
+            </div>
+          )}
+          {admin && st.recent.length > 0 && (
+            <ul className="set-list" aria-label="Recent emails">
+              {st.recent.slice(0, 6).map((r, i) => (
+                <li key={i} className="set-row">
+                  <div className="grow" style={{ minWidth: 0 }}>
+                    <div className="ellipsis">{r.subject ?? r.kind}</div>
+                    <div className="t-caption muted ellipsis">{r.kind} · {r.recipient ?? '—'} · {new Date(r.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{r.detail ? ` · ${r.detail}` : ''}</div>
+                  </div>
+                  <span className={cx('tag', r.status === 'sent' ? 'teal' : r.status === 'failed' ? 'ember' : undefined)}>{r.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Section>
+  )
+}
+
 function TeamSection() {
   const toast = useToast()
   const { user } = useAuth()
@@ -116,7 +172,9 @@ function TeamSection() {
     const ok = await actions.inviteTeammate(email, newName.trim(), newRole)
     setBusy(false)
     if (!ok) return
-    toast(`${newName.trim()} invited. They get team access when they sign up with this email.`)
+    // Email them the invite (Resend); the invite works either way when they sign up with this email.
+    const sent = await callFunction<{ sent: boolean; reason?: string }>('team-invite', { email })
+    toast(sent.sent ? `Invite emailed to ${email}` : `${newName.trim()} invited. ${sent.error || sent.reason || 'Email isn’t set up yet'}: share the sign-up link with them.`)
     setNewName(''); setNewEmail(''); setNewRole('Sales'); setInviting(false)
   }
   const changeRole = async (id: string, name: string, role: Assignable) => {
@@ -333,6 +391,8 @@ function SettingsForm() {
             ))}
           </ul>
         </Section>
+
+        <EmailSection />
 
         <Section title="Connected channels" sub="Where messages are sent from">
           <ul className="set-list">

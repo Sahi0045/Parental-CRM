@@ -11,6 +11,7 @@ export default function AddClient({ onClose }: { onClose: () => void }) {
   const { actions } = useStore()
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('+91 ')
+  const [email, setEmail] = useState('')
   const [city, setCity] = useState('')
   const [role, setRole] = useState<(typeof roles)[number]>('Organiser')
   const [source, setSource] = useState<(typeof sources)[number]>('WhatsApp')
@@ -19,12 +20,13 @@ export default function AddClient({ onClose }: { onClose: () => void }) {
 
   const nameErr = !name.trim() ? 'Add the client’s name' : ''
   const phoneErr = phone.replace(/\D/g, '').length < 12 ? 'Add a 10-digit WhatsApp number' : ''
+  const emailErr = email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? 'That email doesn’t look right' : ''
 
   const save = (e?: FormEvent) => {
     e?.preventDefault()
     setTried(true)
-    if (nameErr || phoneErr) return
-    actions.addClient({ name: name.trim(), phone: phone.trim(), city: city.trim(), role, source, notes: notes.trim() || undefined })
+    if (nameErr || phoneErr || emailErr) return
+    actions.addClient({ name: name.trim(), phone: phone.trim(), email: email.trim() || undefined, city: city.trim(), role, source, notes: notes.trim() || undefined })
     toast(`${name.trim()} added to clients`)
     onClose()
   }
@@ -53,6 +55,12 @@ export default function AddClient({ onClose }: { onClose: () => void }) {
               autoComplete="off" aria-invalid={tried && !!phoneErr} aria-describedby="ac-phone-err" />
             {tried && phoneErr && <span id="ac-phone-err" className="t-caption ember">{phoneErr}</span>}
           </div>
+        </div>
+        <div className="field">
+          <label htmlFor="ac-email">Email <span className="muted">(optional, for broadcasts)</span></label>
+          <input id="ac-email" className="input" type="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)}
+            autoComplete="off" aria-invalid={tried && !!emailErr} />
+          {tried && emailErr && <span className="t-caption ember">{emailErr}</span>}
         </div>
         <div className="field">
           <label htmlFor="ac-city">City</label>

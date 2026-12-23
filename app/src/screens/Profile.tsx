@@ -176,7 +176,7 @@ export default function Profile() {
               <Toggle checked={user.notifyWhatsApp} label="WhatsApp notifications" onChange={(v) => { void updateProfile({ notifyWhatsApp: v }); toast(v ? 'WhatsApp alerts on' : 'WhatsApp alerts off') }} />
             </li>
             <li className="set-row">
-              <div className="grow"><div className="t-medium">Email</div><div className="t-caption muted">Daily summary to {user.email}</div></div>
+              <div className="grow"><div className="t-medium">Email</div><div className="t-caption muted">Daily summary at 9:00 and instant alerts for seat holds and applications, to {user.email}</div></div>
               <Toggle checked={user.notifyEmail} label="Email notifications" onChange={(v) => {
                 void updateProfile({ notifyEmail: v }); toast(v ? 'Email summary on' : 'Email summary off')
               }} />

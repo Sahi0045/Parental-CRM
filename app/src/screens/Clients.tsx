@@ -32,6 +32,29 @@ function broughtBy(c: StoredClient, leads: StoredLead[]) {
     .reduce((a, l) => a + l.seats, 0)
 }
 
+/* Email for broadcasts, editable in place (saved when you leave the field). */
+function ClientEmail({ client }: { client: StoredClient }) {
+  const { actions } = useStore()
+  const toast = useToast()
+  const [v, setV] = useState(client.email ?? '')
+  useEffect(() => { setV(client.email ?? '') }, [client.id, client.email])
+  const save = () => {
+    const e = v.trim().toLowerCase()
+    if (e === (client.email ?? '')) return
+    if (e && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e)) { toast('That email doesn’t look right'); return }
+    actions.updateClient(client.id, { email: e })
+    toast(e ? 'Email saved' : 'Email removed')
+  }
+  return (
+    <div className="client-note">
+      <Icon name="mail" />
+      <input className="client-note-input" type="email" aria-label={`Email for ${client.name}`} value={v}
+        placeholder="Add an email to include them in broadcasts" onChange={(e) => setV(e.target.value)} onBlur={save}
+        onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
+    </div>
+  )
+}
+
 function ClientNote({ client }: { client: StoredClient }) {
   const { actions } = useStore()
   const toast = useToast()
@@ -209,6 +232,7 @@ export default function Clients() {
                 ))}
               </div>
 
+              <ClientEmail client={selected} />
               <ClientNote client={selected} />
             </>
           ) : (

@@ -37,7 +37,7 @@ export type StoredSquad = {
 }
 export type StoredClient = {
   id: string; name: string; role: 'Organiser' | 'Traveller'; city: string; trips: number; lastTrip: string; lifetime: number
-  source: string; createdAt: string; phone?: string; notes?: string
+  source: string; createdAt: string; phone?: string; email?: string; notes?: string
 }
 export type Post = {
   id: string; account: 'jetsetterss' | 'advisors'; date: string /* yyyy-mm-dd */; type: PostType; title: string
@@ -59,6 +59,12 @@ export type Person = {
   id: string; name: string; email: string; phone: string; role: Role; teamRole?: TeamRole; city: string; niche?: string; createdAt: string
 }
 export type TeamInvite = { email: string; name: string; teamRole: TeamRole; createdAt: string }
+export type Audience = 'advisors' | 'clients' | 'team'
+export type Broadcast = {
+  id: string; subject: string; preheader?: string; body: string; audience: Audience
+  status: 'draft' | 'sending' | 'scheduled' | 'sent' | 'failed'; recipients: number
+  scheduledAt?: string; sentAt?: string; error?: string; createdAt: string
+}
 
 export type State = {
   /** False until the first load from Supabase has finished. */
@@ -73,8 +79,9 @@ export type State = {
   settings: Record<string, unknown>
   people: Person[]
   teamInvites: TeamInvite[]
+  broadcasts: Broadcast[]
 }
-const empty = (): State => ({ loaded: false, leads: [], squads: [], clients: [], posts: [], campaigns: [], invites: [], notifications: [], settings: {}, people: [], teamInvites: [] })
+const empty = (): State => ({ loaded: false, leads: [], squads: [], clients: [], posts: [], campaigns: [], invites: [], notifications: [], settings: {}, people: [], teamInvites: [], broadcasts: [] })
 
 /* ---------- helpers ---------- */
 export const newId = () => crypto.randomUUID()
@@ -120,7 +127,7 @@ const toSquad = (r: SquadRow): StoredSquad => {
 }
 const toClient = (r: Row<'clients'>): StoredClient => ({
   id: r.id, name: r.name, role: r.role as StoredClient['role'], city: r.city, trips: r.trips, lastTrip: r.last_trip, lifetime: r.lifetime,
-  source: r.source, createdAt: r.created_at, phone: und(r.phone), notes: und(r.notes),
+  source: r.source, createdAt: r.created_at, phone: und(r.phone), email: und(r.email), notes: und(r.notes),
 })
 const toPost = (r: Row<'posts'>): Post => ({
   id: r.id, account: r.account as Post['account'], date: r.scheduled_on, type: r.type as PostType, title: r.title,
@@ -137,6 +144,10 @@ const toInvite = (r: Row<'advisor_applications'>): Invite => ({
 const toNote = (r: Row<'notifications'>, read: Set<string>): Note => ({
   id: r.id, day: dayOf(r.created_at), kind: r.kind as NoteKind, icon: r.icon as IconName, tone: r.tone, title: r.title, sub: r.sub,
   time: clock(r.created_at), unread: !read.has(r.id), to: r.link, at: r.created_at,
+})
+const toBroadcast = (r: Row<'broadcasts'>): Broadcast => ({
+  id: r.id, subject: r.subject, preheader: und(r.preheader), body: r.body, audience: r.audience as Audience, status: r.status as Broadcast['status'],
+  recipients: r.recipients, scheduledAt: und(r.scheduled_at), sentAt: und(r.sent_at), error: und(r.error), createdAt: r.created_at,
 })
 const toPerson = (p: Row<'profiles'>): Person => ({
   id: p.id, name: p.name, email: p.email, phone: p.phone ?? '', role: p.role as Role, teamRole: und(p.team_role) as TeamRole | undefined,
@@ -156,12 +167,13 @@ async function fetchAll(userId: string): Promise<State> {
     supabase.from('app_settings').select('*'),
     supabase.from('profiles').select('*').order('created_at'),
     supabase.from('team_invites').select('*').order('created_at'),
+    supabase.from('broadcasts').select('*').order('created_at', { ascending: false }),
   ] as const)
   const failed = q.find((r) => r.error)
   if (failed?.error) throw failed.error
-  const [leads, squads, clients, posts, campaigns, apps, notes, reads, settings, people, teamInvites] = q.map((r) => r.data ?? []) as [
+  const [leads, squads, clients, posts, campaigns, apps, notes, reads, settings, people, teamInvites, broadcasts] = q.map((r) => r.data ?? []) as [
     LeadRow[], SquadRow[], Row<'clients'>[], Row<'posts'>[], Row<'campaigns'>[], Row<'advisor_applications'>[], Row<'notifications'>[],
-    { notification_id: string }[], Row<'app_settings'>[], Row<'profiles'>[], Row<'team_invites'>[],
+    { notification_id: string }[], Row<'app_settings'>[], Row<'profiles'>[], Row<'team_invites'>[], Row<'broadcasts'>[],
   ]
   const read = new Set(reads.map((r) => r.notification_id))
   return {
@@ -170,6 +182,7 @@ async function fetchAll(userId: string): Promise<State> {
     campaigns: campaigns.map(toCampaign), invites: apps.map(toInvite), notifications: notes.map((n) => toNote(n, read)),
     settings: Object.fromEntries(settings.map((s) => [s.key, s.value])), people: people.map(toPerson),
     teamInvites: teamInvites.map((t) => ({ email: t.email, name: t.name, teamRole: t.team_role as TeamRole, createdAt: t.created_at })),
+    broadcasts: broadcasts.map(toBroadcast),
   }
 }
 
@@ -329,14 +342,15 @@ function makeActions(update: Update, get: () => State, me: () => string | undefi
     addClient(input: Partial<StoredClient> & { name: string }): StoredClient {
       const c: StoredClient = { id: newId(), role: 'Organiser', city: '', trips: 0, lastTrip: 'No trips yet', lifetime: 0, source: 'WhatsApp', createdAt: nowIso(), ...input }
       update((s) => ({ ...s, clients: [c, ...s.clients] }))
-      save(supabase.from('clients').insert({ id: c.id, name: c.name, role: c.role, city: c.city, trips: c.trips, last_trip: c.lastTrip, lifetime: c.lifetime, source: c.source, phone: c.phone ?? null, notes: c.notes ?? null }))
+      save(supabase.from('clients').insert({ id: c.id, name: c.name, role: c.role, city: c.city, trips: c.trips, last_trip: c.lastTrip, lifetime: c.lifetime, source: c.source, phone: c.phone ?? null, email: c.email?.trim().toLowerCase() || null, notes: c.notes ?? null }))
       return c
     },
-    updateClient(id: string, patch: Partial<Pick<StoredClient, 'notes' | 'phone' | 'city' | 'trips' | 'lastTrip' | 'lifetime'>>) {
+    updateClient(id: string, patch: Partial<Pick<StoredClient, 'notes' | 'phone' | 'email' | 'city' | 'trips' | 'lastTrip' | 'lifetime'>>) {
       update((s) => ({ ...s, clients: s.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) }))
       const r: Tables['clients']['Update'] = {}
       if (patch.notes !== undefined) r.notes = patch.notes
       if (patch.phone !== undefined) r.phone = patch.phone
+      if (patch.email !== undefined) r.email = patch.email.trim().toLowerCase() || null
       if (patch.city !== undefined) r.city = patch.city
       if (patch.trips !== undefined) r.trips = patch.trips
       if (patch.lastTrip !== undefined) r.last_trip = patch.lastTrip
@@ -406,6 +420,21 @@ function makeActions(update: Update, get: () => State, me: () => string | undefi
       return save(supabase.from('profiles').update({ role: teamRole ? 'team' : 'advisor', team_role: teamRole }).eq('id', profileId))
     },
 
+    /* email broadcasts (sent by the `broadcast` edge function through Resend) */
+    /** Save a draft (new or edited); resolves once it's in the database, or null if the save failed. */
+    async saveBroadcast(input: Pick<Broadcast, 'subject' | 'body' | 'audience'> & { id?: string; preheader?: string; scheduledAt?: string }): Promise<Broadcast | null> {
+      const existing = input.id ? get().broadcasts.find((b) => b.id === input.id) : undefined
+      const b: Broadcast = { ...(existing ?? { id: newId(), status: 'draft', recipients: 0, createdAt: nowIso() }), ...input, id: input.id ?? existing?.id ?? newId() } as Broadcast
+      update((s) => ({ ...s, broadcasts: existing ? s.broadcasts.map((x) => (x.id === b.id ? b : x)) : [b, ...s.broadcasts] }))
+      const row = { subject: b.subject, body: b.body, audience: b.audience, preheader: b.preheader || null, scheduled_at: b.scheduledAt || null }
+      const ok = await save(existing ? supabase.from('broadcasts').update(row).eq('id', b.id) : supabase.from('broadcasts').insert({ id: b.id, ...row }))
+      return ok ? b : null
+    },
+    deleteBroadcast(id: string) {
+      update((s) => ({ ...s, broadcasts: s.broadcasts.filter((b) => b.id !== id) }))
+      save(supabase.from('broadcasts').delete().eq('id', id))
+    },
+
     /* notifications & settings */
     markAllRead() {
       const ids = get().notifications.filter((n) => n.unread).map((n) => n.id), uid = me()
@@ -425,7 +454,7 @@ function makeActions(update: Update, get: () => State, me: () => string | undefi
   }
 }
 
-const TABLES = ['leads', 'lead_messages', 'squads', 'travellers', 'clients', 'posts', 'campaigns', 'advisor_applications', 'notifications', 'app_settings', 'profiles', 'team_invites'] as const
+const TABLES = ['leads', 'lead_messages', 'squads', 'travellers', 'clients', 'posts', 'campaigns', 'advisor_applications', 'notifications', 'app_settings', 'profiles', 'team_invites', 'broadcasts'] as const
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -469,6 +498,22 @@ export function useStore() {
   if (!ctx) throw new Error('useStore must be used inside <StoreProvider>')
   return ctx
 }
+
+/* ---------- edge functions ---------- */
+/** Call an edge function as the signed-in user; returns its JSON, or { error } with a readable message. */
+export async function callFunction<T = Record<string, unknown>>(name: 'team-invite' | 'broadcast' | 'daily-summary' | 'email-status', body: Record<string, unknown> = {}): Promise<T & { error?: string }> {
+  const { data, error } = await supabase.functions.invoke(name, { body })
+  if (error) {
+    // the function's own { error } message is in the response body
+    const ctx = (error as { context?: Response }).context
+    try { const j = ctx ? await ctx.json() : null; if (j?.error) return { error: String(j.error) } as T & { error: string } } catch { /* not JSON */ }
+    return { error: errText(error) } as T & { error: string }
+  }
+  return (data ?? {}) as T & { error?: string }
+}
+/** Who a broadcast audience reaches right now (people with an email address). */
+export const audienceCount = (s: State, a: Audience) =>
+  a === 'clients' ? s.clients.filter((c) => c.email).length : s.people.filter((p) => p.email && p.role === (a === 'team' ? 'team' : 'advisor')).length
 
 /* ---------- handy selectors ---------- */
 const num = (v: unknown, fallback: number) => { const n = Number(String(v ?? '').replace(/[^\d.]/g, '')); return n > 0 ? n : fallback }

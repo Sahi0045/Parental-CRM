@@ -62,6 +62,44 @@ The app uses the project's publishable key, which is safe in browser code; never
 Supabase's built-in email sends only a few emails an hour, so password-reset emails can be delayed until a
 custom SMTP provider (for example Resend) is added in the Supabase dashboard.
 
+## Email (Resend) and edge functions
+
+Edge functions in `supabase/functions` send email through Resend. They are deployed; they start sending as soon
+as the keys below are added. Until then everything still works and each email is logged as "skipped".
+
+| Function | What it sends | Called by |
+|---|---|---|
+| `team-invite` | Invite email with a sign-up link (email prefilled) | Settings → Team → Invite (owners/admins) |
+| `alerts` | Instant email when someone holds a seat on a squad page or applies to be an advisor | Database trigger on `notifications` |
+| `daily-summary` | 9:00 IST summary: new leads, follow-ups, quotes, seats left, deposits due, applications | `pg_cron` daily, or "Send me today's summary" in Settings |
+| `broadcast` | Resend Broadcast to all advisors, clients with an email, or the team (with unsubscribe) | Campaigns → Email broadcasts |
+| `email-status` | Whether email is set up, plus the latest sends | Settings → Email |
+
+Alerts and the daily summary go to people who turned on email notifications in their profile. Sign-in emails
+(password reset, email change, password changed) also go through Resend with the branded templates in
+`supabase/templates`.
+
+**Turn it on** (once you've verified your sending domain at https://resend.com/domains):
+
+```bash
+bash supabase/setup-email.sh
+```
+
+It asks for `RESEND_API_KEY` (a Full access key, needed for broadcasts), `EMAIL_FROM`
+(e.g. `Jetsetterss <hello@jetsetterss.com>`) and an optional `EMAIL_REPLY_TO`. It checks the domain is
+verified, stores the keys as Supabase secrets, and switches sign-in emails to Resend SMTP. The keys are never
+written to the repo. Optional secret `APP_URL` changes where email links point.
+
+The database calls the functions through `public.call_edge_function`, using a URL and shared secret kept in
+Supabase Vault (`project_url`, `functions_secret`, already set). Redeploy functions after editing them:
+
+```bash
+supabase functions deploy --project-ref zdnllnjoqqraigxqjool --use-api
+```
+
+The ONE OS migrations (`*_oneos_*.sql`) belong to the unified CRM that shares this Supabase project; keep them
+in `supabase/migrations` so `supabase db push` sees the full history.
+
 ## Android app
 
 The same build is wrapped as an Android app with Capacitor (`app/capacitor.config.ts`, project in `app/android`).

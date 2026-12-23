@@ -7,6 +7,7 @@ import { useOverlay } from '../components/overlay'
 import { inr } from '../data'
 import { parseDates, useStore, type Campaign, type StoredLead, type StoredSquad } from '../store'
 import './Campaigns.css'
+import { BroadcastsCard } from './Broadcasts'
 
 const DAY = 86400000
 /* yyyy-mm-dd → local midnight. */
@@ -64,6 +65,7 @@ export default function Campaigns() {
               action={<Chip variant="primary" icon="plus" onClick={() => open('new-campaign')}>New campaign</Chip>} />
           </section>
         )}
+        <BroadcastsCard />
       </>
     )
   }
@@ -273,6 +275,7 @@ function CampaignView({ campaign: c, channel, setChannel, picker }: { campaign: 
           </section>
         </aside>
       </div>
+      <BroadcastsCard />
     </>
   )
 }

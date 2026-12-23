@@ -21,9 +21,10 @@ export default function SignUp() {
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const { user, loading, signUp } = useAuth()
-  const [kind, setKind] = useState<Kind>('advisor')
+  // An emailed team invite links here with ?email=…
+  const [kind, setKind] = useState<Kind>(params.get('email') ? 'team' : 'advisor')
   const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(params.get('email') ?? '')
   const [password, setPassword] = useState('')
   const [phone, setPhone] = useState('+91 ')
   const [city, setCity] = useState('')
