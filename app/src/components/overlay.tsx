@@ -1,27 +1,35 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from './Icon'
 import { IconButton } from './ui'
+
+/* True when the current history step was added by opening an overlay. */
+export const isOverlayStep = () => !!(window.history.state as { usr?: { overlay?: boolean } } | null)?.usr?.overlay
 
 /* Overlays are driven by the ?modal= search param, so every modal and drawer has its own link. */
 export function useOverlay() {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const current = params.get('modal')
+  // Opening adds one history step (marked), so closing can step back and the back button never reopens it.
+  // Switching from one modal to another replaces that step instead of stacking.
   const open = useCallback((name: string, extra?: Record<string, string>) => {
+    const already = !!new URLSearchParams(window.location.search).get('modal')
     setParams((p) => {
       const n = new URLSearchParams(p)
       n.set('modal', name)
       if (extra) Object.entries(extra).forEach(([k, v]) => n.set(k, v))
       return n
-    })
+    }, { state: { overlay: true }, replace: already })
   }, [setParams])
   const close = useCallback(() => {
+    if (isOverlayStep()) { navigate(-1); return }
     setParams((p) => {
       const n = new URLSearchParams(p)
       n.delete('modal'); for (const k of ['advisor', 'b', 't', 'lead', 'squad', 'assignee']) n.delete(k)
       return n
-    })
-  }, [setParams])
+    }, { replace: true })
+  }, [setParams, navigate])
   return { current, open, close, params }
 }
 

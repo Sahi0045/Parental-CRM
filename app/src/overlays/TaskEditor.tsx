@@ -59,7 +59,7 @@ export default function TaskEditor({ onClose }: { onClose: () => void }) {
       </>}>
       <form className="stack" style={{ gap: 18 }} onSubmit={save} noValidate>
         <Field label="What needs doing" hint={tried && !title.trim() ? <span className="ember">Add a short title</span> : undefined}>
-          <input className="input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Call the group organiser about dates" autoFocus />
+          <input className="input" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Call the group organiser about dates" autoFocus={!existing} />
         </Field>
         <Field label="Assign to">
           <select className="input" value={assignee} onChange={(e) => setAssignee(e.target.value)} disabled={!canAssignOthers}>

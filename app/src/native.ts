@@ -1,3 +1,4 @@
+import { isOverlayStep } from './components/overlay'
 /* Native-only behaviour for the Android app. On the web every call here is a no-op. */
 import { Capacitor } from '@capacitor/core'
 
@@ -15,6 +16,7 @@ export async function setupNative() {
   App.addListener('backButton', ({ canGoBack }) => {
     const url = new URL(window.location.href)
     if (url.searchParams.has('modal')) {
+      if (isOverlayStep()) { window.history.back(); return }
       url.searchParams.delete('modal')
       window.history.replaceState(window.history.state, '', url.pathname + (url.search || '') + url.hash)
       window.dispatchEvent(new PopStateEvent('popstate'))

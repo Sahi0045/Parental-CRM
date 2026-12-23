@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Modal, useToast } from '../components/overlay'
+import { Modal, isOverlayStep, useToast } from '../components/overlay'
 import { Icon, type IconName } from '../components/Icon'
 import { Chip, Field, cx } from '../components/ui'
 import { useNavigate } from 'react-router-dom'
@@ -47,7 +47,7 @@ export default function NewCampaign({ onClose }: { onClose: () => void }) {
     })
     toast(`Campaign “${name.trim()}” created · ${days} days`)
     // Navigating replaces the URL (dropping ?modal=), which closes this overlay and selects the campaign.
-    navigate(`/campaigns?c=${encodeURIComponent(c.id)}`)
+    navigate(`/campaigns?c=${encodeURIComponent(c.id)}`, { replace: isOverlayStep() })
   }
 
   return (

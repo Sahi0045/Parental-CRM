@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useOverlay } from '../components/overlay'
+import { isOverlayStep, useOverlay } from '../components/overlay'
 import { Icon, type IconName } from '../components/Icon'
 import { Avatar, cx } from '../components/ui'
 import { useStore, advisorsOf, type State } from '../store'
@@ -67,7 +67,7 @@ export default function Search({ onClose }: { onClose: () => void }) {
   const choose = (i: Item | undefined) => {
     if (!i) return
     if (i.modal) open(i.modal)      // replaces ?modal=search
-    else if (i.to) navigate(i.to)   // a new location drops ?modal, closing the palette
+    else if (i.to) navigate(i.to, { replace: isOverlayStep() })   // a new location drops ?modal, closing the palette
   }
 
   const onKey = (e: React.KeyboardEvent) => {

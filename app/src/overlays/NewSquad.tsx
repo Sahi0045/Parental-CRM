@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Modal, useToast } from '../components/overlay'
+import { Modal, isOverlayStep, useToast } from '../components/overlay'
 import { Chip, ChoiceGroup, Field, Stepper } from '../components/ui'
 import { useStore } from '../store'
 import { useAuth } from '../auth'
@@ -36,7 +36,7 @@ export default function NewSquad({ onClose }: { onClose: () => void }) {
     })
     toast(`${name.trim()} saved · ${from} → ${to}, ${seats} seats${hostPerson ? `, host ${hostPerson.name.split(' ')[0]}` : ''}`)
     // Navigating to the new squad's page also clears the ?modal param, which closes this overlay.
-    navigate(`/squads/${sq.id}`)
+    navigate(`/squads/${sq.id}`, { replace: isOverlayStep() })
   }
 
   return (

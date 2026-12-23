@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Drawer } from '../components/overlay'
+import { Drawer, isOverlayStep } from '../components/overlay'
 import { Icon } from '../components/Icon'
 import { Chip, ChoiceGroup, EmptyState, cx } from '../components/ui'
 import { useStore, unreadCount, type Note } from '../store'
@@ -33,7 +33,7 @@ export default function Notifications({ onClose }: { onClose: () => void }) {
   const go = (id: string, to: string) => {
     actions.markRead(id)
     // Navigating to a new location drops ?modal, which closes the drawer.
-    navigate(to)
+    navigate(to, { replace: isOverlayStep() })
   }
 
   return (

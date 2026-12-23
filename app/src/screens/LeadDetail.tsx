@@ -7,6 +7,7 @@ import { stages, inr, type Stage } from '../data'
 import { useStore, depositOf, type State, type StoredLead, type StoredSquad } from '../store'
 import './LeadDetail.css'
 import { LinkedTasks } from './Tasks'
+import { useAuth } from '../auth'
 import './Tasks.css'
 
 type Msg = { from: 'them' | 'us'; text: string; time: string }
@@ -49,12 +50,13 @@ const fmtRem = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday:
 /* Who works this lead. Changing it emails the new person (assignment email). */
 function AssignCard({ lead }: { lead: StoredLead }) {
   const { state, actions } = useStore()
+  const { user } = useAuth()
   const toast = useToast()
   const team = state.people.filter((p) => p.role === 'team'), advisors = state.people.filter((p) => p.role === 'advisor')
   const change = (id: string) => {
     const p = state.people.find((x) => x.id === id)
     actions.updateLead(lead.id, { advisorId: p?.id, advisor: p?.name })
-    toast(p ? `${lead.name} is now with ${p.name}. They’ll get an email` : 'Lead unassigned')
+    toast(!p ? 'Lead unassigned' : p.id === user?.id ? `${lead.name} is now with you` : `${lead.name} is now with ${p.name}. They’ll get an email`)
   }
   return (
     <section className="card" aria-labelledby="as-h">
