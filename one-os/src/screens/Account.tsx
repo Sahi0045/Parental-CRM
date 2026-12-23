@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Sheet, Toggle } from '../components/ui'
+import { useRelease } from '../lib/release'
 import { WORKSPACES, toneVars, type Tone } from '../data/workspaces'
 import { useStore, type Theme } from '../store'
 import { useApprovals } from './Work'
@@ -311,6 +312,15 @@ export function Connect() {
    Settings
    ========================================================= */
 type Item = { key: string; el: ReactNode }
+/** Installed Android version and whether an update is waiting. */
+function AppVersionRow() {
+  const { rel, installed, update } = useRelease()
+  const sub = installed
+    ? (update ? `Installed ${installed.version} · ${rel?.version} is ready to install` : `Installed ${installed.version} · up to date`)
+    : rel ? `Latest version ${rel.version} · download or update` : 'Download ONE OS for Android'
+  return <SRow icon="download" tone={update ? 'good' : 'jetsetterss'} label="Android app" sub={sub} value={update ? <span className="ub-badge">Update</span> : undefined} to="/download" />
+}
+
 export function Settings() {
   const { theme, setTheme, signOut, toast, live, isFounder, session } = useStore()
   const [sampleAct, setSampleAct] = useState<'load' | 'clear' | null>(null)
@@ -367,9 +377,9 @@ export function Settings() {
       { key: 'admin roles audit', el: <SRow icon="lock" tone="nivixpe" label="Roles and audit log" sub="Founder only" to="/admin/security" /> },
     ] },
     ...(live ? [{ id: 'data', title: 'Data and access', icon: 'folder', tone: 'vimex' as Tone, items: [
+      { key: 'android app download update apk version', el: <AppVersionRow /> },
       { key: 'account signed in live', el: <SRow icon="user" tone="good" label="Signed in" sub={session?.email} value={<span className="mode-pill" style={toneVars('good')}><i />Live</span>} /> },
       ...(isFounder ? [
-        { key: 'android app download update apk version', el: <SRow icon="download" tone="jetsetterss" label="Android app" sub="Download or update ONE OS for Android" to="/download" /> },
         { key: 'people access members team', el: <SRow icon="users" tone="nivixpe" label="Team" sub="Invite people, roles, workload" to="/settings/people" /> },
         { key: 'email resend status', el: <SRow icon="msg" tone={mailStatus === 'Working' ? 'good' : mailStatus === 'Not used yet' ? 'info' : 'warning'} label="Email (Resend)" sub={lastMail?.status !== 'sent' && lastMail?.detail ? lastMail.detail : 'Replies, access and approval emails'} value={mailStatus} /> },
         { key: 'send test email', el: <SRow icon="send" tone="info" label={testing ? 'Sending…' : 'Send a test email'} sub="To your own address" onClick={() => { if (!testing) void testMail() }} /> },
