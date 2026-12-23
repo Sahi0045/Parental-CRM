@@ -2,7 +2,8 @@
 // All records (leads, squads, clients…) live in Supabase; see store.tsx.
 
 export const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
-export const lakh = (n: number) => '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L'
+/** ₹ in lakh for big totals (₹14.2L); amounts under a lakh stay in rupees (₹0, ₹54,000). */
+export const lakh = (n: number) => (Math.abs(n) < 100000 ? inr(n) : '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L')
 
 /* ---------- Pipeline ---------- */
 export const stages = ['New enquiry', 'Contacted', 'Quote sent', 'Deposit paid', 'Travelled'] as const

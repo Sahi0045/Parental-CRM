@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from './Icon'
 
@@ -175,9 +175,17 @@ export function InfoRow({ icon, label, sub }: { icon: IconName; label: ReactNode
 
 /* ---------- Form field ---------- */
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
+  // Tie the label to the field's first input so tapping the label focuses it and screen readers announce it.
+  const id = useId(), ref = useRef<HTMLDivElement>(null), labelRef = useRef<HTMLLabelElement>(null)
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('input:not([type=checkbox]):not([type=radio]), select, textarea')
+    if (!el || !labelRef.current) return
+    if (!el.id) el.id = id
+    labelRef.current.htmlFor = el.id
+  })
   return (
-    <div className="field">
-      <label>{label}</label>
+    <div className="field" ref={ref}>
+      <label ref={labelRef}>{label}</label>
       {children}
       {hint && <div className="t-caption muted">{hint}</div>}
     </div>
