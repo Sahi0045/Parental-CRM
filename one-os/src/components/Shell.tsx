@@ -1,3 +1,5 @@
+import { supabase } from '../lib/supabase'
+import { useLive } from '../lib/live'
 import { UpdateBar } from '../screens/Download'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
@@ -105,13 +107,15 @@ function TopBar({ current }: { current: WsId }) {
 
 function BottomNav() {
   const { pathname } = useLocation()
-  const { homePath } = useStore()
+  const { homePath, live } = useStore()
   const { pending } = useApprovals()
+  // Same query (and cache) as the Home "Unread messages" tile, so the two always agree.
+  const unread = useLive('hq-unread', () => supabase.from('threads_oneos').select('id').eq('unread', true), { tables: ['threads_oneos'], enabled: live, realtime: true }).rows.length
   const items: [string, string, string, (p: string) => boolean, number?][] = [
     ['Home', homePath, 'home', p => p === homePath || p === '/approvals' || p === '/flow' || p === '/tasks'],
     ['Businesses', '/businesses', 'grid', p => p === '/businesses' || ['/nivixpe', '/jetsetterss', '/vimex', '/dine'].some(b => p.startsWith(b))],
     ['ONE AI', '/ai', 'sparkle', p => p.startsWith('/ai') || p === '/voice' || p === '/scan'],
-    ['Inbox', '/inbox', 'inbox', p => p === '/inbox' || p === '/calendar' || p === '/notifications', 4],
+    ['Inbox', '/inbox', 'inbox', p => p === '/inbox' || p === '/calendar' || p === '/notifications', unread],
     ['Me', '/profile', 'user', p => p.startsWith('/profile') || p.startsWith('/me') || p === '/settings' || p === '/connect'],
   ]
   const idx = Math.max(0, items.findIndex(i => i[3](pathname)))
