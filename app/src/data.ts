@@ -2,8 +2,15 @@
 // All records (leads, squads, clients…) live in Supabase; see store.tsx.
 
 export const inr = (n: number) => '₹' + n.toLocaleString('en-IN')
-/** ₹ in lakh for big totals (₹14.2L); amounts under a lakh stay in rupees (₹0, ₹54,000). */
-export const lakh = (n: number) => (Math.abs(n) < 100000 ? inr(n) : '₹' + (n / 100000).toFixed(1).replace(/\.0$/, '') + 'L')
+/** ₹ in lakh for big totals (₹14.2L); amounts under a lakh stay in rupees (₹0, ₹54,000). Rounds to the nearest
+ *  tenth of a lakh with halves going up, in whole numbers (toFixed rounded some halves down: ₹1,15,000 was ₹1.1L).
+ *  The same rule, with proofs, is verified/src/lib.rt `lakh_tenths`. */
+export const lakh = (n: number) => {
+  const a = Math.abs(n)
+  if (a < 100000) return inr(n)
+  const tenths = Math.floor((Math.round(a) + 5000) / 10000)
+  return (n < 0 ? '-₹' : '₹') + (tenths % 10 ? (tenths / 10).toFixed(1) : String(tenths / 10)) + 'L'
+}
 
 /* ---------- Pipeline ---------- */
 export const stages = ['New enquiry', 'Contacted', 'Quote sent', 'Deposit paid', 'Travelled'] as const

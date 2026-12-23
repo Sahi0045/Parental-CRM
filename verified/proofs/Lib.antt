@@ -1,0 +1,37 @@
+-- Proofs for src/lib.rt. NOT YET CHECKED: written without a Rattle compiler to run them, so expect the first real
+-- build to name a few goals that still need an answer here (see README.md for how to finish).
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.jetsetterss_rules.specs use overdue, lakh_tenths, shows_update, newer
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, Err, List, None, Ok, Option, Result, Some, [], bit_and, bit_or, bit_xor, cond, drop, eqb, false,
+    inl, inr, leb, length, ltb, max, min, not, pos, refl, take, true, ℕ, ℤ, ⊤, ◌%◌, ◌&&◌, ◌*◌, ◌*ℤ◌, ◌++◌,
+    ◌+◌, ◌+ℤ◌, ◌-◌, ◌-ℤ◌, ◌/◌, ◌<◌, ◌<ℤ◌, ◌>◌, ◌^◌, ◌||◌, ◌↔◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌≤ℤ◌, ◌≥◌, ◌⊎◌
+from std.Path use ap, subst, sym, ◌∙◌
+
+-- lakh_tenths computes (rupees + 5000) / 10000 as rupees / 10000 plus one when the remainder is 5000 or more.
+-- These two say both branches of that `if` give the spec's number.
+pub tenths-round-up : (n : ℕ) → 5000 ≤ n % 10000 → n / 10000 + 1 ≡ (n + 5000) / 10000
+tenths-round-up n big = omega
+
+pub tenths-round-down : (n : ℕ) → n % 10000 < 5000 → n / 10000 + 0 ≡ (n + 5000) / 10000
+tenths-round-down n small = omega
+
+-- The shown figure is within ₹5,000 of the real amount, either way.
+pub tenths-not-above : (n : ℕ) → ((n + 5000) / 10000) * 10000 ≤ n + 5000
+tenths-not-above n = omega
+
+pub tenths-not-below : (n : ℕ) → n < ((n + 5000) / 10000) * 10000 + 5000
+tenths-not-below n = omega
+
+-- One more build number is always newer, so the next release always shows the banner (next_code's `shows`).
+pub below-next : (c : ℕ) → ltb c (c + 1) ≡ true
+below-next zero = refl
+below-next (suc c) = grind (below-next c)
+
+pub ruleset default_tactic =
+  (auto, tenths-round-up, tenths-round-down, tenths-not-above, tenths-not-below, below-next)

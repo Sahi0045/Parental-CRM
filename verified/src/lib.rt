@@ -1,0 +1,63 @@
+#![targets("x86_64-linux")]
+
+// Proven versions of four rules the Jetsetterss app runs in TypeScript. Each contract says the function computes
+// exactly the rule in specs/Lib.antt, for every input. NOT YET CHECKED: Rattle's compiler isn't built on this
+// machine, so no proof here has been verified. See README.md.
+
+/// Is a task overdue? (app/src/store.tsx, isOverdue). `due` and `now` are milliseconds since 1970.
+#[total]
+pub fn is_overdue(done: bool, due: Option<u64>, now: u64) -> bool
+    ensures { result ≡ specs.overdue done due now }
+{
+    match due {
+        None => false,
+        Some(d) => !done && d < now,
+    }
+}
+
+/// An amount in tenths of a lakh, as the app shows it (app/src/data.ts, lakh). `None` below ₹1,00,000, where the
+/// app shows plain rupees. The second clause says the shown figure is never more than ₹5,000 off.
+#[total]
+pub fn lakh_tenths(rupees: u64) -> Option<u64>
+    ensures exact { result ≡ specs.lakh_tenths rupees }
+    ensures close { (t : ℕ) → result ≡ Some t → (t * 10000 ≤ rupees + 5000) × (rupees < t * 10000 + 5000) }
+{
+    if rupees < 100000 {
+        None
+    } else {
+        // (rupees + 5000) / 10000 without the addition, so it can't overflow even for the largest u64.
+        let whole = rupees / 10000;
+        let up = if rupees % 10000 >= 5000 { 1 } else { 0 };
+        Some(whole + up)
+    }
+}
+
+/// Does the app show the "update available" banner? (app/src/components/UpdateBanner.tsx)
+#[total]
+pub fn shows_update(latest: u32, installed: u32, dismissed: bool) -> bool
+    ensures { result ≡ specs.shows_update latest installed dismissed }
+{
+    !dismissed && installed < latest
+}
+
+/// The next release's version (app/scripts/release-app.sh): the same major and minor, patch plus one.
+#[total]
+pub fn next_version(v: (u32, u32, u32)) -> (u32, u32, u32)
+    requires { v.2 < 4294967295 }
+    ensures same_major { result.0 ≡ v.0 }
+    ensures same_minor { result.1 ≡ v.1 }
+    ensures next_patch { result.2 ≡ v.2 + 1 }
+    ensures is_newer { specs.newer result.0 result.1 result.2 v.0 v.1 v.2 }
+{
+    (v.0, v.1, v.2 + 1)
+}
+
+/// The next release's build number (Android versionCode): one more. Android allows up to 2,100,000,000.
+#[total]
+pub fn next_code(code: u32) -> u32
+    requires { code < 2100000000 }
+    ensures bumped { result ≡ code + 1 }
+    ensures shows { specs.shows_update result code false ≡ true }
+{
+    code + 1
+}
