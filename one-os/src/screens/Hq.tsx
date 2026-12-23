@@ -4,7 +4,9 @@ import { Badge, Card, CardHead, GTile, Hero, Progress, Row, Tile } from '../comp
 import { tap } from '../native'
 import { Group, SRow } from './Account'
 import { TodayEvents } from './Calendar'
-import { useKpis } from './SpecScreen'
+import { LiveBlock, useKpis } from './SpecScreen'
+import { supabase } from '../lib/supabase'
+import { useLive } from '../lib/live'
 import { BUSINESSES, WORKSPACES, toneVars } from '../data/workspaces'
 import { useStore } from '../store'
 import { useApprovals } from './Work'
@@ -31,8 +33,30 @@ function QuickActions({ pending }: { pending: number }) {
 
 const MIX: [string, 'nivixpe' | 'jetsetterss' | 'vimex' | 'dine', number, string][] = [['NivixPe', 'nivixpe', 30, '₹3.4Cr'], ['Jetsetterss', 'jetsetterss', 25, '₹2.9Cr'], ['Vimex', 'vimex', 20, '₹2.3Cr'], ['Dine Space', 'dine', 25, '₹2.8Cr']]
 
+function LiveSpotlight({ name, pending }: { name: string; pending: number }) {
+  const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
+  const ev = useLive('hq-today', () => { const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); return supabase.from('events_oneos').select('id').gte('starts_at', `${d}T00:00:00+05:30`).lte('starts_at', `${d}T23:59:59+05:30`) }, { tables: ['events_oneos'], enabled: true, realtime: true })
+  const th = useLive('hq-unread', () => supabase.from('threads_oneos').select('id').eq('unread', true), { tables: ['threads_oneos'], enabled: true, realtime: true })
+  const stats: [string, number, string][] = [['Approvals waiting', pending, '/approvals'], ['Meetings today', ev.rows.length, '/calendar'], ['Unread messages', th.rows.length, '/inbox']]
+  return (
+    <section className="spotlight" aria-label="Today">
+      <div className="sp-top">
+        <div><h1 className="sp-hello">{greeting()}, {name}</h1><span className="sp-date">{date}</span></div>
+        <Link to="/calendar" className="sp-link" aria-label="Open calendar"><Icon name="arrow" size={20} /></Link>
+      </div>
+      <span className="t-micro sp-label">Today across your businesses</span>
+      <div className="sp-live">{stats.map(([l, v, to]) => <Link key={l} to={to}><b className="num">{v}</b><span>{l}</span></Link>)}</div>
+      <div className="sp-actions">
+        <Link className="chip sp-chip" to="/approvals">{pending ? `Review ${pending} approval${pending === 1 ? '' : 's'}` : 'Approvals'}</Link>
+        <Link className="chip sp-chip ghost" to="/inbox">Open inbox</Link>
+      </div>
+    </section>
+  )
+}
+
 function Spotlight({ name, pending }: { name: string; pending: number }) {
   const { live } = useStore()
+  if (live) return <LiveSpotlight name={name} pending={pending} />
   const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <section className="spotlight" aria-label="Group summary">
@@ -40,7 +64,7 @@ function Spotlight({ name, pending }: { name: string; pending: number }) {
         <div><h1 className="sp-hello">{greeting()}, {name}</h1><span className="sp-date">{date}</span></div>
         <Link to="/analytics" className="sp-link" aria-label="Open analytics"><Icon name="arrow" size={20} /></Link>
       </div>
-      <span className="t-micro sp-label">Group revenue · December{live && <span className="sample-tag">Sample</span>}</span>
+      <span className="t-micro sp-label">Group revenue · December</span>
       <div className="sp-big"><span className="num">₹11.4Cr</span><span className="sp-delta"><Icon name="trend" size={16} stroke={2} />16% vs Nov</span></div>
       <div className="sp-bar" role="img" aria-label={MIX.map(m => `${m[0]} ${m[3]}`).join(', ')}>{MIX.map(m => <i key={m[1]} style={{ ...toneVars(m[1]), flex: m[2] }} />)}</div>
       <div className="sp-legend">{MIX.map(m => <span key={m[1]} style={toneVars(m[1])}><i />{m[0]} <b className="num">{m[3]}</b></span>)}</div>
@@ -86,8 +110,8 @@ export function Hq() {
           </Card>
         </div>
         <div className="bh-col">
-          <Card kind="deep">
-            <span className="t-micro" style={{ opacity: .8 }}>ONE AI briefing{live && <span className="sample-tag">Sample</span>}</span>
+          {!live && <Card kind="deep">
+            <span className="t-micro" style={{ opacity: .8 }}>ONE AI briefing</span>
             <h2 className="t-title">Three things need you today</h2>
             <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
               <li>Aurora’s term sheet v3 — counsel’s redlines are in. Decide on the 1× preference.</li>
@@ -95,7 +119,7 @@ export function Hq() {
               <li>Vimex vehicle TS09 EA 4412 is 3 days past service.</li>
             </ol>
             <div><Link className="chip soft" to="/ai">Ask a follow-up</Link></div>
-          </Card>
+          </Card>}
           <Group title="Shortcuts">
             <SRow icon="inbox" tone="jetsetterss" label="Inbox" value={live ? undefined : "2 unread"} to="/inbox" />
             <SRow icon="zap" tone="vimex" label="Flow automations" value={live ? undefined : "3 running"} to="/flow" />
@@ -124,6 +148,17 @@ export function Businesses() {
 }
 
 export function Personal() {
+  const { live } = useStore()
+  if (live) return (
+    <>
+      <Hero title="Personal" sub="Private to you. Never shared with any business workspace."><Badge tone="personal">Only you</Badge></Hero>
+      <div className="grid cols-3" style={{ ['--cols' as string]: 'repeat(3, minmax(0,1fr))' }}>
+        <div className="col"><LiveBlock path="/me/goals" tone="personal" b={{ t: 'stages', title: 'This year', items: [] }} /></div>
+        <div className="col"><LiveBlock path="/me/journal" tone="personal" b={{ t: 'rows', title: 'Entries', items: [] }} /></div>
+        <div className="col"><LiveBlock path="/me/travel" tone="personal" b={{ t: 'rows', title: 'Upcoming', items: [] }} /><LiveBlock path="/me/contacts" tone="personal" b={{ t: 'rows', title: 'Keep in touch', items: [] }} /></div>
+      </div>
+    </>
+  )
   return (
     <>
       <Hero title="Personal" sub="Private to you. Never shared with any business workspace." >

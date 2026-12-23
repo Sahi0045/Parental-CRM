@@ -133,18 +133,18 @@ const EXTRA: [string, string, string][] = [
 ]
 
 function Search() {
-  const { searchOpen, setSearchOpen } = useStore()
+  const { searchOpen, setSearchOpen, live } = useStore()
   const [q, setQ] = useState('')
   const nav = useNavigate()
   const ref = useRef<HTMLInputElement>(null)
   const index = useMemo(() => [
     ...EXTRA.map(([title, to, sub]) => ({ title, to, sub, ws: wsFromPath(to) })),
     ...Object.entries(SPECS).filter(([k]) => !k.includes(':')).map(([to, s]) => ({ title: s.title, to, sub: s.sub, ws: s.ws })),
-    { title: 'Aurora Ventures', to: '/nivixpe/investors/aurora-ventures', sub: 'Investor · NivixPe', ws: 'nivixpe' as WsId },
+    ...(live ? [] : [{ title: 'Aurora Ventures', to: '/nivixpe/investors/aurora-ventures', sub: 'Investor · NivixPe', ws: 'nivixpe' as WsId },
     { title: 'Monsoon Escapes', to: '/jetsetterss/campaigns/monsoon-escapes', sub: 'Campaign · Jetsetterss', ws: 'jetsetterss' as WsId },
     { title: 'Trip VX-2291', to: '/vimex/trips/vx-2291', sub: 'Live trip · Vimex', ws: 'vimex' as WsId },
-    { title: 'The Saffron Room', to: '/dine/restaurants/the-saffron-room', sub: 'Restaurant · Dine Space', ws: 'dine' as WsId },
-  ], [])
+    { title: 'The Saffron Room', to: '/dine/restaurants/the-saffron-room', sub: 'Restaurant · Dine Space', ws: 'dine' as WsId }]),
+  ], [live])
   useEffect(() => { if (searchOpen) { setQ(''); setTimeout(() => ref.current?.focus(), 10) } }, [searchOpen])
   if (!searchOpen) return null
   const res = index.filter(i => (i.title + ' ' + i.sub).toLowerCase().includes(q.toLowerCase())).slice(0, 9)

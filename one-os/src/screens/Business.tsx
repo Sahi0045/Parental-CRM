@@ -32,7 +32,7 @@ export function BusinessHome({ id }: { id: Exclude<WsId, 'hq' | 'personal'> }) {
             <span className="bh-sub"><Badge tone={id}>{roleIn(id) ?? w.role}</Badge><span className="muted t-cap">{w.line}</span></span>
           </div>
           <div className="bh-acts">
-            {spec.actions?.map((a, i) => <Chip key={a} kind={i === spec.actions!.length - 1 ? 'primary' : undefined} onClick={() => toast(`${a} — demo action`)}>{a}</Chip>)}
+            {!live && spec.actions?.map((a, i) => <Chip key={a} kind={i === spec.actions!.length - 1 ? 'primary' : undefined} onClick={() => toast(`${a} — demo action`)}>{a}</Chip>)}
           </div>
         </div>
         <div className="bh-stats">

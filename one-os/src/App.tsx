@@ -3,17 +3,41 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Shell } from './components/Shell'
 import { useStore } from './store'
 import { ChooseWorkspace, Invite, Recover, SignedOut, SignIn, Setup, Start, Verify, Welcome } from './screens/Auth'
-import { People } from './screens/People'
+import { lazy, Suspense } from 'react'
 import { wsFromPath } from './data/workspaces'
 import { Empty } from './components/ui'
 import { Link } from 'react-router-dom'
-import { Businesses, Hq, Personal } from './screens/Hq'
-import { Approvals, Flow, Inbox, Notifications } from './screens/Work'
-import { Calendar } from './screens/Calendar'
-import { Ai, Scan, Voice } from './screens/Ai'
-import { Connect, Profile, ProfileConnections, ProfileEdit, ProfileSecurity, ProfileWorkspaces, Settings } from './screens/Account'
-import { SpecScreen } from './screens/SpecScreen'
-import { BusinessHome } from './screens/Business'
+
+// Screens load on first visit (smaller first download); the rest prefetch when the browser is idle.
+const load = {
+  hq: () => import('./screens/Hq'), work: () => import('./screens/Work'), calendar: () => import('./screens/Calendar'),
+  ai: () => import('./screens/Ai'), account: () => import('./screens/Account'), people: () => import('./screens/People'),
+  spec: () => import('./screens/SpecScreen'), business: () => import('./screens/Business'),
+}
+const Hq = lazy(() => load.hq().then(m => ({ default: m.Hq })))
+const Businesses = lazy(() => load.hq().then(m => ({ default: m.Businesses })))
+const Personal = lazy(() => load.hq().then(m => ({ default: m.Personal })))
+const Approvals = lazy(() => load.work().then(m => ({ default: m.Approvals })))
+const Flow = lazy(() => load.work().then(m => ({ default: m.Flow })))
+const Inbox = lazy(() => load.work().then(m => ({ default: m.Inbox })))
+const Notifications = lazy(() => load.work().then(m => ({ default: m.Notifications })))
+const Calendar = lazy(() => load.calendar().then(m => ({ default: m.Calendar })))
+const Ai = lazy(() => load.ai().then(m => ({ default: m.Ai })))
+const Voice = lazy(() => load.ai().then(m => ({ default: m.Voice })))
+const Scan = lazy(() => load.ai().then(m => ({ default: m.Scan })))
+const Connect = lazy(() => load.account().then(m => ({ default: m.Connect })))
+const Profile = lazy(() => load.account().then(m => ({ default: m.Profile })))
+const ProfileConnections = lazy(() => load.account().then(m => ({ default: m.ProfileConnections })))
+const ProfileEdit = lazy(() => load.account().then(m => ({ default: m.ProfileEdit })))
+const ProfileSecurity = lazy(() => load.account().then(m => ({ default: m.ProfileSecurity })))
+const ProfileWorkspaces = lazy(() => load.account().then(m => ({ default: m.ProfileWorkspaces })))
+const Settings = lazy(() => load.account().then(m => ({ default: m.Settings })))
+const People = lazy(() => load.people().then(m => ({ default: m.People })))
+const SpecScreen = lazy(() => load.spec().then(m => ({ default: m.SpecScreen })))
+const BusinessHome = lazy(() => load.business().then(m => ({ default: m.BusinessHome })))
+export function prefetchScreens() { Object.values(load).forEach(f => { void f().catch(() => {}) }) }
+
+const PageLoading = () => <div className="page-loading" aria-busy="true" aria-label="Loading"><div className="skel" style={{ height: 36, width: '40%' }} /><div className="skel" style={{ height: 160, borderRadius: 28 }} /><div className="skel" style={{ height: 120, borderRadius: 28 }} /></div>
 
 /** Pages that belong to HQ itself. Shared pages (approvals, inbox, calendar, AI, settings, profile) show your own workspaces' data. */
 const HQ_ONLY = ['/hq', '/flow', '/crm', '/projects', '/finance', '/people', '/documents', '/analytics', '/admin']
@@ -28,7 +52,7 @@ function Guard({ children }: { children: ReactNode }) {
   const ws = wsFromPath(loc.pathname)
   const p = loc.pathname
   const blocked = ws !== 'hq' ? !canSee(ws) : HQ_ONLY.some(x => p === x || p.startsWith(x + '/')) && !canSee('hq')
-  return <Shell>{blocked ? <Empty icon="lock" title="No access to this workspace" body="You haven’t been added here. Ask your founder to add you in Settings → People and access." cta={<Link className="btn" to="/businesses">Your workspaces</Link>} /> : children}</Shell>
+  return <Shell>{blocked ? <Empty icon="lock" title="No access to this workspace" body="You haven’t been added here. Ask your founder to add you in Settings → People and access." cta={<Link className="btn" to="/businesses">Your workspaces</Link>} /> : <Suspense fallback={<PageLoading />}>{children}</Suspense>}</Shell>
 }
 
 const APP: [string, ReactNode][] = [

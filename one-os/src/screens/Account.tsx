@@ -75,7 +75,7 @@ const themeLabel = (t: Theme) => t === 'system' ? 'System' : t === 'light' ? 'Li
    Profile
    ========================================================= */
 export function Profile() {
-  const { profile, theme, signOut, toast } = useStore()
+  const { profile, theme, signOut, toast, live, members } = useStore()
   const { pending } = useApprovals()
   const nav = useNavigate()
   const [out, setOut] = useState(false)
@@ -99,7 +99,7 @@ export function Profile() {
           <div className="pf-stats">
             <Link to="/businesses"><b className="num">4</b><span>Businesses</span></Link>
             <Link to="/approvals"><b className="num">{pending.length}</b><span>Approvals</span></Link>
-            <Link to="/profile/security"><b className="num">2</b><span>Passkeys</span></Link>
+            {live ? <Link to="/profile/workspaces"><b className="num">{members.length}</b><span>Workspaces</span></Link> : <Link to="/profile/security"><b className="num">2</b><span>Passkeys</span></Link>}
           </div>
           <div className="pf-actions">
             <Link className="btn" to="/profile/edit"><Icon name="edit" size={18} />Edit profile</Link>
@@ -119,8 +119,8 @@ export function Profile() {
       <div className="pf-main">
         <Group title="Account">
           <SRow icon="user" tone="personal" label="Personal information" sub="Name, title, email, city" to="/profile/edit" />
-          <SRow icon="shield" tone="good" label="Security and passkeys" sub="2 passkeys · 3 devices" to="/profile/security" />
-          <SRow icon="link" tone="info" label="Connected apps" sub="Google, Gemini, WhatsApp, Slack" value="4" to="/profile/connections" />
+          <SRow icon="shield" tone="good" label="Security" sub={live ? "Password, devices, reset" : "2 passkeys · 3 devices"} to="/profile/security" />
+          <SRow icon="link" tone="info" label="Connected apps" sub={live ? "Email is connected" : "Google, Gemini, WhatsApp, Slack"} value={live ? undefined : "4"} to="/profile/connections" />
           <SRow icon="device" tone="jetsetterss" label="Devices" sub="Pixel, Gemini, Wear OS" to="/connect" />
         </Group>
         <Group title="Preferences">
@@ -174,7 +174,31 @@ export function ProfileEdit() {
 }
 
 export function ProfileSecurity() {
-  const { toast, session } = useStore()
+  const { toast, session, live } = useStore()
+  const [busy, setBusy] = useState(false)
+  if (live) return (
+    <div className="pg-narrow">
+      <PageHead title="Security" sub="Password, devices and recovery" back="/profile" />
+      <Group title="Sign-in" foot="One account for ONE OS and the Jetsetterss studio.">
+        <SRow icon="user" tone="good" label={session?.email ?? 'Your account'} sub="Email and password" />
+        <SRow icon="key" tone="warning" label="Change password" sub="We email you a secure link" onClick={async () => {
+          if (!session?.email) return
+          const { error } = await supabase.auth.resetPasswordForEmail(session.email)
+          toast(error ? errText(error) : `Reset link sent to ${session.email}`)
+        }} />
+      </Group>
+      <Group title="Devices">
+        <SRow icon="device" tone="good" label={session?.device ?? deviceName()} sub="This device · active now" value="Current" />
+        <SRow icon="logout" label={busy ? 'Signing out…' : 'Sign out of all other devices'} danger onClick={async () => {
+          setBusy(true); const { error } = await supabase.auth.signOut({ scope: 'others' }); setBusy(false)
+          toast(error ? errText(error) : 'Signed out everywhere else')
+        }} />
+      </Group>
+      <Group title="Coming next" foot="Passkeys and fingerprint sign-in arrive in a later update.">
+        <SRow icon="finger" tone="info" label="Passkeys" value="Not yet" />
+      </Group>
+    </div>
+  )
   const [codes, setCodes] = useState(false)
   const [others, setOthers] = useState(true)
   const [ask, setAsk] = useState(false)
@@ -231,7 +255,19 @@ const CONNS: [string, string, string, boolean, Tone][] = [
   ['LinkedIn', 'Posts and messages', 'link', false, 'info'], ['Tally', 'Accounting', 'rupee', false, 'vimex'],
 ]
 export function ProfileConnections() {
-  const { toast } = useStore()
+  const { toast, live } = useStore()
+  if (live) return (
+    <div className="pg-narrow">
+      <PageHead title="Connected apps" sub="What ONE OS is connected to today" back="/profile" />
+      <Group title="Connected">
+        <SRow icon="msg" tone="good" label="Email (Resend)" sub="Replies, access and approval emails" value="On" />
+        <SRow icon="bank" tone="good" label="Supabase" sub="Your data, accounts and live updates" value="On" />
+      </Group>
+      <Group title="Coming next" foot="These need their own accounts and keys before they can connect.">
+        {([['Google Workspace', 'Mail, Calendar, Drive', 'cal'], ['Gemini', 'ONE AI on Pixel', 'sparkle'], ['WhatsApp Business', 'Replies from the inbox', 'phone'], ['Slack', 'Team messages', 'users'], ['Tally', 'Accounting', 'rupee']] as const).map(([t, sub, i]) => <SRow key={t} icon={i} tone="info" label={t} sub={sub} value="Not yet" />)}
+      </Group>
+    </div>
+  )
   const [on, setOn] = useState(CONNS.map(c => c[3]))
   const row = (k: number) => {
     const [t, s, i, , tone] = CONNS[k]

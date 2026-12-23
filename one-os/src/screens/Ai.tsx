@@ -23,6 +23,10 @@ const SUGGEST: [string, string, string, 'nivixpe' | 'jetsetterss' | 'vimex' | 'd
   ['bank', 'Where is Aurora at?', 'Series A status', 'nivixpe'], ['cal', 'What does my day look like?', 'Schedule and free time', 'jetsetterss'],
   ['truck', 'Any Vimex issues today?', 'Trips, fleet, fuel', 'vimex'], ['utensils', 'Plan NYE at Dine Space', 'Bookings and offers', 'dine'],
 ]
+const LIVE_SUGGEST: typeof SUGGEST = [
+  ['checksq', 'What needs my approval?', 'Waiting across all businesses', 'nivixpe'], ['cal', 'What’s on today?', 'Your meetings', 'jetsetterss'],
+  ['inbox', 'Any unread messages?', 'Email and WhatsApp', 'vimex'], ['sparkle', 'Give me a quick summary', 'Everything at once', 'dine'],
+]
 const timeOf = (t: number) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
 
 function Rich({ text }: { text: string }) {
@@ -34,8 +38,25 @@ function Rich({ text }: { text: string }) {
   return <>{out}</>
 }
 
+/** Signed in: answer from the real data (no model connected yet). */
+async function liveAnswer(): Promise<Reply> {
+  const d = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+  const [a, e, t] = await Promise.all([
+    supabase.from('approvals_oneos').select('title, workspace').eq('status', 'pending').limit(5),
+    supabase.from('events_oneos').select('title, starts_at').gte('starts_at', `${d}T00:00:00+05:30`).lte('starts_at', `${d}T23:59:59+05:30`).order('starts_at').limit(6),
+    supabase.from('threads_oneos').select('contact_name').eq('unread', true).limit(5),
+  ])
+  const time = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
+  const lines = ['A language model isn’t connected to ONE AI yet, so here’s what I can see in your data right now:']
+  lines.push(`• ${a.data?.length ?? 0} approval${a.data?.length === 1 ? '' : 's'} waiting${a.data?.length ? ': ' + a.data.map(x => x.title).join('; ') : ''}`)
+  lines.push(`• ${e.data?.length ?? 0} meeting${e.data?.length === 1 ? '' : 's'} today${e.data?.length ? ': ' + e.data.map(x => `${time(x.starts_at)} ${x.title}`).join('; ') : ''}`)
+  lines.push(`• ${t.data?.length ?? 0} unread conversation${t.data?.length === 1 ? '' : 's'}${t.data?.length ? ': ' + t.data.map(x => x.contact_name).join(', ') : ''}`)
+  return { text: lines.join('\n'), links: [['Approvals', '/approvals'], ['Calendar', '/calendar'], ['Inbox', '/inbox']] }
+}
+
 export function Ai() {
   const { profile, toast, live, session } = useStore()
+  const SUG = live ? LIVE_SUGGEST : SUGGEST
   const [msgs, setMsgs] = useState<Msg[]>(() => { if (live) return []; try { return JSON.parse(sessionStorage.getItem('one.chat') || '[]') } catch { return [] } })
   useEffect(() => {
     if (!live) return
@@ -55,7 +76,9 @@ export function Ai() {
     tap()
     setMsgs(m => [...m, { id: Date.now(), me: true, text: t, at: Date.now() }]); setQ(''); setTyping(true); save('user', t)
     if (input.current) input.current.style.height = ''
-    setTimeout(() => { setTyping(false); const r = ANSWERS.find(([re]) => re.test(t))?.[1] ?? FALLBACK; setMsgs(m => [...m, { id: Date.now() + 1, me: false, at: Date.now(), ...r }]); save('assistant', r.text, r.links) }, 900)
+    const reply = (r: Reply) => { setTyping(false); setMsgs(m => [...m, { id: Date.now() + 1, me: false, at: Date.now(), ...r }]); save('assistant', r.text, r.links) }
+    if (live) { void liveAnswer().then(reply, () => reply({ text: 'I couldn’t read your data just now. Check your connection and try again.' })); return }
+    setTimeout(() => reply(ANSWERS.find(([re]) => re.test(t))?.[1] ?? FALLBACK), 900)
   }
   useEffect(() => { const p = sessionStorage.getItem('one.ask'); if (p) { sessionStorage.removeItem('one.ask'); ask(p) } }, [])
   const copy = (t: string) => { navigator.clipboard?.writeText(t.replace(/• /g, '- ')).then(() => toast('Copied'), () => toast('Couldn’t copy')) }
@@ -75,9 +98,9 @@ export function Ai() {
             <div className="ch-welcome">
               <span className="gtile" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '72px' }}><Icon name="sparkle" size={38} duo /></span>
               <h1 className="t-heading">How can I help, {profile.name}?</h1>
-              <p className="muted">I read across all four businesses and your calendar. I draft and summarise — you approve anything that sends money, messages or access.</p>
+              <p className="muted">{live ? 'Ask about your approvals, today’s meetings or unread messages. I answer from your real data; a language model connects later.' : 'I read across all four businesses and your calendar. I draft and summarise — you approve anything that sends money, messages or access.'}</p>
               <div className="ch-suggest">
-                {SUGGEST.map(([i, t, sub, tone]) => (
+                {SUG.map(([i, t, sub, tone]) => (
                   <button key={t} onClick={() => ask(t)}><span className="gtile" style={{ ...toneVars(tone), ['--sz' as string]: '40px' }}><Icon name={i} size={22} duo /></span><b>{t}</b><span className="t-cap muted">{sub}</span></button>
                 ))}
               </div>
@@ -99,7 +122,7 @@ export function Ai() {
                 </div>
               ))}
               {typing && <div className="ch-row ai"><span className="gtile ch-av" style={{ ...toneVars('jetsetterss'), ['--sz' as string]: '30px' }}><Icon name="sparkle" size={16} duo /></span><div className="ch-bubble ai ch-typing" aria-label="ONE AI is typing"><i /><i /><i /></div></div>}
-              {!typing && <div className="ch-quick">{SUGGEST.filter(s => !msgs.some(m => m.text === s[1])).slice(0, 3).map(s => <button key={s[1]} className="chip soft" onClick={() => ask(s[1])}>{s[1]}</button>)}</div>}
+              {!typing && <div className="ch-quick">{SUG.filter(s => !msgs.some(m => m.text === s[1])).slice(0, 3).map(s => <button key={s[1]} className="chip soft" onClick={() => ask(s[1])}>{s[1]}</button>)}</div>}
             </>
           )}
           <div ref={end} />
@@ -117,7 +140,7 @@ export function Ai() {
 
       <aside className="ch-side">
         <Card><h2 className="t-title">Try asking</h2>
-          {['What does my day look like?', 'What’s our runway?', 'Where is Aurora at?', 'Any Vimex issues today?', 'How are Jetsetterss campaigns doing?'].map(t => (
+          {(live ? LIVE_SUGGEST.map(x => x[1]) : ['What does my day look like?', 'What’s our runway?', 'Where is Aurora at?', 'Any Vimex issues today?', 'How are Jetsetterss campaigns doing?']).map(t => (
             <button key={t} className="row" style={{ width: '100%' }} onClick={() => ask(t)}><span className="ic"><Icon name="sparkle" size={20} duo /></span><span className="txt"><span className="t-strong">{t}</span></span></button>
           ))}
         </Card>

@@ -130,13 +130,19 @@ export function Approvals() {
 
 /* ---------- Flow ---------- */
 export function Flow() {
-  const { toast } = useStore()
+  const { toast, live } = useStore()
   const [flows, setFlows] = useState([
     { t: 'Overdue invoice → WhatsApp reminder', s: 'Vimex · runs daily 9:00', on: true, ws: 'vimex' as WsId },
     { t: 'New investor email → CRM + brief', s: 'NivixPe · on new mail', on: true, ws: 'nivixpe' as WsId },
     { t: 'Coupon leak → cap uses', s: 'Jetsetterss · on alert', on: false, ws: 'jetsetterss' as WsId },
     { t: 'P1 ticket → call me', s: 'Dine Space · on new ticket', on: true, ws: 'dine' as WsId },
   ])
+  if (live) return (
+    <>
+      <Hero title="Flow" sub="Automations that run across your businesses" />
+      <Empty tone="vimex" icon="zap" title="No automations yet" body="Flow will run reminders, follow-ups and alerts across your businesses once automations are connected. Email alerts for approvals and access already run on their own." />
+    </>
+  )
   return (
     <>
       <Hero title="Flow" sub="Automations that run across your businesses"><Chip kind="primary" onClick={() => toast('New flow — demo action')}>New flow</Chip></Hero>

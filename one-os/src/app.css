@@ -842,3 +842,9 @@ a.sg-row:active, button.sg-row:active { transform: scale(.985); }
 .ib-bad { color: var(--one-critical); display: inline-flex; align-items: center; gap: 3px; }
 .ib-note { display: block; max-width: 420px; text-align: right; align-self: flex-end; }
 @media (max-width: 767px) { .ib-mail { padding: 0 10px; } .ib-mail svg { display: none; } }
+.sp-live { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
+.sp-live a { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 20px; background: rgba(255,255,255,.1); }
+.sp-live b { font: 400 40px/1 var(--one-font); letter-spacing: -.03em; }
+.sp-live span { font: var(--one-type-caption); opacity: .8; }
+@media (max-width: 767px) { .sp-live { gap: 8px; } .sp-live a { padding: 12px; } .sp-live b { font-size: 30px; } }
+.page-loading { display: flex; flex-direction: column; gap: 16px; }
