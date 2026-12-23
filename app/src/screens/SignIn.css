@@ -103,3 +103,10 @@
 .pw-toggle:hover { background: var(--chip); }
 .signin-check { color: var(--ink); }
 .signup-note { padding: 12px 16px; border-radius: var(--r-inner); background: var(--chip); font-size: 13px; color: var(--muted); }
+
+.code-input { font-size: 26px; letter-spacing: 10px; text-align: center; }
+.signin-modes { margin-top: 12px; }
+/* password / code switch (same look as the advisor app's segments, but on the grey card) */
+.signin-modes { display: flex; gap: 6px; background: var(--chip); border-radius: var(--r-pill); padding: 5px; }
+.signin-modes .chip { flex: 1; height: 38px; padding: 0 12px; background: transparent; }
+.signin-modes .chip.active { background: var(--ink); color: #fff; }

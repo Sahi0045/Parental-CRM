@@ -4,7 +4,7 @@ import { Chip, cx } from '../components/ui'
 import { Icon, type IconName } from '../components/Icon'
 import { useToast } from '../components/overlay'
 import { useAuth, emailOk, onlyDigits, AuthSplash } from '../auth'
-import { AuthBrand, PasswordField, autoFocusOk, landingFor, safeNext } from './SignIn'
+import { AuthBrand, CodeField, PasswordField, autoFocusOk, landingFor, safeNext, useResend } from './SignIn'
 import './SignIn.css'
 
 type Kind = 'advisor' | 'team'
@@ -20,7 +20,10 @@ export default function SignUp() {
   const toast = useToast()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
-  const { user, loading, signUp } = useAuth()
+  const { user, loading, signUp, confirmSignUp, resendSignUpCode } = useAuth()
+  const [step, setStep] = useState<'form' | 'code'>('form')
+  const [code, setCode] = useState('')
+  const again = useResend(() => resendSignUpCode(email))
   // An emailed team invite links here with ?email=…
   const [kind, setKind] = useState<Kind>(params.get('email') ? 'team' : 'advisor')
   const [name, setName] = useState('')
@@ -55,6 +58,7 @@ export default function SignUp() {
     setBusy(true)
     const err = await signUp({ email, password, name, phone, city, niche: kind === 'advisor' ? niche : undefined }, remember)
     setBusy(false)
+    if (err === 'code') { setStep('code'); again.start(); setError(''); return }
     if (err) { setError(err); return }
     toast(`You’re in, ${name.trim().split(' ')[0]}`)
   }
@@ -69,7 +73,27 @@ export default function SignUp() {
 
       <main className="signin-main">
         <section className="card signin-card" aria-labelledby="welcome-h">
-          <h2 className="t-heading" id="welcome-h">Create your account</h2>
+          <h2 className="t-heading" id="welcome-h">{step === 'code' ? 'Confirm your email' : 'Create your account'}</h2>
+          {step === 'code' ? (
+            <form className="stack" style={{ gap: 18, marginTop: 8 }} noValidate onSubmit={async (e) => {
+              e.preventDefault()
+              if (code.length !== 6) { setError('Enter the 6-digit code from the email'); return }
+              setBusy(true); const err = await confirmSignUp(email, code); setBusy(false)
+              if (err) { setError(err); return }
+              toast(`You’re in, ${name.trim().split(' ')[0]}. A welcome email is on its way`)
+            }}>
+              <p className="muted" style={{ margin: 0 }}>
+                We sent a 6-digit code to <span style={{ color: 'var(--ink)' }}>{email}</span>. Enter it to finish creating your account.
+              </p>
+              <CodeField value={code} onChange={(v) => { setCode(v); setError('') }} error={error} />
+              <Chip type="submit" variant="primary" icon="check" block disabled={busy}>{busy ? 'Checking…' : 'Confirm and continue'}</Chip>
+              <button type="button" className="t-caption muted signin-resend" disabled={again.wait > 0}
+                onClick={async () => { const e = await again.resend(); toast(e ?? 'New code sent') }}>
+                {again.wait > 0 ? `Resend code in ${again.wait}s` : 'Didn’t get it? Resend the code'}
+              </button>
+              <button type="button" className="t-caption muted signin-resend" onClick={() => { setStep('form'); setCode(''); setError('') }}>Use a different email</button>
+            </form>
+          ) : (
           <form className="stack welcome-form" style={{ gap: 18, marginTop: 8 }} onSubmit={submit} noValidate>
             <div className="welcome-roles" role="radiogroup" aria-label="How you’ll use Jetsetterss">
               {roleCards.map((r) => (
@@ -135,6 +159,7 @@ export default function SignUp() {
             {error && <span className="t-caption ember" role="alert">{error}</span>}
             <Chip type="submit" variant="primary" icon="check" block disabled={busy}>{busy ? 'Creating your account…' : 'Create my account'}</Chip>
           </form>
+          )}
 
           <hr className="divider" style={{ margin: '24px 0 18px' }} />
           <p className="muted" style={{ margin: 0 }}>

@@ -38,6 +38,59 @@ export default function LeadDetail() {
   return <LeadView key={lead.id} lead={lead} />
 }
 
+/* Local "yyyy-mm-ddThh:mm" for a datetime-local input. */
+const localInput = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16) }
+const at = (days: number, h: number, m = 0) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, m, 0, 0); return d }
+const nextMonday = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); d.setHours(10, 0, 0, 0); return d }
+const fmtRem = (iso: string) => new Date(iso).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/* Follow-up reminder: at the chosen time the assigned person gets an email (and an in-app notification). */
+function ReminderCard({ lead }: { lead: StoredLead }) {
+  const { state, actions } = useStore()
+  const toast = useToast()
+  const [editing, setEditing] = useState(false)
+  const [when, setWhen] = useState(lead.followUpAt ? localInput(new Date(lead.followUpAt)) : localInput(at(1, 10)))
+  const [note, setNote] = useState(lead.followUpNote ?? '')
+  const who = state.people.find((p) => p.id === lead.advisorId)?.name ?? 'you'
+  const save = (d: Date) => {
+    if (d.getTime() < Date.now() - 60000) { toast('Pick a time in the future'); return }
+    actions.updateLead(lead.id, { followUpAt: d.toISOString(), followUpNote: note.trim() || undefined })
+    setEditing(false)
+    toast(`Reminder set for ${fmtRem(d.toISOString())}`)
+  }
+  const clear = () => { actions.updateLead(lead.id, { followUpAt: undefined, followUpNote: undefined }); setEditing(false); toast('Reminder removed') }
+  const due = lead.followUpAt && !lead.remindedAt
+  const quick: [string, () => Date][] = [['Later today', () => at(0, Math.min(new Date().getHours() + 3, 21))], ['Tomorrow 10:00', () => at(1, 10)], ['In 3 days', () => at(3, 10)], ['Next Monday', nextMonday]]
+  return (
+    <section className="card" aria-labelledby="rem-h">
+      <div className="row between top" style={{ gap: 12 }}>
+        <div>
+          <h2 className="t-title" id="rem-h">Reminder</h2>
+          <div className="t-caption muted" style={{ marginTop: 4 }}>
+            {due ? `${fmtRem(lead.followUpAt!)} · emails ${who}` : lead.remindedAt ? `Sent ${fmtRem(lead.remindedAt)}` : 'Get an email when it’s time to follow up'}
+          </div>
+        </div>
+        {!editing && <Chip size="sm" variant={due ? 'soft' : 'primary'} icon="calendar" onClick={() => setEditing(true)}>{due ? 'Change' : 'Set'}</Chip>}
+      </div>
+      {due && !editing && lead.followUpNote && <p className="muted" style={{ margin: '12px 0 0' }}>{lead.followUpNote}</p>}
+      {editing && (
+        <div className="stack" style={{ gap: 12, marginTop: 14 }}>
+          <div className="row wrap" style={{ gap: 8 }}>
+            {quick.map(([label, d]) => <Chip key={label} size="sm" variant="soft" onClick={() => save(d())}>{label}</Chip>)}
+          </div>
+          <input className="input" type="datetime-local" value={when} min={localInput(new Date())} onChange={(e) => setWhen(e.target.value)} aria-label="Reminder date and time" />
+          <input className="input" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Note for the reminder (optional)" aria-label="Reminder note" />
+          <div className="row wrap" style={{ gap: 8 }}>
+            <Chip size="sm" variant="primary" onClick={() => when && save(new Date(when))}>Save reminder</Chip>
+            {lead.followUpAt && <Chip size="sm" onClick={clear}>Remove</Chip>}
+            <Chip size="sm" onClick={() => setEditing(false)}>Cancel</Chip>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function LeadNotFound() {
   return (
     <section className="card" style={{ maxWidth: 560 }}>
@@ -282,6 +335,7 @@ function LeadView({ lead }: { lead: StoredLead }) {
         </section>
 
         <div className="stack">
+          <ReminderCard lead={lead} />
           <section className="card">
             <CardHead title={lead.quote ? 'Quote sent' : 'Quote draft'} sub={squad ? `${squad.name} · ${squad.dates}` : 'No open squad yet'} to={quoteUrl} />
             <div className="stack md" style={{ marginTop: 18 }}>

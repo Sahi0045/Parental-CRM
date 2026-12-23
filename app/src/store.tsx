@@ -23,6 +23,8 @@ export type StoredLead = {
   id: string; ref: string; name: string; kind: string; seats: number; value: number; source: string; next: string; stage: Stage
   city?: string; advisor?: string; advisorId?: string; createdAt: string; messages: ChatMessage[]; lost: boolean
   phone?: string; groupType?: string; dates?: string; destination?: string; wants?: string; quote?: Quote
+  /** Reminder: when to follow up (emails the assignee then), an optional note, and whether it was sent. */
+  followUpAt?: string; followUpNote?: string; remindedAt?: string
 }
 export type Traveller = {
   id: string; name: string; short: string; paid: boolean; phone?: string
@@ -110,6 +112,7 @@ const toLead = (r: LeadRow): StoredLead => ({
   city: und(r.city), advisor: und(r.advisor_name), advisorId: und(r.advisor_id), createdAt: r.created_at, lost: r.lost,
   phone: und(r.phone), groupType: und(r.group_type), dates: und(r.dates), destination: und(r.destination), wants: und(r.wants),
   quote: (r.quote ?? undefined) as Quote | undefined,
+  followUpAt: und(r.follow_up_at), followUpNote: und(r.follow_up_note), remindedAt: und(r.reminded_at),
   messages: [...(r.lead_messages ?? [])].sort((a, b) => a.created_at.localeCompare(b.created_at))
     .map((m) => ({ id: m.id, from: m.direction as 'in' | 'out', text: m.body, time: clock(m.created_at), at: m.created_at })),
 })
@@ -214,6 +217,7 @@ function makeActions(update: Update, get: () => State, me: () => string | undefi
       ['name', 'name'], ['kind', 'kind'], ['seats', 'seats'], ['value', 'value'], ['source', 'source'], ['next', 'next'], ['stage', 'stage'],
       ['city', 'city'], ['advisor', 'advisor_name'], ['advisorId', 'advisor_id'], ['lost', 'lost'], ['phone', 'phone'], ['groupType', 'group_type'],
       ['dates', 'dates'], ['destination', 'destination'], ['wants', 'wants'], ['quote', 'quote'],
+      ['followUpAt', 'follow_up_at'], ['followUpNote', 'follow_up_note'],
     ]
     for (const [a, b] of map) if (a in l) (r as Record<string, unknown>)[b] = (l[a] ?? null) as Json
     return r

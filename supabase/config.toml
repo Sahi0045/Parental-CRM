@@ -216,13 +216,13 @@ enable_signup = true
 # addresses. If disabled, only the new email is required to confirm.
 double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
-enable_confirmations = false
+enable_confirmations = true
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
 secure_password_change = false
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1m0s"
 # Number of characters used in the email OTP.
-otp_length = 8
+otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
@@ -247,11 +247,11 @@ subject = "Confirm your new Jetsetterss email"
 content_path = "./supabase/templates/email_change.html"
 
 [auth.email.template.magic_link]
-subject = "Your Jetsetterss sign-in link"
+subject = "Your Jetsetterss sign-in code"
 content_path = "./supabase/templates/magic_link.html"
 
 [auth.email.template.confirmation]
-subject = "Confirm your Jetsetterss account"
+subject = "Confirm your Jetsetterss email"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.invite]
@@ -447,4 +447,14 @@ verify_jwt = false
 
 # ONE OS (unified CRM) mail function, deployed from the unified-crm repo; listed here so a full deploy keeps its setting.
 [functions.oneos-mail]
+verify_jwt = false
+
+# Called by the database (triggers / pg_cron) with x-functions-secret.
+[functions.welcome]
+verify_jwt = false
+
+[functions.assignment]
+verify_jwt = false
+
+[functions.reminders]
 verify_jwt = false

@@ -66,7 +66,12 @@ type Ctx = {
   loading: boolean
   session: { at?: string; remember: boolean } | null
   signIn: (email: string, password: string, remember: boolean) => Promise<string | null>
-  signUp: (input: SignUpInput, remember: boolean) => Promise<string | null>
+  /** Create the account. Resolves 'code' when the email has to be confirmed with a code first. */
+  signUp: (input: SignUpInput, remember: boolean) => Promise<string | null | 'code'>
+  confirmSignUp: (email: string, code: string) => Promise<string | null>
+  resendSignUpCode: (email: string) => Promise<string | null>
+  sendSignInCode: (email: string, remember: boolean) => Promise<string | null>
+  signInWithCode: (email: string, code: string) => Promise<string | null>
   sendPasswordReset: (email: string) => Promise<string | null>
   changePassword: (password: string) => Promise<string | null>
   updateProfile: (patch: ProfilePatch) => Promise<string | null>
@@ -126,14 +131,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRemember(remember)
     const { data, error } = await supabase.auth.signUp({
       email: input.email.trim().toLowerCase(), password: input.password,
-      options: { data: { name: input.name.trim(), phone: onlyDigits(input.phone), city: input.city.trim(), niche: input.niche ?? '' } },
+      options: {
+        data: { name: input.name.trim(), phone: onlyDigits(input.phone), city: input.city.trim(), niche: input.niche ?? '' },
+        emailRedirectTo: `${window.location.origin}/sign-in`,
+      },
     })
     if (error) return /already registered|already exists/i.test(error.message) ? 'There’s already an account with this email. Sign in instead.' : errText(error)
-    if (!data.session) return 'Check your email to confirm your account, then sign in.'
+    // Supabase hides whether an address is taken: an existing account comes back with no identities.
+    if (data.user && (data.user.identities?.length ?? 0) === 0) return 'There’s already an account with this email. Sign in instead.'
+    if (!data.session) return 'code'
     signedOutOnPurpose = false
     await loadProfile(data.session)
     return null
   }, [loadProfile])
+
+  const codeError = (e: { message: string }) =>
+    /expired|invalid|otp/i.test(e.message) ? 'That code is wrong or has expired. Ask for a new one.' : errText(e)
+  const confirmSignUp: Ctx['confirmSignUp'] = useCallback(async (email, code) => {
+    const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'signup' })
+    if (error) return codeError(error)
+    signedOutOnPurpose = false
+    await loadProfile(data.session)
+    return null
+  }, [loadProfile])
+  const resendSignUpCode: Ctx['resendSignUpCode'] = useCallback(async (email) => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/sign-in` } })
+    return error ? errText(error) : null
+  }, [])
+  const sendSignInCode: Ctx['sendSignInCode'] = useCallback(async (email, remember) => {
+    setRemember(remember)
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/sign-in` } })
+    if (error) return /signups not allowed|not found|user/i.test(error.message) ? 'No account uses this email. Create an account instead.' : errText(error)
+    return null
+  }, [])
+  const signInWithCode: Ctx['signInWithCode'] = useCallback(async (email, code) => {
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: 'email' })
+    if (error) return codeError(error)
+    signedOutOnPurpose = false
+    return null
+  }, [])
 
   const sendPasswordReset: Ctx['sendPasswordReset'] = useCallback(async (email) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/profile?password=1` })
@@ -177,8 +213,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<Ctx>(() => ({
     user, loading,
     session: session ? { at: session.user.last_sign_in_at ?? undefined, remember: (() => { try { return localStorage.getItem('jetsetterss-remember') !== '0' } catch { return true } })() } : null,
-    signIn, signUp, sendPasswordReset, changePassword, updateProfile, changePhone, signOut, deleteAccount,
-  }), [user, loading, session, signIn, signUp, sendPasswordReset, changePassword, updateProfile, changePhone, signOut, deleteAccount])
+    signIn, signUp, confirmSignUp, resendSignUpCode, sendSignInCode, signInWithCode, sendPasswordReset, changePassword, updateProfile, changePhone, signOut, deleteAccount,
+  }), [user, loading, session, signIn, signUp, confirmSignUp, resendSignUpCode, sendSignInCode, signInWithCode, sendPasswordReset, changePassword, updateProfile, changePhone, signOut, deleteAccount])
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
 

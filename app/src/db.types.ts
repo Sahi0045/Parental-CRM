@@ -691,6 +691,43 @@ export type Database = {
         }
         Relationships: []
       }
+      email_log_oneos: {
+        Row: {
+          created_at: string
+          detail: string | null
+          id: number
+          kind: string
+          provider_id: string | null
+          recipient: string | null
+          status: string
+          subject: string | null
+          workspace: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: string | null
+          id?: never
+          kind: string
+          provider_id?: string | null
+          recipient?: string | null
+          status: string
+          subject?: string | null
+          workspace?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: string | null
+          id?: never
+          kind?: string
+          provider_id?: string | null
+          recipient?: string | null
+          status?: string
+          subject?: string | null
+          workspace?: string | null
+        }
+        Relationships: []
+      }
       events_oneos: {
         Row: {
           created_at: string
@@ -1012,6 +1049,8 @@ export type Database = {
           created_by: string | null
           dates: string | null
           destination: string | null
+          follow_up_at: string | null
+          follow_up_note: string | null
           group_type: string | null
           id: string
           kind: string
@@ -1021,6 +1060,7 @@ export type Database = {
           phone: string | null
           quote: Json | null
           ref: string
+          reminded_at: string | null
           seats: number
           source: string
           stage: string
@@ -1036,6 +1076,8 @@ export type Database = {
           created_by?: string | null
           dates?: string | null
           destination?: string | null
+          follow_up_at?: string | null
+          follow_up_note?: string | null
           group_type?: string | null
           id?: string
           kind?: string
@@ -1045,6 +1087,7 @@ export type Database = {
           phone?: string | null
           quote?: Json | null
           ref?: string
+          reminded_at?: string | null
           seats?: number
           source?: string
           stage?: string
@@ -1059,6 +1102,8 @@ export type Database = {
           created_by?: string | null
           dates?: string | null
           destination?: string | null
+          follow_up_at?: string | null
+          follow_up_note?: string | null
           group_type?: string | null
           id?: string
           kind?: string
@@ -1068,6 +1113,7 @@ export type Database = {
           phone?: string | null
           quote?: Json | null
           ref?: string
+          reminded_at?: string | null
           seats?: number
           source?: string
           stage?: string
@@ -1148,6 +1194,7 @@ export type Database = {
         Row: {
           body: string
           created_at: string
+          delivery_note: string | null
           from_me: boolean
           id: string
           is_sample: boolean
@@ -1159,6 +1206,7 @@ export type Database = {
         Insert: {
           body: string
           created_at?: string
+          delivery_note?: string | null
           from_me?: boolean
           id?: string
           is_sample?: boolean
@@ -1169,6 +1217,7 @@ export type Database = {
         Update: {
           body?: string
           created_at?: string
+          delivery_note?: string | null
           from_me?: boolean
           id?: string
           is_sample?: boolean
@@ -1954,6 +2003,7 @@ export type Database = {
       threads_oneos: {
         Row: {
           channel: string
+          contact_email: string | null
           contact_name: string
           contact_org: string
           created_at: string
@@ -1967,6 +2017,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           channel?: string
+          contact_email?: string | null
           contact_name: string
           contact_org?: string
           created_at?: string
@@ -1979,6 +2030,7 @@ export type Database = {
         }
         Update: {
           channel?: string
+          contact_email?: string | null
           contact_name?: string
           contact_org?: string
           created_at?: string
