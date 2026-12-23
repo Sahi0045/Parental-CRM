@@ -4,7 +4,7 @@ import { isNative } from '../native'
 import './GetApp.css'
 
 /* Public page to install the Android app. The APK is served from /downloads on the same site. */
-export const APK = { url: '/downloads/jetsetterss.apk', version: '1.2.1', size: '4.2 MB', minAndroid: 'Android 7 or newer' }
+export const APK = { url: '/downloads/jetsetterss.apk', version: '1.2.2', size: '4.2 MB', minAndroid: 'Android 7 or newer' }
 
 const isIOS = typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent)
 const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
@@ -22,7 +22,7 @@ function AppMark({ size = 88 }: { size?: number }) {
 const steps = [
   { title: 'Download the app', sub: `Tap the button. It’s ${APK.size}.` },
   { title: 'Open the file', sub: 'If Android asks, allow your browser to install apps, then tap Install.' },
-  { title: 'Sign in', sub: 'Use the number you use on WhatsApp. Advisors land in their app, the team in the dashboard.' },
+  { title: 'Sign in', sub: 'Use your email with your password or a 6-digit code we email you. Advisors land in their app, the team in the dashboard.' },
 ]
 
 export default function GetApp() {
@@ -40,7 +40,7 @@ export default function GetApp() {
         <section className="card ga-hero" aria-labelledby="ga-h">
           <AppMark />
           <h1 id="ga-h" className="t-display-sm">Jetsetterss for Android</h1>
-          <p className="ga-lead">Leads, Shimla Squads, deposits and your earnings in your pocket. Works offline, opens straight to your day.</p>
+          <p className="ga-lead">Leads, Shimla Squads, deposits and your earnings in your pocket. Opens straight to your day.</p>
 
           {isNative ? (
             <p className="tag teal ga-installed">You’re already using the app</p>
@@ -84,8 +84,8 @@ export default function GetApp() {
           )}
 
           <section className="card ga-small" aria-label="Good to know">
-            <div className="list-row"><Icon name="check" size={18} /><span>Your sign-in and data are saved on the phone.</span></div>
-            <div className="list-row"><Icon name="check" size={18} /><span>Installing a new version over the old one keeps your data.</span></div>
+            <div className="list-row"><Icon name="check" size={18} /><span>You stay signed in on the phone.</span></div>
+            <div className="list-row"><Icon name="check" size={18} /><span>Installing a new version over the old one keeps you signed in.</span></div>
             <div className="list-row"><Icon name="check" size={18} /><span>Prefer the browser? Everything also works at this website.</span></div>
           </section>
         </div>
