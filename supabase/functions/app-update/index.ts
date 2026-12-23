@@ -27,7 +27,7 @@ serve(async (req, body) => {
   const mail = (to: string, first: string): Mail => ({
     to, subject,
     html: layout({ title: `Hi ${first}, the app has an update`, preheader: notes[0] ?? `Version ${rel.version} is ready to install`, intro, html: notesHtml + steps, rows, cta }),
-    text: plain({ title: `Hi ${first}, the app has an update`, intro, text: (notes.length ? `What’s new:\n${notes.map((n) => `- ${n}`).join('\n')}\n\n` : '') + 'Install it over the old one: you stay signed in.', rows: rows.map((r) => ({ ...r, value: r.href ?? r.value })), cta }),
+    text: plain({ title: `Hi ${first}, the app has an update`, intro, text: notes.length ? `What’s new:\n${notes.map((n) => `- ${n}`).join('\n')}\n` : '', rows: rows.map((r) => ({ ...r, value: r.href ?? r.value })), cta }),
   })
 
   // One test copy, nothing recorded as announced.
