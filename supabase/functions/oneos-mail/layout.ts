@@ -18,6 +18,29 @@ export type Mail = {
   preheader?: string
   signoff?: string         // defaults to "Regards,\nONE OS"
   footer?: string          // why they got this email
+  apps?: boolean           // "Get ONE OS" links (website + Android app); on unless false
+}
+
+const SITE = (Deno.env.get('ONEOS_URL') ?? 'https://one-os-gamma.vercel.app').replace(/\/$/, '')
+export const LINKS = { web: SITE, apk: `${SITE}/downloads/ONE-OS.apk` }
+
+const btn = (href: string, label: string, bg: string, fg: string, border: string) =>
+  `<td style="padding:0 8px 8px 0;"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:${bg};border:1px solid ${border};border-radius:10px;">
+   <a href="${href}" style="display:inline-block;padding:10px 16px;font-size:14px;font-weight:500;color:${fg};text-decoration:none;">${label}</a></td></tr></table></td>`
+
+function apps() {
+  return `<tr><td style="padding:14px 0 0;">
+   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;border-radius:18px;"><tr><td style="padding:20px 24px;">
+    <div style="font-size:15px;font-weight:500;color:#1F1F1F;margin:0 0 4px;">Get ONE OS</div>
+    <div style="font-size:13px;line-height:1.55;color:#6A6A6A;margin:0 0 12px;">Use it in any browser, or install the Android app and sign in with the same email.</div>
+    <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+     ${btn(LINKS.web, 'Open ONE OS on the web', '#1F1F1F', '#FFFFFF', '#1F1F1F')}
+     ${btn(LINKS.apk, 'Download the Android app', '#FFFFFF', '#1F1F1F', '#D6D6D2')}
+    </tr></table>
+    <div style="font-size:12px;line-height:1.55;color:#8C8C8C;margin-top:4px;">Website: <a href="${LINKS.web}" style="color:#5A5A5A;">${LINKS.web.replace(/^https?:\/\//, '')}</a><br>
+     Android: open the download on your phone, then tap the file to install (allow installs from your browser if Android asks).</div>
+   </td></tr></table>
+  </td></tr>`
 }
 
 const p = (t: string, color = '#3A3A3A') => `<p style="margin:0 0 16px;font-size:15px;line-height:1.65;color:${color};">${t}</p>`
@@ -55,6 +78,7 @@ export function layout(o: Mail) {
    ${o.after ? `<div style="margin-top:18px;">${p(esc(o.after), '#5A5A5A')}</div>` : ''}
    <p style="margin:24px 0 0;font-size:15px;line-height:1.6;color:#3A3A3A;">${sign}</p>
   </td></tr>
+  ${o.apps === false ? '' : apps()}
   <tr><td style="padding:18px 10px 0;font-size:12px;line-height:1.6;color:#8C8C8C;text-align:center;">
    ${o.footer ?? 'You are receiving this because you have a ONE OS account.'}<br>
    This is an automated message from ONE OS — NivixPe · Jetsetterss · Vimex · Dine Space. Please do not share codes or links from this email.
@@ -65,7 +89,8 @@ export function layout(o: Mail) {
 
 export function plain(o: Mail) {
   return [o.title, o.greeting, o.intro, o.code ? `Code: ${o.code}` : '', ...(o.rows ?? []).map((r) => `${r.label}: ${r.value}`),
-    o.cta ? `${o.cta.label}: ${o.cta.href}` : '', o.after, (o.signoff ?? 'Regards,\nONE OS'), '—\nThis is an automated message from ONE OS.']
+    o.cta ? `${o.cta.label}: ${o.cta.href}` : '', o.after, (o.signoff ?? 'Regards,\nONE OS'),
+    o.apps === false ? '' : `Get ONE OS\nWebsite: ${LINKS.web}\nAndroid app (APK): ${LINKS.apk}`, '—\nThis is an automated message from ONE OS.']
     .filter(Boolean).join('\n\n')
 }
 
