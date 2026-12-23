@@ -26,9 +26,11 @@ serve(async (req, body) => {
     rows: team
       ? [{ label: 'Start with', value: 'Add a squad, then share its page' }, { label: 'Bring your team', value: 'Settings → Team → Invite' }, { label: 'Your morning email', value: 'Daily summary at 9:00' }]
       : [{ label: 'Start with', value: 'Share a squad from the app' }, { label: 'Your leads', value: 'My leads in the app' }, { label: 'Get paid', value: 'Add your UPI ID under Me' }],
+    footerNote: 'The same email and password also sign you in to ONE OS, once you’ve been added to a workspace there.',
     cta: { label: team ? 'Open the studio' : 'Open the advisor app', href: env.appUrl + (team ? '/' : '/app') },
   }
-  const r = await sendOne({ to: p.email, subject, html: layout({ ...content, preheader: 'Your account is ready' }), text: plain(content) })
+  const html = layout({ ...content, preheader: 'Your account is ready', html: `<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:#8A8A8A;">${content.footerNote}</p>` })
+  const r = await sendOne({ to: p.email, subject, html, text: plain({ ...content, text: content.footerNote }) })
   await log('welcome', p.email, subject, r.ok ? 'sent' : 'failed', r.ok ? undefined : r.error)
   return json({ sent: r.ok })
 })
